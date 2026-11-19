@@ -123,7 +123,7 @@ internal fun LazyListScope.homeSectionsContent(
             HomeSection.QuickPicks -> quickPicksSection(deps, ui.quickPicks, mediaMetadata, quickPicksSongMap)
             HomeSection.FromTheCommunity -> communityPlaylistsSection(deps, ui.communityPlaylists)
             HomeSection.DailyDiscover -> {
-                madeForYouSection(deps, ui.topSongs, ui.forgottenFavorites, ui.dailyDiscover)
+                madeForYouSection(deps, ui.topSongs, ui.forgottenFavorites, ui.dailyDiscover, ui.quickPicks)
                 dailyDiscoverSection(deps, ui.dailyDiscover)
             }
             HomeSection.ListenAgain -> listenAgainSection(deps, ui.listenAgain)

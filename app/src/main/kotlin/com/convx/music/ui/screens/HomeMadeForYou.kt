@@ -52,8 +52,10 @@ internal fun LazyListScope.madeForYouSection(
     topSongs: List<Song>?,
     forgottenFavorites: List<Song>?,
     dailyDiscover: List<DailyDiscoverItem>?,
+    quickPicks: List<Song>? = null,
 ) {
-    val favorites = topSongs.orEmpty()
+    // Quick Picks stand in for Favorites until there is enough listening history for top songs.
+    val favorites = topSongs.orEmpty().ifEmpty { quickPicks.orEmpty() }
     val rewind = forgottenFavorites.orEmpty()
     val discover = dailyDiscover.orEmpty().mapNotNull { (it.recommendation as? SongItem)?.toMediaMetadata() }
     if (favorites.isEmpty() && rewind.isEmpty() && discover.isEmpty()) return

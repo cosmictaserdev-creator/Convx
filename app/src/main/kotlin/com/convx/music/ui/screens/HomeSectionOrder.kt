@@ -51,7 +51,11 @@ internal fun buildHomeSections(
     if (homeState.speedDialItems.isNotEmpty()) list.add(HomeSection.SpeedDial)
     if (quickPicks?.isNotEmpty() == true) list.add(HomeSection.QuickPicks)
     if (communityPlaylists?.isNotEmpty() == true) list.add(HomeSection.FromTheCommunity)
-    if (dailyDiscover?.isNotEmpty() == true) list.add(HomeSection.DailyDiscover)
+    // Also carries the Made for You mix cards, which have their own sources, so the section
+    // exists whenever any of them has something to show.
+    if (dailyDiscover?.isNotEmpty() == true || topSongs?.isNotEmpty() == true ||
+        forgottenFavorites?.isNotEmpty() == true || quickPicks?.isNotEmpty() == true
+    ) list.add(HomeSection.DailyDiscover)
     if (listenAgain?.items?.isNotEmpty() == true) list.add(HomeSection.ListenAgain)
     if (topSongs?.isNotEmpty() == true) list.add(HomeSection.TopSongs)
     if (accountPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
