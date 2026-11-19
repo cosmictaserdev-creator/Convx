@@ -46,6 +46,9 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -696,6 +699,8 @@ private fun PlayerV2Content(
             !(LocalTabView.current && compactPlayerInTabView)
     // The wide layout has room for the controls beside the pane, so lyrics and the queue never hide them.
     val controlsShown = controlsVisible || isWidePlayerLayout
+    // Shared by the lyrics (the source) and the controls drawn over them (the blur).
+    val lyricsHaze = remember { dev.chrisbanes.haze.HazeState() }
 
     Box(
         modifier = modifier
@@ -824,6 +829,23 @@ private fun PlayerV2Content(
             overlayHandle = isHeroLook && !videoActive,
             bleedPane = isHeroLook && !videoActive,
             fillPane = isWidePlayerLayout && playerState == PlayerInternalState.QUEUE,
+            overlayControls = !isWidePlayerLayout && playerState == PlayerInternalState.LYRICS,
+            controlsBackground = {
+                // The lyrics blur behind the controls, strongest at the bottom and clearing upward.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = controlsShown,
+                    modifier = Modifier.matchParentSize(),
+                    enter = fadeIn(ControlsShowSpec()),
+                    exit = fadeOut(ControlsHideSpec()),
+                ) {
+                    com.convx.music.ui.component.LyricsEdgeBlur(
+                        hazeState = lyricsHaze,
+                        edge = com.convx.music.ui.component.LyricsEdge.Bottom,
+                        modifier = Modifier.fillMaxSize(),
+                        height = null,
+                    )
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (isHeroLook && !videoActive) 0.dp else systemBarsTopPadding)
@@ -1187,8 +1209,16 @@ private fun PlayerV2Content(
                             // site's comment.
                             }
                         } else if (targetState == PlayerInternalState.LYRICS || targetState == PlayerInternalState.QUEUE) {
-                            Column(modifier = Modifier.fillMaxSize()) {
+                            // Lyrics run the full height of the pane with the title row over them, so
+                            // lines scroll behind it; the queue keeps the title row above its list.
+                            val lyricsUnderHeader = targetState == PlayerInternalState.LYRICS && !isWidePlayerLayout
+                            var paneHeaderPx by remember { mutableIntStateOf(0) }
+                            Box(modifier = Modifier.fillMaxSize()) {
                                 AnimatedVisibility(
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .zIndex(1f)
+                                        .onSizeChanged { paneHeaderPx = it.height },
                                     visible = targetState != PlayerInternalState.LYRICS || controlsShown,
                                     enter = fadeIn(ControlsShowSpec()) +
                                         slideInVertically(ControlsShowSpec()) { -it / 3 } +
@@ -1415,7 +1445,8 @@ private fun PlayerV2Content(
 
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .fillMaxSize()
+                                        .padding(top = if (lyricsUnderHeader) 0.dp else with(LocalDensity.current) { paneHeaderPx.toDp() })
                                         .graphicsLayer {
                                             translationY = (1f - auxMount.value) * size.height
                                             alpha = auxMount.value
@@ -1438,6 +1469,8 @@ private fun PlayerV2Content(
                                                 sliderPositionProvider = { sliderPosition ?: position },
                                                 showLyrics = true,
                                                 introKey = lyricsIntroKey,
+                                                hazeState = lyricsHaze,
+                                                edgeBlurBottom = !lyricsUnderHeader,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             // Shares the lyrics menu setting; shown only when an AI provider is configured.
@@ -2066,6 +2099,12 @@ private fun PlayerV2Frame(
     bleedPane: Boolean = false,
     /** Lyrics and the queue are text, so they use the whole half instead of a cover-sized square. */
     fillPane: Boolean = false,
+    /**
+     * Narrow lyrics: the pane runs the full height and the controls sit over its bottom, on
+     * [controlsBackground], so the lyrics scroll behind them.
+     */
+    overlayControls: Boolean = false,
+    controlsBackground: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val widePane = if (bleedPane || fillPane) Modifier.fillMaxSize() else Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
     BoxWithConstraints(modifier = modifier) {
@@ -2093,6 +2132,14 @@ private fun PlayerV2Frame(
                         com.convx.music.ui.utils.ProvideFittedDensity(this@BoxWithConstraints.maxHeight - 48.dp, WideControlsDesignHeight) {
                             this@Column.controls()
                         }
+                    }
+                }
+            } else if (overlayControls) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    pane(Modifier.fillMaxSize())
+                    Box(Modifier.align(Alignment.BottomCenter)) {
+                        controlsBackground?.invoke(this)
+                        Column(Modifier.padding(top = 40.dp), content = controls)
                     }
                 }
             } else {
@@ -2127,6 +2174,14 @@ private fun PlayerV2Frame(
                         com.convx.music.ui.utils.ProvideFittedDensity(this@BoxWithConstraints.maxHeight - 48.dp, WideControlsDesignHeight) {
                             this@Column.controls()
                         }
+                    }
+                }
+            } else if (overlayControls) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    pane(Modifier.fillMaxSize())
+                    Box(Modifier.align(Alignment.BottomCenter)) {
+                        controlsBackground?.invoke(this)
+                        Column(Modifier.padding(top = 40.dp), content = controls)
                     }
                 }
             } else {

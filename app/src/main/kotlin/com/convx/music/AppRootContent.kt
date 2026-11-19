@@ -772,11 +772,15 @@ internal fun AppRootContent(
             ) {
 
                 // Sheet pages present as cards; popup menus leave the page in place.
+                // Bottom sheets and popup menus both push the page back, as in Mochy.
                 val menuPresentation = rememberSheetPresentation(
                     LocalBottomSheetPageState.current.isVisible,
+                    LocalMenuState.current.isVisible,
                 )
 
-                val scaffoldPresentation = { menuPresentation }
+                // The page behind the player scales back as the mini player expands, tracking
+                // the drag; a sheet over the player layer still shrinks that layer.
+                val scaffoldPresentation = { maxOf(menuPresentation, playerBottomSheetState.progress) }
                 val playerLayerPresentation = { menuPresentation }
 
                 val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()

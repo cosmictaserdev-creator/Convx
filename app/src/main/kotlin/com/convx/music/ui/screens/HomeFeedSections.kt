@@ -122,7 +122,10 @@ internal fun LazyListScope.homeSectionsContent(
             )
             HomeSection.QuickPicks -> quickPicksSection(deps, ui.quickPicks, mediaMetadata, quickPicksSongMap)
             HomeSection.FromTheCommunity -> communityPlaylistsSection(deps, ui.communityPlaylists)
-            HomeSection.DailyDiscover -> dailyDiscoverSection(deps, ui.dailyDiscover)
+            HomeSection.DailyDiscover -> {
+                madeForYouSection(deps, ui.topSongs, ui.forgottenFavorites, ui.dailyDiscover)
+                dailyDiscoverSection(deps, ui.dailyDiscover)
+            }
             HomeSection.ListenAgain -> listenAgainSection(deps, ui.listenAgain)
             HomeSection.TopSongs ->
                 topSongsSection(deps, ui.topSongs, mediaMetadata, isPlaying)
@@ -720,37 +723,7 @@ internal fun LazyListScope.moodAndGenresSection(
                 modifier = Modifier.animateItem(),
             )
         }
-        item(key = "mood_and_genres_list", contentType = "mood_grid") {
-            val tiles: AppleSearchViewModel = hiltViewModel()
-            val art by tiles.art.collectAsStateWithLifecycle()
-            LazyHorizontalGrid(
-                rows = GridCells.Fixed(2),
-                contentPadding = PaddingValues(horizontal = AppPage.Gutter).plusStart(deps.sideInset),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(MoodTileWidth * MoodTileAspect * 2 + 12.dp)
-                    .animateItem()
-                    .bleedStart(deps.sideInset),
-            ) {
-                items(
-                    items = moodAndGenres.filter { it.endpoint.browseId.isNotBlank() },
-                    key = { "mood_${it.endpoint.browseId}_${it.endpoint.params}" },
-                    contentType = { "mood_tile" },
-                ) { mood ->
-                    LaunchedEffect(mood) { tiles.loadArt(mood) }
-                    CategoryTile(
-                        title = mood.title,
-                        color = Color(mood.stripeColor),
-                        art = art[mood.endpoint.browseId + "|" + mood.endpoint.params],
-                        modifier = Modifier.width(MoodTileWidth),
-                    ) {
-                        deps.navController.navigate(youtubeBrowseRoute(mood.endpoint.browseId, mood.endpoint.params))
-                    }
-                }
-            }
-        }
+        moodCardsRow(deps, explorePage)
     }
 }
 

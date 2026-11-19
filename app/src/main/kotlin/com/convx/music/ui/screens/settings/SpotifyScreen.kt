@@ -37,6 +37,8 @@ import com.convx.music.ui.ios.compat.Surface
 import com.convx.music.ui.ios.compat.rememberIosModalSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import com.convx.music.ui.component.SignInSheetHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -470,41 +472,15 @@ private fun SpotifyLoginSheet(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxSize()
-                .systemBarsPadding()
-                .imePadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.spotify_login_title),
-                style = AppTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.spotify_waiting_for_login),
-                style = AppTheme.typography.bodyMedium,
-                color = AppTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { if (webView?.canGoBack() == true) webView?.goBack() else onDismiss() }) { Text("Back") }
-                TextButton(onClick = onDismiss) { Text("Close") }
-            }
-            if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            pageError?.let { message ->
-                Text(message, color = AppTheme.colorScheme.error)
-                TextButton(onClick = { pageError = null; webView?.reload() }) { Text("Retry") }
-            }
+        SignInSheetHost(
+            title = stringResource(R.string.spotify_login_title),
+            subtitle = "open.spotify.com",
+            onClose = onDismiss,
+        ) { contentModifier ->
+            androidx.activity.compose.BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
+            Box(contentModifier) {
             AndroidView(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(AppTheme.shapes.large),
+                modifier = Modifier.fillMaxSize(),
                 factory = { context ->
                     WebView(context).apply {
                         layoutParams = android.view.ViewGroup.LayoutParams(
@@ -595,7 +571,17 @@ private fun SpotifyLoginSheet(
                     webView = view
                 },
             )
+            if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            pageError?.let { message ->
+                Column(
+                    Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(message, color = Color.White)
+                    TextButton(onClick = { pageError = null; webView?.reload() }) { Text("Retry") }
+                }
+            }
+            }
         }
-    }
     }
 }

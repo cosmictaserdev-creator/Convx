@@ -115,6 +115,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.convx.music.ui.component.LyricsEdge
+import com.convx.music.ui.component.LyricsEdgeBlur
+import dev.chrisbanes.haze.hazeSource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -428,6 +431,11 @@ fun Lyrics(
     showLyrics: Boolean,
     // Changing this key resets the list and glides to the active line. Zero disables the intro.
     introKey: Int = 0,
+    // A haze state the caller shares, so chrome drawn over the lyrics (the transport controls)
+    // can blur the same lines. Null keeps one private to the lyrics.
+    hazeState: dev.chrisbanes.haze.HazeState? = null,
+    // False when the caller blurs the bottom edge itself, behind its own controls.
+    edgeBlurBottom: Boolean = true,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val database = LocalDatabase.current.get()
@@ -817,11 +825,14 @@ fun Lyrics(
         previousLineIndex = currentLineIndex
     }
 
+    val lyricsHaze = hazeState ?: remember { dev.chrisbanes.haze.HazeState() }
+    val reduceLyricsBlur by rememberPreference(com.convx.music.constants.ReduceDynamicBlurKey, false)
+    Box(modifier.fillMaxSize().padding(bottom = 12.dp)) {
     BoxWithConstraints(
         contentAlignment = Alignment.TopCenter,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 12.dp)
+            .then(if (reduceLyricsBlur) Modifier else Modifier.hazeSource(lyricsHaze))
     ) {
         LyricsTranslationStatus(
             status = translationStatus,
@@ -898,7 +909,7 @@ fun Lyrics(
                     .add(WindowInsets(top = maxHeight / 2, bottom = maxHeight / 2))
                     .asPaddingValues(),
                 modifier = Modifier
-                    .fadingEdge(vertical = 64.dp)
+                    .then(if (reduceLyricsBlur) Modifier.fadingEdge(vertical = 64.dp) else Modifier)
                     .nestedScroll(remember {
                         object : NestedScrollConnection {
                             override fun onPostScroll(
@@ -2109,7 +2120,13 @@ fun Lyrics(
             }
         }
         } //else block
+        }
+    if (!reduceLyricsBlur) {
+        LyricsEdgeBlur(lyricsHaze, LyricsEdge.Top, Modifier.align(Alignment.TopCenter))
+        if (edgeBlurBottom) LyricsEdgeBlur(lyricsHaze, LyricsEdge.Bottom, Modifier.align(Alignment.BottomCenter))
     }
+    }
+
 }
 
 val LyricsPreviewTime = 2.seconds

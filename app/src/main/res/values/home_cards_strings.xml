@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_made_for_you">Made for You</string>
+    <string name="home_mix_label">Mix</string>
+    <string name="home_mix_favorites">Favorites</string>
+    <string name="home_mix_rewind">Rewind</string>
+    <string name="home_rewind_unit">songs</string>
+    <string name="home_mood_subtitle">Mood</string>
+    <string name="home_mood_explore">Tap to explore</string>
+    <string name="home_discover_title">new</string>
+    <string name="home_discover_subtitle">to you</string>
+    <string name="home_discover_footer">%1$d new songs</string>
+</resources>

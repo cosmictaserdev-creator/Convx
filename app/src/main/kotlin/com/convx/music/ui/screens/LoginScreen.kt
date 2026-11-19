@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
+import com.convx.music.ui.component.SignInSheetHost
 import com.music.innertube.YouTube
 import com.convx.music.LocalPlayerAwareWindowInsets
 import com.convx.music.R
@@ -96,20 +97,13 @@ fun LoginScreen(
 
     // Keep Chromium's hardware surface out of Haze captures; repeated capture can blank or
     // flicker the sign-in page.
-    Column(
-        modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.background),
-    ) {
-        FrostedTopBar(
-            title = stringResource(R.string.login),
-            titleAlpha = 1f,
-            onBack = navController::navigateUp,
-            onBackLongClick = navController::backToMain,
-        )
+    SignInSheetHost(
+        title = stringResource(R.string.login),
+        subtitle = "music.youtube.com",
+        onClose = navController::navigateUp,
+    ) { contentModifier ->
         AndroidView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+            modifier = contentModifier,
             factory = { webViewContext ->
                 WebView(webViewContext).apply {
                     webViewClient = object : WebViewClient() {
