@@ -116,6 +116,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -859,6 +860,8 @@ fun BottomSheetPlayer(
 
     // Capture this player's background so foreground glass buttons do not sample the screen behind it.
     val playerBackdrop = rememberLayerBackdrop()
+    // Shared with the lyrics so their edge blur samples this page too.
+    val playerHaze = remember { dev.chrisbanes.haze.HazeState() }
     // Menus opened from the expanded player sample this layer, not the whole app.
     val backdropHolder = LocalPlayerBackdropHolder.current
     androidx.compose.runtime.SideEffect { backdropHolder?.backdrop = playerBackdrop }
@@ -954,6 +957,8 @@ fun BottomSheetPlayer(
                     .fillMaxSize()
                     // Isolate this layer so sibling updates do not recapture the whole background.
                     .graphicsLayer()
+                    // Source for the lyrics edge blur: it blurs this page together with the lyrics.
+                    .hazeSource(playerHaze)
                     .layerBackdrop(playerBackdrop, frozen = state.backdropFrozen)
                     .graphicsLayer()
                     .then(
@@ -1586,7 +1591,7 @@ fun BottomSheetPlayer(
                 com.convx.music.ui.ios.foundation.LocalIosBackdrop provides playerBackdrop,
                 LocalAppBackdrop provides playerBackdrop,
                 com.convx.music.ui.component.LocalPooledGlass provides null,
-                com.convx.music.ui.component.LocalPlayerEdgeTints provides remember(gradientColors) { com.convx.music.ui.component.playerEdgeTints(gradientColors) },
+                com.convx.music.ui.component.LocalPlayerHaze provides playerHaze,
             ) {
             PlayerV2(
                 state = state,

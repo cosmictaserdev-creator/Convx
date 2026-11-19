@@ -431,13 +431,16 @@ private fun PlayerV2Content(
 
     LaunchedEffect(playerState, lastInteractionTime, showV2Options, menuState.isVisible, bottomSheetPageState.isVisible) {
         if (playerState == PlayerInternalState.LYRICS) {
-            controlsVisible = true
             if (showV2Options || menuState.isVisible || bottomSheetPageState.isVisible) return@LaunchedEffect
             delay(3000)
             controlsVisible = false
         } else if (playerState != PlayerInternalState.QUEUE) {
             controlsVisible = true
         }
+    }
+    // Lyrics open with the controls showing; they then hide after a pause or on scroll.
+    LaunchedEffect(playerState) {
+        if (playerState == PlayerInternalState.LYRICS) controlsVisible = true
     }
     // Hide controls while scrolling down the queue and show them when scrolling up.
     LaunchedEffect(playerState) {
@@ -700,7 +703,7 @@ private fun PlayerV2Content(
     // The wide layout has room for the controls beside the pane, so lyrics and the queue never hide them.
     val controlsShown = controlsVisible || isWidePlayerLayout
     // Shared by the lyrics (the source) and the controls drawn over them (the blur).
-    val lyricsHaze = remember { dev.chrisbanes.haze.HazeState() }
+    val lyricsHaze = com.convx.music.ui.component.LocalPlayerHaze.current ?: remember { dev.chrisbanes.haze.HazeState() }
 
     Box(
         modifier = modifier
@@ -710,8 +713,12 @@ private fun PlayerV2Content(
                     while (true) {
                         val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         if (event.changes.any { it.pressed }) {
-                            lastInteractionTime = System.currentTimeMillis()
-                            if (playerState != PlayerInternalState.QUEUE) controlsVisible = true
+                            // In lyrics a touch is usually the start of a scroll, so it must not bring the
+                            // controls back; only scrolling down does (see queueControlsScroll).
+                            if (playerState != PlayerInternalState.LYRICS) {
+                                lastInteractionTime = System.currentTimeMillis()
+                                if (playerState != PlayerInternalState.QUEUE) controlsVisible = true
+                            }
                         }
                     }
                 }
@@ -1447,7 +1454,9 @@ private fun PlayerV2Content(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(top = if (lyricsUnderHeader) 0.dp else with(LocalDensity.current) { paneHeaderPx.toDp() })
+                                        // Lyrics (and the queue) start where the title row ends; the blur strip at their
+                                        // top edge softens lines as they scroll up toward it.
+                                        .padding(top = with(LocalDensity.current) { paneHeaderPx.toDp() })
                                         .graphicsLayer {
                                             translationY = (1f - auxMount.value) * size.height
                                             alpha = auxMount.value
@@ -1472,6 +1481,7 @@ private fun PlayerV2Content(
                                                 introKey = lyricsIntroKey,
                                                 hazeState = lyricsHaze,
                                                 edgeBlurBottom = !(lyricsUnderHeader && controlsShown),
+                                                edgeBlurTopHeight = 72.dp,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             // Shares the lyrics menu setting; shown only when an AI provider is configured.

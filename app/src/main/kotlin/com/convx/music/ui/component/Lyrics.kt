@@ -436,6 +436,8 @@ fun Lyrics(
     hazeState: dev.chrisbanes.haze.HazeState? = null,
     // False when the caller blurs the bottom edge itself, behind its own controls.
     edgeBlurBottom: Boolean = true,
+    // How far down the top blur reaches; the player sets it to clear its title row.
+    edgeBlurTopHeight: androidx.compose.ui.unit.Dp = 112.dp,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val database = LocalDatabase.current.get()
@@ -870,7 +872,8 @@ fun Lyrics(
                 offsetMs = lyricsOffset,
                 blur = lyricsStandardBlur,
                 onSeekMs = { if (changeLyrics && !isGuest) playerConnection.player.seekTo(it) },
-                modifier = Modifier.fillMaxSize(),
+                // BitChord's panel draws edge to edge and leaves the side padding to its host.
+                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
             )
         } else if (usesFlamingoRenderer) {
             val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
@@ -2137,7 +2140,7 @@ fun Lyrics(
         } //else block
         }
     if (!reduceLyricsBlur) {
-        LyricsEdgeBlur(lyricsHaze, LyricsEdge.Top, Modifier.align(Alignment.TopCenter))
+        LyricsEdgeBlur(lyricsHaze, LyricsEdge.Top, Modifier.align(Alignment.TopCenter), height = edgeBlurTopHeight)
         if (edgeBlurBottom) LyricsEdgeBlur(lyricsHaze, LyricsEdge.Bottom, Modifier.align(Alignment.BottomCenter))
     }
     }
