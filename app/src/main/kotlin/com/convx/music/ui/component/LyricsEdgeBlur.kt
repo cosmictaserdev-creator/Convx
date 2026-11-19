@@ -77,8 +77,13 @@ fun LyricsEdgeBlur(
             Modifier
                 .matchParentSize()
                 .graphicsLayer()
-                .hazeEffect(state = hazeState, style = HazeMaterials.ultraThin(tint)) {
+                .hazeEffect(state = hazeState) {
+                    // Plain blur of the page and the lyrics behind: no material tint, so the strip
+                    // fades into the page instead of darkening it.
                     this.progressive = progressive
+                    blurRadius = 28.dp
+                    tints = emptyList()
+                    backgroundColor = Color.Transparent
                     noiseFactor = 0f
                     inputScale = HazeInputScale.Fixed(0.5f)
                 },

@@ -837,6 +837,7 @@ private fun PlayerV2Content(
             bleedPane = isHeroLook && !videoActive,
             fillPane = isWidePlayerLayout && playerState == PlayerInternalState.QUEUE,
             overlayControls = !isWidePlayerLayout && playerState == PlayerInternalState.LYRICS,
+            overlayControlsBottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
             controlsBackground = {
                 // The lyrics blur behind the controls, strongest at the bottom and clearing upward.
                 androidx.compose.animation.AnimatedVisibility(
@@ -857,7 +858,10 @@ private fun PlayerV2Content(
                 .fillMaxSize()
                 .padding(top = if (isHeroLook && !videoActive) 0.dp else systemBarsTopPadding)
                 // Wide Hero Blend reaches the bottom edge, so center controls across the full height.
-                .padding(bottom = if (isHeroLook && isWidePlayerLayout && !videoActive) 0.dp
+                // The lyrics controls pad themselves (see overlayControlsBottomInset) so their backdrop
+                // can run down under the gesture bar.
+                .padding(bottom = if ((isHeroLook && isWidePlayerLayout && !videoActive) ||
+                    (!isWidePlayerLayout && playerState == PlayerInternalState.LYRICS)) 0.dp
                     else WindowInsets.systemBars.asPaddingValues().calculateBottomPadding())
                 // Landscape: keep content out of side gesture bars/cutouts,
                 // like the classic player's landscape branch does.
@@ -1454,9 +1458,9 @@ private fun PlayerV2Content(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        // Lyrics (and the queue) start where the title row ends; the blur strip at their
-                                        // top edge softens lines as they scroll up toward it.
-                                        .padding(top = with(LocalDensity.current) { paneHeaderPx.toDp() })
+                                        // The queue sits below the title row; lyrics run behind it, under a blur that
+                                        // covers the header and fades out just below it.
+                                        .padding(top = if (lyricsUnderHeader) 0.dp else with(LocalDensity.current) { paneHeaderPx.toDp() })
                                         .graphicsLayer {
                                             translationY = (1f - auxMount.value) * size.height
                                             alpha = auxMount.value
@@ -1480,8 +1484,10 @@ private fun PlayerV2Content(
                                                 showLyrics = true,
                                                 introKey = lyricsIntroKey,
                                                 hazeState = lyricsHaze,
-                                                edgeBlurBottom = !(lyricsUnderHeader && controlsShown),
-                                                edgeBlurTopHeight = 72.dp,
+                                                // Full-screen lyrics have no bottom blur; with the controls up, their own
+                                                // backdrop does it.
+                                                edgeBlurBottom = !lyricsUnderHeader,
+                                                edgeBlurTopHeight = with(LocalDensity.current) { paneHeaderPx.toDp() } + 56.dp,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             // Shares the lyrics menu setting; shown only when an AI provider is configured.
@@ -2115,6 +2121,8 @@ private fun PlayerV2Frame(
      * [controlsBackground], so the lyrics scroll behind them.
      */
     overlayControls: Boolean = false,
+    /** Bottom system inset to pad the overlaid controls by, so their backdrop can reach the screen edge. */
+    overlayControlsBottomInset: androidx.compose.ui.unit.Dp = 0.dp,
     controlsBackground: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val widePane = if (bleedPane || fillPane) Modifier.fillMaxSize() else Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
@@ -2150,7 +2158,7 @@ private fun PlayerV2Frame(
                     pane(Modifier.fillMaxSize())
                     Box(Modifier.align(Alignment.BottomCenter)) {
                         controlsBackground?.invoke(this)
-                        Column(Modifier.padding(top = 40.dp), content = controls)
+                        Column(Modifier.padding(top = 40.dp, bottom = overlayControlsBottomInset), content = controls)
                     }
                 }
             } else {
@@ -2192,7 +2200,7 @@ private fun PlayerV2Frame(
                     pane(Modifier.fillMaxSize())
                     Box(Modifier.align(Alignment.BottomCenter)) {
                         controlsBackground?.invoke(this)
-                        Column(Modifier.padding(top = 40.dp), content = controls)
+                        Column(Modifier.padding(top = 40.dp, bottom = overlayControlsBottomInset), content = controls)
                     }
                 }
             } else {
