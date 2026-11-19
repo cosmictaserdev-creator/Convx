@@ -1586,6 +1586,7 @@ fun BottomSheetPlayer(
                 com.convx.music.ui.ios.foundation.LocalIosBackdrop provides playerBackdrop,
                 LocalAppBackdrop provides playerBackdrop,
                 com.convx.music.ui.component.LocalPooledGlass provides null,
+                com.convx.music.ui.component.LocalPlayerEdgeTints provides remember(gradientColors) { com.convx.music.ui.component.playerEdgeTints(gradientColors) },
             ) {
             PlayerV2(
                 state = state,

@@ -1219,7 +1219,8 @@ private fun PlayerV2Content(
                                         .align(Alignment.TopCenter)
                                         .zIndex(1f)
                                         .onSizeChanged { paneHeaderPx = it.height },
-                                    visible = targetState != PlayerInternalState.LYRICS || controlsShown,
+                                    // The thumbnail and title stay put; only the transport controls hide on scroll.
+                                    visible = true,
                                     enter = fadeIn(ControlsShowSpec()) +
                                         slideInVertically(ControlsShowSpec()) { -it / 3 } +
                                         androidx.compose.animation.expandVertically(ControlsShowSpec(), expandFrom = Alignment.Top),
@@ -1456,7 +1457,7 @@ private fun PlayerV2Content(
                                             exit = fadeOut(animationSpec = Motion.appearExit()) + slideOutVertically(animationSpec = Motion.appearExit()) { it }
                                         )
                                         .then(
-                                            if (targetState == PlayerInternalState.QUEUE) {
+                                            if (targetState == PlayerInternalState.QUEUE || lyricsUnderHeader) {
                                                 Modifier.nestedScroll(queueControlsScroll)
                                             } else {
                                                 Modifier
@@ -1470,7 +1471,7 @@ private fun PlayerV2Content(
                                                 showLyrics = true,
                                                 introKey = lyricsIntroKey,
                                                 hazeState = lyricsHaze,
-                                                edgeBlurBottom = !lyricsUnderHeader,
+                                                edgeBlurBottom = !(lyricsUnderHeader && controlsShown),
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             // Shares the lyrics menu setting; shown only when an AI provider is configured.
