@@ -864,7 +864,7 @@ fun Lyrics(
             com.convx.music.ui.component.bitchord.BitChordLyricsView(
                 lines = lines,
                 trackKey = currentSong?.id.orEmpty(),
-                isPlaying = isPlaying,
+                isPlaying = playerConnection.isPlaying.collectAsStateWithLifecycle().value,
                 isSynced = isSynced,
                 positionMs = { sliderPositionProvider() ?: playerConnection.player.currentPosition },
                 offsetMs = lyricsOffset,
