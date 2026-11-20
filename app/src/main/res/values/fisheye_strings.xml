@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_animation_fisheye">Fisheye</string>
+    <string name="fisheye_lens_strength">Lens strength</string>
+    <string name="fisheye_lens_strength_desc">How much the middle of the stack is magnified.</string>
+    <string name="fisheye_lens_radius">Lens reach</string>
+    <string name="fisheye_lens_radius_desc">How far the lens bends the rows out from the middle.</string>
+    <string name="fisheye_text_size">Text size</string>
+    <string name="fisheye_text_size_desc">Scales every word in the stack. Lens effects need Android 13 or newer.</string>
+</resources>

@@ -24,6 +24,11 @@ import com.convx.music.constants.LyricsStandardBlurKey
 import com.convx.music.ui.component.IosSettingsGroup
 import com.convx.music.ui.component.IosSettingsItem
 import com.convx.music.ui.ios.compat.Switch
+import com.convx.music.ui.ios.compat.Slider
+import com.convx.music.constants.FisheyeZoomKey
+import com.convx.music.constants.FisheyeTextSizeKey
+import com.convx.music.constants.FisheyeRadiusKey
+import androidx.compose.foundation.layout.width
 import com.convx.music.ui.ios.compat.Text
 import com.convx.music.utils.rememberPreference
 import com.convx.music.utils.rememberEnumPreference
@@ -64,6 +69,31 @@ fun LyricsSettingsScreen(navController: NavController) {
                 onClick = { showStyleDialog = true },
             ),
         ))
+        if (animationStyle == LyricsAnimationStyle.FISHEYE) {
+            val (lensStrength, onLensStrengthChange) = rememberPreference(FisheyeZoomKey, 0.34f)
+            val (lensRadius, onLensRadiusChange) = rememberPreference(FisheyeRadiusKey, 0.7f)
+            val (fisheyeTextSize, onFisheyeTextSizeChange) = rememberPreference(FisheyeTextSizeKey, 1f)
+            IosSettingsGroup(title = stringResource(R.string.lyrics_animation_fisheye), items = listOf(
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.fisheye_lens_strength)) },
+                    description = { Text(stringResource(R.string.fisheye_lens_strength_desc)) },
+                    trailingContent = { Slider(value = lensStrength, onValueChange = onLensStrengthChange, valueRange = 0f..0.6f, modifier = Modifier.width(140.dp)) },
+                ),
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.fisheye_lens_radius)) },
+                    description = { Text(stringResource(R.string.fisheye_lens_radius_desc)) },
+                    trailingContent = { Slider(value = lensRadius, onValueChange = onLensRadiusChange, valueRange = 0.4f..1.2f, modifier = Modifier.width(140.dp)) },
+                ),
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.fisheye_text_size)) },
+                    description = { Text(stringResource(R.string.fisheye_text_size_desc)) },
+                    trailingContent = { Slider(value = fisheyeTextSize, onValueChange = onFisheyeTextSizeChange, valueRange = 0.6f..1.4f, modifier = Modifier.width(140.dp)) },
+                ),
+            ))
+        }
         LyricsFontSettings()
         IosSettingsGroup(title = "Lyrics sources", items = listOf(
             IosSettingsItem(

@@ -438,6 +438,9 @@ fun Lyrics(
     edgeBlurBottom: Boolean = true,
     // How far down the top blur reaches; the player sets it to clear its title row.
     edgeBlurTopHeight: androidx.compose.ui.unit.Dp = 112.dp,
+    // Space kept clear at the top of the BitChord panel, which anchors its active line near its
+    // top edge; the player sets it to the title row's height so that line never sits under it.
+    contentTopInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val database = LocalDatabase.current.get()
@@ -695,8 +698,11 @@ fun Lyrics(
         lyricsAnimationStyle == LyricsAnimationStyle.ARCHIVE_TUNE &&
         lines.hasKaraokeTimings()
     val usesBitChordRenderer = lyricsAnimationStyle == LyricsAnimationStyle.BITCHORD && lines.isNotEmpty()
-    val usesFlamingoRenderer = lyricsAnimationStyle == LyricsAnimationStyle.FLAMINGO && lines.isNotEmpty()
-    val hasProviderRow = isLyricsProviderShown && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesBitChordRenderer
+    // Fisheye needs word timings; without them it falls back to the Convx (Flamingo) renderer.
+    val usesFisheyeRenderer = lyricsAnimationStyle == LyricsAnimationStyle.FISHEYE && lines.any { !it.words.isNullOrEmpty() }
+    val usesFlamingoRenderer = (lyricsAnimationStyle == LyricsAnimationStyle.FLAMINGO ||
+        (lyricsAnimationStyle == LyricsAnimationStyle.FISHEYE && !usesFisheyeRenderer)) && lines.isNotEmpty()
+    val hasProviderRow = isLyricsProviderShown && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesBitChordRenderer && !usesFisheyeRenderer
 
     val lazyListState = rememberLazyListState()
     
@@ -798,7 +804,7 @@ fun Lyrics(
         initialScrollDone = false
     }
     LaunchedEffect(currentLineIndex, lastPreviewTime, initialScrollDone, isAutoScrollEnabled, scrollLyrics, isSeeking, hasProviderRow, lines, lazyListState.layoutInfo.totalItemsCount) {
-        if (!isSynced || usesFlamingoRenderer || usesBitChordRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
+        if (!isSynced || usesFlamingoRenderer || usesBitChordRenderer || usesFisheyeRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
         // The playhead-to-line lookup starts asynchronously. Don't interpret its
         // initial -1 as line zero and briefly jump to the start of the lyrics.
         if (currentLineIndex < 0) return@LaunchedEffect
@@ -860,6 +866,16 @@ fun Lyrics(
                     modifier = Modifier.alpha(0.5f)
                 )
             }
+        } else if (usesFisheyeRenderer) {
+            val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
+            FisheyeLyrics(
+                lines = lines,
+                fontFamily = lyricsFontFamily,
+                positionMs = { (sliderPositionProvider() ?: playerConnection.player.currentPosition) + lyricsOffset },
+                highlight = AppTheme.colorScheme.primary,
+                onSeek = { if (isSynced && changeLyrics && !isGuest) playerConnection.player.seekTo((it - lyricsOffset).coerceAtLeast(0)) },
+                modifier = Modifier.fillMaxSize(),
+            )
         } else if (usesBitChordRenderer) {
             // BitChord's own lyrics panel, ported as is, so the look and the motion match the original.
             val lyricsOffset = currentSong?.song?.lyricsOffset ?: 0
@@ -873,7 +889,7 @@ fun Lyrics(
                 blur = lyricsStandardBlur,
                 onSeekMs = { if (changeLyrics && !isGuest) playerConnection.player.seekTo(it) },
                 // BitChord's panel draws edge to edge and leaves the side padding to its host.
-                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                modifier = Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = contentTopInset),
             )
         } else if (usesFlamingoRenderer) {
             val lyricsOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L

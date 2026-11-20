@@ -1488,6 +1488,7 @@ private fun PlayerV2Content(
                                                 // backdrop does it.
                                                 edgeBlurBottom = !lyricsUnderHeader,
                                                 edgeBlurTopHeight = with(LocalDensity.current) { paneHeaderPx.toDp() } + 56.dp,
+                                                contentTopInset = if (lyricsUnderHeader) with(LocalDensity.current) { paneHeaderPx.toDp() } + 12.dp else 0.dp,
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                             // Shares the lyrics menu setting; shown only when an AI provider is configured.

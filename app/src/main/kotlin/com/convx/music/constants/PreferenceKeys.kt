@@ -798,12 +798,18 @@ enum class LyricsAnimationStyle {
      * the depth-of-field falloff and duet (left/right) alignment all need.
      */
     ARCHIVE_TUNE,
+
+    /** Word-by-word kinetic rows under a convex lens. Needs word timings; without them it falls back to Convx Lyrics. */
+    FISHEYE,
 }
 
 val LyricsTextSizeKey = floatPreferencesKey("lyricsTextSize")
 val LyricsFontKey = stringPreferencesKey("lyricsFont")
 val LyricsCustomFontKey = stringPreferencesKey("lyricsCustomFont")
 val LyricsLineSpacingKey = floatPreferencesKey("lyricsLineSpacing")
+val FisheyeZoomKey = floatPreferencesKey("fisheyeZoom")
+val FisheyeRadiusKey = floatPreferencesKey("fisheyeRadius")
+val FisheyeTextSizeKey = floatPreferencesKey("fisheyeTextSize")
 
 val PlayerVolumeKey = floatPreferencesKey("playerVolume")
 val RepeatModeKey = intPreferencesKey("repeatMode")
