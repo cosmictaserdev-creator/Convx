@@ -192,12 +192,19 @@ class CanvasVideoController internal constructor(
     internal var surfaceWithFrame by mutableStateOf<TextureView?>(null)
         private set
 
+    /** Identifies the loop on screen, so a frame sampler can tell a new clip from the same one again. */
+    internal val loopKey: String?
+        get() = exoPlayer.currentMediaItem?.let { "${it.mediaId}:${it.localConfiguration?.uri}" }
+    internal val loopPositionMs: Long get() = exoPlayer.currentPosition.coerceAtLeast(0L)
+    internal val loopDurationMs: Long get() = exoPlayer.duration.coerceAtLeast(0L)
+
     private var loadingMediaId: String? = null
     private var loadingUrl: String? = null
     private var primary: String? = null
     private var fallback: String? = null
     private var loadingVideoStream: com.convx.music.utils.YTPlayerUtils.VideoStream? = null
-    private var frameMediaId: String? = null
+    internal var frameMediaId: String? = null
+        private set
     private var boundTexture: TextureView? = null
     private val attached = ArrayList<Pair<Any, TextureView>>()
     private var fadeInJob: Job? = null

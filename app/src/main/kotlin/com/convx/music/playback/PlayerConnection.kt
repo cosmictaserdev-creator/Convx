@@ -29,7 +29,10 @@ import com.convx.music.playback.queues.Queue
 import com.convx.music.utils.dataStore
 import com.convx.music.utils.get
 import com.convx.music.utils.reportException
+import com.convx.music.db.entities.LyricsEntity
+import com.convx.music.lyrics.LyricsUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -39,6 +42,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -175,6 +180,14 @@ class PlayerConnection(
     val currentLyrics = mediaMetadata.flatMapLatest { mediaMetadata ->
         database.lyrics(mediaMetadata?.id)
     }
+
+    /** The current song's timed lines, parsed off the main thread, for small in-player lyric previews. */
+    val lyricsPreview = currentLyrics
+        .map { entity ->
+            val text = entity?.lyrics?.takeIf { it.isNotBlank() && it != LyricsEntity.LYRICS_NOT_FOUND }
+            PlayerLyricsPreview(entity?.id, text?.let(LyricsUtils::parseLyrics).orEmpty())
+        }
+        .flowOn(Dispatchers.Default)
     val currentFormat =
         mediaMetadata.flatMapLatest { mediaMetadata ->
             database.format(mediaMetadata?.id)
