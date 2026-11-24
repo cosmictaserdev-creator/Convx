@@ -42,9 +42,9 @@ Official music video matching is adapted from Square
 ## Player handle, flow lyrics page and player motion
 
 The player sheet handle (`app/.../ui/player/PlayerHandle.kt`), the flow lyrics
-page and its helpers (`app/.../ui/player/lyricspage`), the player page and
-mini-to-full motion (`app/.../ui/player/motion`, sheet and cover springs) and
-the staged share sheets (`porting/parked`) are adapted from Mochy Music
+page and its helpers (`app/.../ui/player/lyricspage`), and the player page and
+mini-to-full motion (`app/.../ui/player/motion`, sheet and cover springs) are
+adapted from Mochy Music
 (https://github.com/realidkroo/mochy-music), Copyright its contributors,
 licensed under GPL-3.0. See LICENSE.
 
