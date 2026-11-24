@@ -114,10 +114,9 @@ fun PlayerMorphHostEffects(state: BottomSheetState, isPreviewOnly: Boolean) {
 }
 
 /**
- * Carries the close spring's arrival speed through the landing. The sheet stops on its bound
- * at [sheetVelocityDp] (sheet dp/s, negative = closing); [PlayerMorph.landing] picks the
- * motion up in the same progress units at the same speed, so the card sails past the pill's
- * slot and springs back as ONE motion -- a fast flick dips further, a tap a little.
+ * A close used to carry its speed into the pill as a dip below its slot and a springy rebound. It
+ * now settles straight into the pill (no bounce, no dip, no squash), so this only hands the card
+ * back to the docked pill.
  */
 internal suspend fun playPillLanding(
     sheetVelocityDp: Float,
@@ -127,36 +126,8 @@ internal suspend fun playPillLanding(
     // The close armed this landing (see onCollapseArmed); a newer close re-arms and takes
     // over, and only the newest may clear the flag.
     val generation = landingGeneration
-    val pill = miniPlayerContainerRect
-    val rangeDp = (state.expandedBound - state.collapsedBound).value
-    val progressVelocity = if (rangeDp > 0f) sheetVelocityDp / rangeDp else 0f
-    if (pill == null || !PlayerMorph.landingActive || progressVelocity >= 0f) {
-        // Nothing to carry: hand straight back to the docked pill (never leave it hidden).
-        if (landingGeneration == generation) PlayerMorph.landingActive = false
-        return
-    }
-    val fullHeightPx = with(density) { state.expandedBound.toPx() }
-    // Card centre per unit of progress near the pill end: screen centre -> pill centre.
-    PlayerMorph.landingTravelPx = pill.center.y - fullHeightPx / 2f
-    PlayerMorph.landingMaxDipPx = with(density) { LANDING_MAX_DIP.toPx() }
-    try {
-        PlayerMorph.landing.snapTo(0f)
-        PlayerMorph.landing.animateTo(
-            targetValue = 0f,
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = LANDING_DAMPING,
-                stiffness = LANDING_STIFFNESS,
-            ),
-            initialVelocity = progressVelocity,
-        )
-    } finally {
-        if (landingGeneration == generation) PlayerMorph.landingActive = false
-    }
+    PlayerMorph.landingMaxDipPx = 0f
+    if (landingGeneration == generation) PlayerMorph.landingActive = false
 }
 
 internal var landingGeneration = 0
-
-/** Slow landing rebound with one soft secondary bounce. */
-private const val LANDING_DAMPING = 0.5f
-private const val LANDING_STIFFNESS = 140f
-private val LANDING_MAX_DIP = 22.dp

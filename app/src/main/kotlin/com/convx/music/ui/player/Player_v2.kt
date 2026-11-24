@@ -1086,10 +1086,11 @@ private fun PlayerV2Content(
                                                 },
                                                 pauseShrinks = true,
                                             ) else Modifier.fullArtworkMorphTarget(
+                                                // Hero Bleed flies like the other covers (edge-to-edge: it grows with the sheet).
                                                 cornerRadiusPx = 0f,
-                                                travels = false,
+                                                travels = true,
+                                                heroMask = true,
                                                 pauseShrinks = false,
-                                                fadeOnly = true,
                                             ))
                                             // Keep this as a stable morph anchor; the animated child draws and scales the card.
                                             .then(

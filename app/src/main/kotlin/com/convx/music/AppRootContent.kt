@@ -1217,11 +1217,15 @@ internal fun AppRootContent(
                                             val hiddenOffset =
                                                 size.height + (bottomInset + 8.dp).toPx()
                                             val navBarHeightPx = navigationBarHeight.toPx()
-                                            translationY = if (navBarHeightPx == 0f) {
+                                            val routeOffset = if (navBarHeightPx == 0f) {
                                                 hiddenOffset
                                             } else {
                                                 hiddenOffset * (1 - navBarHeightPx / NavigationBarHeight.toPx())
                                             }
+                                            // The bar slides down as the player rises and comes back as it closes, on the
+                                            // sheet's own progress, so it follows a drag exactly.
+                                            val sheetProgress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                            translationY = routeOffset + hiddenOffset * sheetProgress
 
                                         }
                                 )

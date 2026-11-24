@@ -89,8 +89,6 @@ private const val PlayerSheetStiffness = 205f
 
 private const val BackdropFreezeSafetyNs = 900_000_000L
 
-/** Close spring damping when the sheet lands into the mini pill with speed. */
-private const val COLLAPSE_LANDING_DAMPING = 0.72f
 
 /** How far (of the collapse travel) a full predictive-back swipe previews. */
 private const val PREDICTIVE_BACK_TRAVEL = 0.35f
@@ -434,7 +432,8 @@ class BottomSheetState(
     /** Critically damped normally; a touch underdamped when a landing handler wants the
      *  arrival speed (only reachable because the collapsed bound stops the overshoot). */
     private fun collapseSpring() = spring<Dp>(
-        dampingRatio = if (onCollapseLanded != null) COLLAPSE_LANDING_DAMPING else PlayerSheetDamping,
+        // Closing settles into the pill with no bounce or dip (Mochy: "closing back into the card: no bounce").
+        dampingRatio = 1f,
         stiffness = PlayerSheetStiffness,
     )
 

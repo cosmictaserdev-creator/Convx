@@ -146,18 +146,35 @@ fun sharedArtworkRect(source: Rect, target: Rect, progress: Float): Rect {
  * can open into a non-square target (V2's Hero, 0.65 of the screen tall) and land on
  * exactly that rect instead of a square that pops to the real shape on arrival.
  */
-fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float): Rect {
+fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float, growLate: Boolean = true): Rect {
     val fraction = sanitizedProgress(progress)
-    val centerX = lerp(source.center.x, target.center.x, easeOutCubic(fraction))
-    val centerY = lerp(
-        source.center.y,
-        target.center.y,
-        lerp(easeInCubic(fraction), fraction, ARTWORK_VERTICAL_LINEAR_WEIGHT),
-    )
-    val halfWidth = lerp(source.width, target.width, fraction).coerceAtLeast(1f) / 2f
-    val halfHeight = lerp(source.height, target.height, fraction).coerceAtLeast(1f) / 2f
+    val grow = mochyCoverGrowth(fraction, growLate)
+    val travel = mochyCoverTravel(fraction, growLate)
+    val centerX = lerp(source.center.x, target.center.x, travel)
+    val centerY = lerp(source.center.y, target.center.y, travel)
+    val halfWidth = lerp(source.width, target.width, grow).coerceAtLeast(1f) / 2f
+    val halfHeight = lerp(source.height, target.height, grow).coerceAtLeast(1f) / 2f
     return Rect(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
 }
+
+// A late-growing cover starts growing once the sheet is this far open (Mochy's MorphingCover).
+private const val MOCHY_LATE_GROW_FROM = 0.7f
+
+private fun mochySmoothstep(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+/**
+ * How far the cover has grown at sheet progress [p]. Mochy's cover travels at its mini size and only
+ * grows once it is nearly in place, except an edge-to-edge (hero) cover, which grows with the sheet.
+ */
+internal fun mochyCoverGrowth(p: Float, growLate: Boolean): Float =
+    if (growLate) mochySmoothstep((p - MOCHY_LATE_GROW_FROM) / (1f - MOCHY_LATE_GROW_FROM)) else p
+
+/** How far the cover's middle has travelled; a late one eases out, so it is almost there by the time it grows. */
+internal fun mochyCoverTravel(p: Float, growLate: Boolean): Float =
+    if (growLate) 1f - (1f - p) * (1f - p) else p
 
 /**
  * Ease-in-out sine: zero velocity at both ends, so a fade or colour change has no
