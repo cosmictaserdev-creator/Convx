@@ -79,8 +79,13 @@ internal const val PLAYER_CONTENT_APPEAR_END = 0.6f
  *  the first capture after the glass fades in is warm, not a stale frame. */
 internal const val PLAYER_GLASS_UNFREEZE_PROGRESS = 0.75f
 
-/** Spring stiffness for opening and closing the player sheet. */
-private const val PlayerSheetStiffness = 360f
+/**
+ * The player sheet's spring, Mochy's curve at a higher speed. Mochy opens and closes it with
+ * damping 0.96 (a hair of give as it lands) and stiffness 80. A spring's duration scales with
+ * 1 / sqrt(stiffness), so 205 is about 1.6x as fast on the same curve.
+ */
+private const val PlayerSheetDamping = 0.96f
+private const val PlayerSheetStiffness = 205f
 
 private const val BackdropFreezeSafetyNs = 900_000_000L
 
@@ -429,7 +434,7 @@ class BottomSheetState(
     /** Critically damped normally; a touch underdamped when a landing handler wants the
      *  arrival speed (only reachable because the collapsed bound stops the overshoot). */
     private fun collapseSpring() = spring<Dp>(
-        dampingRatio = if (onCollapseLanded != null) COLLAPSE_LANDING_DAMPING else Spring.DampingRatioNoBouncy,
+        dampingRatio = if (onCollapseLanded != null) COLLAPSE_LANDING_DAMPING else PlayerSheetDamping,
         stiffness = PlayerSheetStiffness,
     )
 
@@ -449,7 +454,7 @@ class BottomSheetState(
     private fun expand(velocityPxPerSec: Float = 0f) {
         expand(
             spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
+                dampingRatio = PlayerSheetDamping,
                 stiffness = PlayerSheetStiffness,
             ),
             initialVelocity = with(density) { velocityPxPerSec.toDp() },
@@ -467,7 +472,7 @@ class BottomSheetState(
         endDragState()
         expand(
             spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
+                dampingRatio = PlayerSheetDamping,
                 stiffness = PlayerSheetStiffness,
             ),
         )

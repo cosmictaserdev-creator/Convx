@@ -110,6 +110,24 @@ object Motion {
     fun <T> appearExit(): FiniteAnimationSpec<T> = tween(AppearExitMillis, easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f))
 
     /**
+     * The lyrics and queue pages opening and closing over the player: Mochy's springs at a higher
+     * speed. Mochy opens with damping 0.82 / stiffness 230, so the page lands with a little give,
+     * and closes with damping 1.0 / stiffness 280, which settles without a bounce. A spring's
+     * duration scales with 1 / sqrt(stiffness), so [PageSpeed] = 1.6 means stiffness x 2.56.
+     */
+    const val PageSpeed = 1.6f
+
+    fun <T> pageOpen(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.82f,
+        stiffness = 230f * PageSpeed * PageSpeed,
+    )
+
+    fun <T> pageClose(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 1f,
+        stiffness = 280f * PageSpeed * PageSpeed,
+    )
+
+    /**
      * Icon swap in place: play <-> pause. Single source of truth for every
      * small symbolic swap so all of them share one clock. Kept deliberately
      * snappy (200 in / 160 out) with a 0.3 scale pop: at 0.85 the scale delta
