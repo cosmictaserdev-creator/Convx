@@ -138,6 +138,22 @@ object PlayerMorph {
     }
 
     /**
+     * The flying cover's own progress: it springs after [progress] on a softer curve, so the
+     * cover lands gently instead of darting with the sheet's front-loaded spring. Written only
+     * by the artwork overlay's follower.
+     */
+    internal val coverProgressState = androidx.compose.runtime.mutableFloatStateOf(0f)
+    val coverProgress: Float get() = coverProgressState.floatValue
+
+    /** The cover is in flight: the sheet is moving, or the cover has not caught up with it yet. */
+    val coverActive: Boolean get() = coverActiveState.value
+
+    private val coverActiveState = androidx.compose.runtime.derivedStateOf {
+        val cover = coverProgressState.floatValue
+        activeState.value || (cover > 0f && cover < 1f && sharedLayersReady)
+    }
+
+    /**
      * Glass under the card may skip re-sampling: the card covers it until 0.75, then the
      * capture goes live so the glass is warm when it resolves. Derived, so draw-phase
      * readers (backdrop `frozen` providers) invalidate on the flip only -- reading raw
