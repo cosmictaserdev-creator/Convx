@@ -193,12 +193,19 @@ fun PlayerArtworkMorphOverlay(
             miniArtworkSlot.value to fullArtworkSlot.value
         }
     }
-    val frozen = remember(flying) { if (flying) liveMini to liveFull else null }
+    // The bar holding the mini player slides with the sheet, so closing aims at where the
+    // mini cover rests (taken when an open starts) instead of chasing its moving live rect.
+    val restingMini = remember { arrayOfNulls<MorphArtTarget>(1) }
+    val frozen = remember(flying) {
+        if (!flying) return@remember null
+        if (PlayerMorph.progress < RESTING_PROGRESS) liveMini?.let { restingMini[0] = it }
+        liveMini to liveFull
+    }
     // Canvas video on the target: one still of the frame on screen, grabbed in the first
     // flight frame's composition (before its draw). Collapsed, the loop is paused, so this
     // is also the exact frame an open lands on.
     // Same rule as the container: frozen source while opening, live pill cover while closing.
-    val mini = if (PlayerMorph.targetOpen) frozen?.first ?: liveMini else liveMini ?: frozen?.first
+    val mini = if (PlayerMorph.targetOpen) frozen?.first ?: liveMini else restingMini[0] ?: liveMini ?: frozen?.first
     val full = frozen?.second ?: liveFull
     if (mini == null || full == null || thumbnailUrl == null) return
     val poster = remember(flying, mediaId, full.videoPoster) {
@@ -242,10 +249,7 @@ fun PlayerArtworkMorphOverlay(
                     return@graphicsLayer
                 }
                 alpha = if (full.fadeEndpoints) flyingArtworkEndpointAlpha(fraction) else 1f
-                // The cover travels at its mini size and grows late (hero covers grow with the sheet).
-                // Every cover glides at its small size straight to its destination and grows late, hero included:
-                // blending the rects directly pins the mini cover's left edge to the screen's left.
-                val growLate = true
+                val growLate = false
                 val grow = lateCoverGrowth(fraction, growLate)
                 val window = sharedArtworkWindow(mini.rect, target, fraction, growLate)
                 // Image square side at this instant: covers the window at every fraction
@@ -438,3 +442,5 @@ fun Modifier.hideWhileArtworkMorphing(progress: () -> Float): Modifier = graphic
     val fraction = progress()
     alpha = if (fraction > 0f && fraction < 1f && PlayerMorph.active) 0f else 1f
 }
+
+private const val RESTING_PROGRESS = 0.05f
