@@ -327,11 +327,13 @@ class PlayerGoldenInstrumentation : Instrumentation() {
     private fun captureFrames(dir: File, prefix: String) {
         val start = System.nanoTime()
         var index = 0
-        while (System.nanoTime() - start < MOTION_WINDOW_NS) {
-            val shot = uiAutomation.takeScreenshot() ?: continue
+        var settledFrames = 0
+        while (System.nanoTime() - start < MOTION_WINDOW_NS && settledFrames < SETTLED_FRAMES) {
             var progress = 0f
             runOnMainSync { progress = PlayerMorph.progress }
-            val file = File(dir, "%s_%02d_p%03d.png".format(prefix, index++, (progress * 100).toInt()))
+            val shot = uiAutomation.takeScreenshot() ?: continue
+            if (progress <= 0f || progress >= 1f) settledFrames++ else settledFrames = 0
+            val file = File(dir, "%s_%03d_p%04d.png".format(prefix, index++, (progress * 1000).toInt()))
             val small = Bitmap.createScaledBitmap(shot, shot.width / 3, shot.height / 3, true)
             file.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
             small.recycle()
@@ -499,7 +501,8 @@ class PlayerGoldenInstrumentation : Instrumentation() {
         const val MODE_VERIFY = "verify"
         const val MODE_MOTION = "motion"
         const val MOTION_SETTLE_MS = 6_000L
-        const val MOTION_WINDOW_NS = 7_000_000_000L
+        const val MOTION_WINDOW_NS = 12_000_000_000L
+        const val SETTLED_FRAMES = 12
         const val GOLDEN_ICON = "golden_play.png"
         const val GOLDEN_QUEUE_TITLE = "Golden Mix"
         const val EXPAND_ATTEMPTS = 3
