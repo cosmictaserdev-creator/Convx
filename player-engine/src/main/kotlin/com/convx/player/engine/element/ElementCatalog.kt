@@ -9,18 +9,10 @@ import com.convx.player.engine.grid.Axis
 import com.convx.player.engine.look.ElementTypes
 import com.convx.player.engine.snap.PlacementRules
 
-/** Drawing layers, back to front. Stickers sit between [Passive] and [Interactive], so they never cover a control. */
 enum class Band { Background, Stage, Passive, Interactive }
 
-/** A gesture an element handles over its own touch area; player-wide gestures give way there. */
 enum class GestureClaim { Tap, LongPress, DragAlongAxis, Scroll, Rotate }
 
-/**
- * What the engine needs to know about one element type to place it.
- *
- * @param priority higher stays on screen longer when space runs out.
- * @param required never dropped by the solver (the look validator makes sure one exists).
- */
 data class ElementSpec(
     val type: String,
     val band: Band,
@@ -32,7 +24,6 @@ data class ElementSpec(
     val interactive: Boolean get() = band == Band.Interactive
 }
 
-/** The built-in element types. Element renderers live in the app; this holds only their placement rules. */
 object ElementCatalog {
     private val both = setOf(Axis.Horizontal, Axis.Vertical)
 
@@ -49,7 +40,6 @@ object ElementCatalog {
         ElementSpec(ElementTypes.UP_NEXT, Band.Interactive, PlacementRules(6..8, 1..1), setOf(GestureClaim.Tap), priority = 10),
     ).associateBy { it.type }
 
-    /** An element type this version doesn't know is drawn as a passive decoration it can't place wrongly. */
     fun spec(type: String): ElementSpec = specs[type] ?: ElementSpec(type, Band.Passive, PlacementRules(1..16, 1..16, both))
 
     fun isKnown(type: String): Boolean = type in specs

@@ -12,22 +12,14 @@ import com.convx.player.engine.grid.OccupancyGrid
 import kotlin.math.abs
 import kotlin.math.max
 
-/** What the engine changed to make a drop fit, so the editor can say so before the finger lifts. */
 enum class Adjustment { Moved, Shrunk, Turned }
 
 sealed interface SnapResult {
-    /** The element lands at [rect]; [adjustments] is empty when it landed exactly where it was dropped. */
     data class Fit(val rect: CellRect, val adjustments: Set<Adjustment>) : SnapResult
 
-    /** Nothing close enough fits: the element springs back to where it came from. */
     data object NoFit : SnapResult
 }
 
-/**
- * @param desired where the finger would put the element, already in cells.
- * @param others every other element's cells in this orientation.
- * @param blocked cells nothing may cover, such as system gesture edges for an element that drags.
- */
 data class SnapRequest(
     val rules: PlacementRules,
     val desired: CellRect,
@@ -36,13 +28,6 @@ data class SnapRequest(
     val blocked: List<CellRect> = emptyList(),
 )
 
-/**
- * Finds where a dragged or resized element may land. A drop only succeeds in space that fits; when
- * a small change makes it fit, the engine makes that change itself: a nudge of at most
- * [maxNudge] cells, a shrink of at most [maxShrink] cells per side (never below the element's
- * minimum), or turning it to the other axis when the target space is too thin for its current one.
- * Among the candidates that fit, the one that changes the drop least wins.
- */
 class SnapEngine(
     private val maxNudge: Int = 1,
     private val maxShrink: Int = 1,
@@ -65,10 +50,6 @@ class SnapEngine(
         return best?.toResult(wanted) ?: SnapResult.NoFit
     }
 
-    /**
-     * A resize keeps the top-left cell where it is. If the requested size is blocked, it shrinks
-     * toward that corner to the largest size that fits instead of refusing outright.
-     */
     fun snapResize(request: SnapRequest): SnapResult {
         val occupancy = occupancyOf(request)
         val wanted = normalize(request.rules, request.desired)
@@ -105,7 +86,6 @@ class SnapEngine(
 
     private data class SizeCandidate(val rect: CellRect, val shrunk: Int, val turned: Boolean)
 
-    /** The wanted size, then up to [maxShrink] cells smaller per side, then the same turned to the other axis. */
     private fun sizeCandidates(rules: PlacementRules, wanted: CellRect): List<SizeCandidate> {
         val straight = shrinks(rules, wanted).map { (rect, shrunk) -> SizeCandidate(rect, shrunk, turned = false) }
         if (rules.square || rules.axes.size < 2 || wanted.cols == wanted.rows) return straight
@@ -129,7 +109,6 @@ class SnapEngine(
     }
 
     private class Candidate(val rect: CellRect, val shrunk: Int, val turned: Boolean, val nudge: Int) {
-        // A nudge is the least surprising change, a shrink costs more, turning the element most.
         val cost: Int = nudge * NUDGE_COST + shrunk * SHRINK_COST + (if (turned) TURN_COST else 0)
 
         fun toResult(wanted: CellRect): SnapResult.Fit {

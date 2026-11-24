@@ -8,14 +8,6 @@ package com.convx.player.engine.snap
 import com.convx.player.engine.grid.Axis
 import com.convx.player.engine.grid.CellRect
 
-/**
- * How much freedom one element has on the grid. [length] is measured along the element's axis and
- * [thickness] across it, so a seek bar of length 3..8 and thickness 1 is 3..8 cells wide when
- * horizontal and 3..8 cells tall when vertical.
- *
- * @param square the element keeps a 1:1 shape (artwork); [thickness] is then ignored.
- * @param region where it may sit; null means anywhere on the grid.
- */
 data class PlacementRules(
     val length: IntRange,
     val thickness: IntRange,
@@ -29,7 +21,6 @@ data class PlacementRules(
         require(axes.isNotEmpty()) { "an element needs at least one axis" }
     }
 
-    /** Whether [rect] has a size and direction this element accepts. */
     fun accepts(rect: CellRect): Boolean {
         if (square) return rect.cols == rect.rows && rect.cols in length
         val axis = rect.axis

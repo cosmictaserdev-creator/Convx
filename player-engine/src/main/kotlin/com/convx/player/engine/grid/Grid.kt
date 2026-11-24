@@ -9,13 +9,8 @@ import kotlinx.serialization.Serializable
 
 enum class Orientation { Portrait, Landscape }
 
-/** Which way an element runs: a seek bar or a button group laid along the width, or stood upright. */
 enum class Axis { Horizontal, Vertical }
 
-/**
- * The cells the player's safe area is divided into. A cell is roughly one touch target on a phone,
- * so a 1×1 element is always big enough to tap.
- */
 data class GridSpec(val columns: Int, val rows: Int) {
     init {
         require(columns > 0 && rows > 0) { "A grid needs at least one cell" }
@@ -37,7 +32,6 @@ data class GridSpec(val columns: Int, val rows: Int) {
     }
 }
 
-/** A rectangle of whole cells: [col], [row] is its top-left cell; [right] and [bottom] are exclusive. */
 @Serializable
 data class CellRect(val col: Int, val row: Int, val cols: Int, val rows: Int) {
     init {
@@ -48,7 +42,6 @@ data class CellRect(val col: Int, val row: Int, val cols: Int, val rows: Int) {
     val bottom: Int get() = row + rows
     val area: Int get() = cols * rows
 
-    /** The direction it runs, read from its shape; a square counts as horizontal. */
     val axis: Axis get() = if (rows > cols) Axis.Vertical else Axis.Horizontal
 
     fun intersects(other: CellRect): Boolean =

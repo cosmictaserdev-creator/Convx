@@ -23,15 +23,8 @@ import com.convx.player.engine.snap.SnapResult
 import kotlin.math.max
 import kotlin.math.min
 
-/** Distances from each side of the player, in dp. */
 data class Insets(val left: Float = 0f, val top: Float = 0f, val right: Float = 0f, val bottom: Float = 0f)
 
-/**
- * The screen a look is laid out on, all in dp.
- *
- * @param safe system bars, cutout and rounded corners: nothing interactive goes there.
- * @param gestureEdges the width of the system back-gesture strips at each side.
- */
 data class FrameSpec(
     val width: Float,
     val height: Float,
@@ -52,29 +45,19 @@ data class DpRect(val left: Float, val top: Float, val width: Float, val height:
         left < other.right && other.left < right && top < other.bottom && other.top < bottom
 }
 
-/** One element as it will be drawn: where, on which layer, and the area that takes its touches. */
 data class ResolvedNode(
     val node: LookNode,
     val spec: ElementSpec,
-    /** The layer it draws on; full-bleed artwork moves back to [Band.Stage], behind stickers. */
     val band: Band,
     val rect: DpRect,
     val hitRect: DpRect,
     val axis: Axis,
 )
 
-/** Why an element is missing from a scene, so the editor can explain it. */
 data class DroppedNode(val nodeId: String, val reason: DropReason)
 
 enum class DropReason { NoSpace, MissingHost, NotPlaced }
 
-/**
- * A look laid out on one screen.
- *
- * @param nodes back to front, ready to draw in order.
- * @param readingOrder element ids in the order a screen reader should visit them.
- * @param gestureExclusions areas where the element's drag wins over the system back gesture.
- */
 data class Scene(
     val orientation: Orientation,
     val cellWidth: Float,
@@ -85,11 +68,6 @@ data class Scene(
     val dropped: List<DroppedNode>,
 )
 
-/**
- * Lays a [PlayerLook] out on a real screen. The result never has two elements on the same cells:
- * an element whose saved place is invalid here (an imported look, a grid change) is moved to the
- * nearest place that fits, and an optional element with no room left is dropped, least important first.
- */
 class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
 
     fun solve(look: PlayerLook, frame: FrameSpec): Scene {
@@ -108,7 +86,6 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
             return DpRect(x, area.top + rect.row * cellHeight, rect.cols * cellWidth, rect.rows * cellHeight)
         }
 
-        // Most important first, so when space runs out the least important element gives way.
         val ordered = look.nodes.sortedWith(compareByDescending<LookNode> { ElementCatalog.spec(it.type).required }
             .thenByDescending { ElementCatalog.spec(it.type).priority })
 
@@ -130,7 +107,6 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
                 is Placement.Attached -> Unit
             }
         }
-        // Attached elements follow their host, so they resolve once every host has a place.
         for (node in look.nodes) {
             val placement = placements[node.id] as? Placement.Attached ?: continue
             val host = resolved[placement.host]
@@ -163,7 +139,6 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
         height = (frame.height - frame.safe.top - frame.safe.bottom).coerceAtLeast(1f),
     )
 
-    /** The saved rect when it is still valid, else the nearest fit, else null. Required elements always get a place. */
     private fun fitCell(spec: ElementSpec, saved: CellRect, taken: List<CellRect>, grid: GridSpec): CellRect? {
         val valid = grid.contains(saved) && spec.rules.accepts(saved) && taken.none { it.intersects(saved) }
         if (valid) return saved
@@ -177,7 +152,6 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
         return searchAnywhere(spec, clamped, taken, grid)
     }
 
-    /** Last resort for a required element: the closest free spot anywhere on the grid, at any allowed size. */
     private fun searchAnywhere(spec: ElementSpec, near: CellRect, taken: List<CellRect>, grid: GridSpec): CellRect? {
         var best: CellRect? = null
         var bestDistance = Int.MAX_VALUE
@@ -240,7 +214,6 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
         }
     }
 
-    /** Top to bottom, then in reading direction; background and stage layers aren't read. */
     private fun readingOrder(nodes: List<ResolvedNode>, rtl: Boolean): List<String> =
         nodes.filter { it.band == Band.Passive || it.band == Band.Interactive }
             .sortedWith(compareBy<ResolvedNode> { (it.rect.top / READING_ROW_DP).toInt() }

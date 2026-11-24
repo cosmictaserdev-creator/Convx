@@ -5,10 +5,6 @@
 
 package com.convx.player.engine.grid
 
-/**
- * Which cells are taken, as a bit set. Checking a candidate rect costs one bit test per cell it
- * covers, so the snap engine can try hundreds of candidates in a single drag frame.
- */
 class OccupancyGrid(val spec: GridSpec) {
     private val bits = LongArray((spec.cellCount + Long.SIZE_BITS - 1) / Long.SIZE_BITS)
 
