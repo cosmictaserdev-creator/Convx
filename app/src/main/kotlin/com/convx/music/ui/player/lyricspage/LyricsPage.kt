@@ -210,7 +210,7 @@ private const val BottomFadeStart = 0.62f
 
 
 @Composable
-fun LyricsScreen(
+fun LyricsPage(
     onClose: () -> Unit,
 
     screenHeight: androidx.compose.ui.unit.Dp,

@@ -698,11 +698,12 @@ fun Lyrics(
         lyricsAnimationStyle == LyricsAnimationStyle.ARCHIVE_TUNE &&
         lines.hasKaraokeTimings()
     val usesBitChordRenderer = lyricsAnimationStyle == LyricsAnimationStyle.BITCHORD && lines.isNotEmpty()
+    val usesFlowRenderer = lyricsAnimationStyle == LyricsAnimationStyle.FLOW && lines.isNotEmpty()
     // Fisheye needs word timings; without them it falls back to the Convx (Flamingo) renderer.
     val usesFisheyeRenderer = lyricsAnimationStyle == LyricsAnimationStyle.FISHEYE && lines.any { !it.words.isNullOrEmpty() }
     val usesFlamingoRenderer = (lyricsAnimationStyle == LyricsAnimationStyle.FLAMINGO ||
         (lyricsAnimationStyle == LyricsAnimationStyle.FISHEYE && !usesFisheyeRenderer)) && lines.isNotEmpty()
-    val hasProviderRow = isLyricsProviderShown && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesBitChordRenderer && !usesFisheyeRenderer
+    val hasProviderRow = isLyricsProviderShown && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesBitChordRenderer && !usesFisheyeRenderer && !usesFlowRenderer
 
     val lazyListState = rememberLazyListState()
     
@@ -804,7 +805,7 @@ fun Lyrics(
         initialScrollDone = false
     }
     LaunchedEffect(currentLineIndex, lastPreviewTime, initialScrollDone, isAutoScrollEnabled, scrollLyrics, isSeeking, hasProviderRow, lines, lazyListState.layoutInfo.totalItemsCount) {
-        if (!isSynced || usesFlamingoRenderer || usesBitChordRenderer || usesFisheyeRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
+        if (!isSynced || usesFlamingoRenderer || usesBitChordRenderer || usesFisheyeRenderer || usesFlowRenderer || usesArchiveTuneRenderer || !scrollLyrics) return@LaunchedEffect
         // The playhead-to-line lookup starts asynchronously. Don't interpret its
         // initial -1 as line zero and briefly jump to the start of the lyrics.
         if (currentLineIndex < 0) return@LaunchedEffect
@@ -875,6 +876,16 @@ fun Lyrics(
                 highlight = AppTheme.colorScheme.primary,
                 onSeek = { if (isSynced && changeLyrics && !isGuest) playerConnection.player.seekTo((it - lyricsOffset).coerceAtLeast(0)) },
                 modifier = Modifier.fillMaxSize(),
+            )
+        } else if (usesFlowRenderer) {
+            // The Flow lyrics page, embedded in the player: no header of its own, resting on the player's background.
+            com.convx.music.ui.player.lyricspage.LyricsPage(
+                onClose = {},
+                screenHeight = maxHeight,
+                contentBottomInset = 0.dp,
+                showHeader = false,
+                onCoverBackdrop = true,
+                modifier = Modifier.fillMaxSize().padding(top = contentTopInset),
             )
         } else if (usesBitChordRenderer) {
             // BitChord's own lyrics panel, ported as is, so the look and the motion match the original.

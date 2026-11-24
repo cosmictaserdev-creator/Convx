@@ -802,6 +802,9 @@ enum class LyricsAnimationStyle {
 
     /** Word-by-word kinetic rows under a convex lens. Needs word timings; without them it falls back to Convx Lyrics. */
     FISHEYE,
+
+    /** The Flow lyrics page: the active line rests a row from the top, words rise as they are sung, with glow, readings and translations. */
+    FLOW,
 }
 
 val LyricsTextSizeKey = floatPreferencesKey("lyricsTextSize")
