@@ -358,6 +358,7 @@ dependencies {
     implementation(project(":canvas"))
     implementation(project(":spine"))
     implementation(project(":hig"))
+    implementation(project(":player-engine"))
 
 
     implementation(libs.ktor.client.core)
