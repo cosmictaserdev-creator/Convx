@@ -87,6 +87,9 @@ internal const val PLAYER_GLASS_UNFREEZE_PROGRESS = 0.75f
 private const val PlayerSheetDamping = 0.96f
 private const val PlayerSheetStiffness = 205f
 
+/** The close is quicker than the open, and critically damped, so the player is out of the way sooner. */
+private const val PlayerCollapseStiffness = 300f
+
 private const val BackdropFreezeSafetyNs = 900_000_000L
 
 
@@ -195,7 +198,9 @@ fun BottomSheet(
                     (state.expandedBound - state.value).toPx()
                 }
             }
-            .pointerInput(state, isExpandable) {
+            .then(
+                // A settling close ignores new drags, so a quick scroll of the page behind scrolls it.
+                if (state.isClosing) Modifier else Modifier.pointerInput(state, isExpandable) {
                 if (!isExpandable) return@pointerInput
                 val velocityTracker = VelocityTracker()
 
@@ -221,6 +226,7 @@ fun BottomSheet(
                     }
                 )
             }
+            )
             .graphicsLayer {
                 // Interpolate the corner radius during dragging instead of switching abruptly.
                 val cornerRadius = if (morphEnabled && PlayerMorph.active) {
@@ -348,8 +354,17 @@ class BottomSheetState(
     var targetOpen by mutableStateOf(false)
         private set
 
+    /**
+     * True while a close is settling. The sheet stops listening for drags then: it covers the screen
+     * during the close, so a new swipe (usually a scroll of the page behind) would otherwise be read as
+     * a drag on the sheet and reopen it.
+     */
+    var isClosing by mutableStateOf(false)
+        private set
+
     /** Marks a gesture start and which end owns it; mirrored to [PlayerMorph]. */
     fun onDragStart(fromMiniPlayer: Boolean) {
+        isClosing = false
         isDragging = true
         PlayerMorph.isDragging = true
         PlayerMorph.dragFromMiniPlayer = fromMiniPlayer
@@ -412,6 +427,7 @@ class BottomSheetState(
     fun collapse(animationSpec: AnimationSpec<Dp>, initialVelocity: Dp = 0.dp) {
         onAnchorChanged(collapsedAnchor)
         publishTarget(false)
+        isClosing = true
         coroutineScope.launch {
             val generation = ++collapseGeneration
             onCollapseArmed?.invoke(true)
@@ -425,6 +441,7 @@ class BottomSheetState(
             } finally {
                 // A newer collapse cancelled this one and has already re-armed.
                 if (!landed && generation == collapseGeneration) onCollapseArmed?.invoke(false)
+                if (generation == collapseGeneration) isClosing = false
             }
         }
     }
@@ -434,12 +451,13 @@ class BottomSheetState(
     private fun collapseSpring() = spring<Dp>(
         // Closing settles into the pill with no bounce or dip (Mochy: "closing back into the card: no bounce").
         dampingRatio = 1f,
-        stiffness = PlayerSheetStiffness,
+        stiffness = PlayerCollapseStiffness,
     )
 
     fun expand(animationSpec: AnimationSpec<Dp>, initialVelocity: Dp = 0.dp) {
         onAnchorChanged(expandedAnchor)
         publishTarget(true)
+        isClosing = false
         coroutineScope.launch {
             animatable.animateTo(expandedBound, animationSpec, initialVelocity)
         }
