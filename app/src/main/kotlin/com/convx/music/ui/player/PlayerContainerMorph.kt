@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
@@ -98,6 +99,66 @@ fun Modifier.registerMiniControlsNextRect(): Modifier = onGloballyPositioned {
     if (it.isAttached) miniControlsNextRect.value = it.boundsInRoot()
 }
 
+// --- Mochy-style flight of the mini title and buttons ---------------------------------------
+// The mini pill's title block and play / next buttons fly to where the full player draws its own,
+// on Mochy's ease-out travel curve. The full player's rects are remembered from the last time it
+// was fully open; until it has been opened once there is nothing to fly to and the mini content
+// behaves as before.
+private val miniTitleRect = mutableStateOf<Rect?>(null)
+private val fullTitleRect = mutableStateOf<Rect?>(null)
+private val fullPlayRect = mutableStateOf<Rect?>(null)
+private val fullNextRect = mutableStateOf<Rect?>(null)
+
+fun Modifier.registerMiniTitleRect(): Modifier = onGloballyPositioned {
+    if (it.isAttached) miniTitleRect.value = it.boundsInRoot()
+}
+
+private fun Modifier.registerFullRect(target: androidx.compose.runtime.MutableState<Rect?>): Modifier =
+    onGloballyPositioned {
+        // Only while the sheet is fully open: mid-slide the sheet carries the player with it.
+        if (it.isAttached && PlayerMorph.progressProvider() >= 0.99f && !it.boundsInWindow().isEmpty) {
+            target.value = it.boundsInRoot()
+        }
+    }
+
+fun Modifier.registerFullTitleRect(): Modifier = registerFullRect(fullTitleRect)
+fun Modifier.registerFullPlayRect(): Modifier = registerFullRect(fullPlayRect)
+fun Modifier.registerFullNextRect(): Modifier = registerFullRect(fullNextRect)
+
+/** One element's journey: its place in the mini pill and the place it lands in the full player. */
+private class MiniFlightBlock(val from: Rect, val to: Rect, val maxScale: Float)
+
+private class MiniFlightPlan(val blocks: List<MiniFlightBlock>)
+
+private fun buildMiniFlightPlan(
+    title: Rect?, play: Rect?, next: Rect?,
+): MiniFlightPlan? {
+    val titleTo = fullTitleRect.value
+    val playTo = fullPlayRect.value
+    val nextTo = fullNextRect.value
+    if (title == null || play == null || next == null || titleTo == null || playTo == null || nextTo == null) return null
+    val all = listOf(title, play, next, titleTo, playTo, nextTo)
+    if (all.any { it.width <= 1f || it.height <= 1f }) return null
+    return MiniFlightPlan(
+        listOf(
+            MiniFlightBlock(title, titleTo, maxScale = 1.25f),
+            MiniFlightBlock(play, playTo, maxScale = 1.8f),
+            MiniFlightBlock(next, nextTo, maxScale = 1.6f),
+        ),
+    )
+}
+
+/** Mochy's travel curve: the middle eases out, so the element is nearly in place before the sheet is. */
+private fun flightTravel(p: Float): Float = 1f - (1f - p) * (1f - p)
+
+/** The mini content stays visible through half the open when it is flying, so the flight can be seen. */
+private const val PLAYER_MINI_FLIGHT_FADE_END = 0.5f
+
+private fun miniContentAlpha(progress: Float, flying: Boolean): Float {
+    val end = if (flying) PLAYER_MINI_FLIGHT_FADE_END else PLAYER_MINI_FADE_END
+    return 1f - easeOutCubic((progress / end).coerceIn(0f, 1f))
+}
+
 /** Mini title/buttons track across the first three tenths, then hand over. */
 fun playerSheetMiniContentAlpha(progress: Float): Float =
     1f - easeOutCubic((progress / PLAYER_MINI_FADE_END).coerceIn(0f, 1f))
@@ -138,6 +199,7 @@ fun PlayerContainerMorphOverlay(
                 // mid-gesture, which walked the card's source edge away from the flying cover.
                 var flightMini: Rect? = null
                 var flightControls: Rect? = null
+                var flightPlan: MiniFlightPlan? = null
                 // The sheet's first draw marks it ready; avoid forcing repeated full-frame redraws.
                 onDrawBehind {
                     val fraction = progress().coerceIn(0f, 1f)
@@ -146,12 +208,18 @@ fun PlayerContainerMorphOverlay(
                     if ((fraction <= 0f && !landing) || fraction >= 1f || !PlayerMorph.sharedLayersReady) {
                         flightMini = null
                         flightControls = null
+                        flightPlan = null
                         return@onDrawBehind
                     }
                     if (flightMini == null) {
                         flightMini = miniContainerSlot.value
                         flightControls = miniPlayerControlsRect
+                        flightPlan = buildMiniFlightPlan(miniTitleRect.value, miniControlsPlayRect.value, miniControlsNextRect.value)
                     }
+                    // Opening: the plan frozen at the start. Closing: built live, because the pill
+                    // (and the nav bar it sits in) is still sliding back into place.
+                    val plan = if (PlayerMorph.targetOpen) flightPlan
+                        else buildMiniFlightPlan(miniTitleRect.value, miniControlsPlayRect.value, miniControlsNextRect.value) ?: flightPlan
                     // Opening: the frozen source (the pill stretches under the finger). Closing:
                     // the LIVE pill, so the card lands exactly on the size the pill has now -- a
                     // frozen rect from flight start landed bigger, then snapped to size.
@@ -234,8 +302,9 @@ fun PlayerContainerMorphOverlay(
                                     drawRect(color = color, size = rect.size, alpha = plateAlpha)
                                 }
                             }
-                            if (miniLayer.size.width > 0 && fraction < PLAYER_MINI_FADE_END) {
-                                miniLayer.alpha = playerSheetMiniContentAlpha(fraction)
+                            val miniFadeEnd = if (plan != null && !landing) PLAYER_MINI_FLIGHT_FADE_END else PLAYER_MINI_FADE_END
+                            if (miniLayer.size.width > 0 && fraction < miniFadeEnd) {
+                                miniLayer.alpha = miniContentAlpha(fraction, plan != null && !landing)
                                 miniLayer.renderEffect = null
                                 if (landing) {
                                     // The whole pill squashes as one body while it lands.
@@ -244,6 +313,14 @@ fun PlayerContainerMorphOverlay(
                                         scaleY = rect.height / miniLayer.size.height,
                                         pivot = Offset.Zero,
                                     ) { drawLayer(miniLayer) }
+                                } else if (plan != null) {
+                                    drawFlyingMiniLayer(
+                                        miniLayer = miniLayer,
+                                        mini = mini,
+                                        container = rect,
+                                        plan = plan,
+                                        progress = fraction,
+                                    )
                                 } else {
                                     drawTrackedMiniLayer(
                                         miniLayer = miniLayer,
@@ -296,6 +373,52 @@ private fun landingCardRect(mini: Rect): Rect {
     val centerX = mini.center.x
     return Rect(centerX - width / 2f, bottom - height, centerX + width / 2f, bottom)
 }
+
+/**
+ * The mini recording drawn as three flying blocks: the title and the play and next buttons. Each
+ * travels from its place in the pill to its place in the full player along [flightTravel] and
+ * scales toward the full element's size, like Mochy's TEXT / PLAY / SKIP morph. Drawn inside the
+ * caller's translate to the container origin; the layer's own origin is the pill's top-left.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlyingMiniLayer(
+    miniLayer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    mini: Rect,
+    container: Rect,
+    plan: MiniFlightPlan,
+    progress: Float,
+) {
+    val t = flightTravel(progress.coerceIn(0f, 1f))
+    plan.blocks.forEach { block ->
+        val from = block.from
+        val to = block.to
+        // Layer-space box of the block, a little padded so glyph edges and glow are not cut.
+        val pad = 6f
+        val layerLeft = from.left - mini.left
+        val layerTop = from.top - mini.top
+        val centerX = layerLeft + from.width / 2f
+        val centerY = layerTop + from.height / 2f
+        // Where the block's middle should be right now, in the container's own space.
+        val wantX = lerpF(from.center.x, to.center.x, t) - container.left
+        val wantY = lerpF(from.center.y, to.center.y, t) - container.top
+        val fullScale = minOf(to.width / from.width, to.height / from.height).coerceIn(1f, block.maxScale)
+        val s = lerpF(1f, fullScale, t)
+        withTransform({
+            translate(left = wantX - centerX, top = wantY - centerY)
+            scale(scaleX = s, scaleY = s, pivot = Offset(centerX, centerY))
+        }) {
+            clipRect(
+                left = layerLeft - pad,
+                top = layerTop - pad,
+                right = layerLeft + from.width + pad,
+                bottom = layerTop + from.height + pad,
+            ) {
+                drawLayer(miniLayer)
+            }
+        }
+    }
+}
+
+private fun lerpF(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
 
 /**
  * Mini recording drawn as two tracked halves (the reference app clip split, pill-origin

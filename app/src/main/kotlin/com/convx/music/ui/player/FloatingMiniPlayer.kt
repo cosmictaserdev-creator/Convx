@@ -501,6 +501,7 @@ fun FloatingMiniPlayer(
                         // Combine both lines into one layer; their glyphs do not overlap.
                         modifier = Modifier
                             .weight(1f)
+                            .registerMiniTitleRect()
                             .flamingoChrome(useGlass && isDark),
                     ) {
                         // Scroll long titles only during playback; paused titles stay still.

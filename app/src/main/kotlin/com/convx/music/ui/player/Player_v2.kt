@@ -730,7 +730,7 @@ private fun PlayerV2Content(
         val wideLyrics = isWidePlayerLayout && playerState == PlayerInternalState.LYRICS
         val trackMetaRow: @Composable RowScope.(Modifier, Modifier, Modifier) -> Unit =
             { titleModifier, artistModifier, actionsModifier ->
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).registerFullTitleRect()) {
             FadeSwapText(
                 textMetadata?.title ?: "Unknown",
                 style = AppTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.43).sp),
@@ -1709,6 +1709,7 @@ private fun PlayerV2Content(
                             interactionSource = playInteraction,
                             modifier = Modifier
                                 .size(72.dp)
+                                .registerFullPlayRect()
                                 .transportPressDisc(playInteraction, adaptivePrimary.copy(alpha = 0.16f))
                         ) {
                             if (isListenTogetherGuest) {
@@ -1739,6 +1740,7 @@ private fun PlayerV2Content(
                             interactionSource = nextInteraction,
                             modifier = Modifier
                                 .size(61.dp)
+                                .registerFullNextRect()
                                 .transportPressDisc(nextInteraction, adaptivePrimary.copy(alpha = 0.16f))
                                 .alpha(if (isListenTogetherGuest || !canSkipNext) 0.4f else 1f)
                         ) {
