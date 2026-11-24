@@ -5,6 +5,8 @@
 
 package com.convx.music.ui.theme
 
+import kotlin.math.roundToInt
+
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.palette.graphics.Palette
@@ -155,5 +157,34 @@ object PlayerColorExtractor {
         val vibrancyBonus = if (saturation > 0.3f && brightness > 0.3f) 1.5f else 1f
         
         return populationWeight * vibrancyBonus * (saturation + brightness) / 2f
+    }
+
+    fun darkenIfTooLight(
+        color: Color,
+        isDarkTheme: Boolean = true,
+        luminanceThreshold: Float = 0.45f,
+        darkenAmount: Float = 0.35f,
+    ): Color {
+        val hsv = FloatArray(3)
+        android.graphics.Color.RGBToHSV(
+            (color.red * 255f).roundToInt().coerceIn(0, 255),
+            (color.green * 255f).roundToInt().coerceIn(0, 255),
+            (color.blue * 255f).roundToInt().coerceIn(0, 255),
+            hsv,
+        )
+
+        hsv[1] *= if (isDarkTheme) 0.5f else 0.7f
+
+        if (isDarkTheme) {
+
+            if (hsv[2] > luminanceThreshold) {
+                hsv[2] = (hsv[2] * (1f - darkenAmount)).coerceAtLeast(0.12f)
+            }
+        } else {
+
+            hsv[2] = hsv[2].coerceAtLeast(0.55f)
+        }
+
+        return Color(android.graphics.Color.HSVToColor(hsv))
     }
 }

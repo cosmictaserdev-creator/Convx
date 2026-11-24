@@ -13,7 +13,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -40,18 +42,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -90,6 +97,7 @@ import com.convx.music.ui.component.EmptyPlaceholder
 import com.convx.music.ui.component.LocalMenuState
 import com.convx.music.ui.component.LocalNavSearchState
 import com.convx.music.ui.component.NavigationTitle
+import com.convx.music.ui.component.TopFadeBlur
 import com.convx.music.ui.component.YouTubeListItem
 import com.convx.music.ui.component.HomeImageBackground
 import com.convx.music.ui.component.hasCustomHomeBackground
@@ -109,6 +117,8 @@ import com.convx.music.utils.listItemShape
 import com.convx.music.viewmodels.OnlineSearchViewModel
 import kotlinx.coroutines.launch
 import java.net.URLDecoder
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.convx.music.ui.utils.heroPullZoom
 import com.convx.music.ui.utils.listOverscroll
 import com.convx.music.ui.utils.rememberHeroZoom
@@ -278,159 +288,136 @@ fun OnlineSearchResult(
 
     val context = LocalContext.current
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colorScheme.background)
-    ) {
-        if (hasCustomHomeBackground()) {
-            // Matches Home/Library: the user's own picture, not this screen's
-            // auto-generated hero blur, once a custom background is set.
-            HomeImageBackground(withGradient = true)
-        } else {
-            // Blurred hero artwork background with smooth unified tone
-            if (heroUrl != null) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(heroUrl)
-                        .size(544, 544)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+    val hazeState = remember { HazeState() }
+    val topInsets = appTopBarWindowInsets()
+    val insets = topInsets.asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val bottomInset = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+    var filterChromeHeightPx by remember { mutableIntStateOf(0) }
+    val filterChromeHeight = with(LocalDensity.current) {
+        if (filterChromeHeightPx > 0) filterChromeHeightPx.toDp() else insets.calculateTopPadding() + 48.dp
+    }
+    val pageColor = AppTheme.colorScheme.background
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.matchParentSize().hazeSource(hazeState).background(pageColor)) {
+            if (hasCustomHomeBackground()) {
+                // Matches Home/Library: the user's own picture, not this screen's
+                // auto-generated hero blur, once a custom background is set.
+                HomeImageBackground(withGradient = true)
+            } else {
+                // Blurred hero artwork background with smooth unified tone
+                if (heroUrl != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(heroUrl)
+                            .size(544, 544)
+                            .allowHardware(false)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            // Bake the blur once: HWUI re-runs a RenderEffect whenever the clip
+                            // it is drawn under changes, and with glass on this backdrop is
+                            // drawn under two (screen + glass capture) every frame.
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .blur(120.dp)
+                            .graphicsLayer { alpha = 0.55f }
+                    )
+                }
+                // Smooth uniform dark overlay for clean contrast across entire screen
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        // Bake the blur once: HWUI re-runs a RenderEffect whenever the clip
-                        // it is drawn under changes, and with glass on this backdrop is
-                        // drawn under two (screen + glass capture) every frame.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .blur(120.dp)
-                        .graphicsLayer { alpha = 0.55f }
+                        .background(Color.Black.copy(alpha = 0.45f))
                 )
             }
-            // Smooth uniform dark overlay for clean contrast across entire screen
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
-            )
-        }
-
-      HeroTintedContent(tint = tint, backdrop = heroBackdrop) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(appTopBarWindowInsets())
-        ) {
-            // Search input is owned by the persistent floating nav bar.
-
-            Box(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
+            HeroTintedContent(tint = tint, backdrop = heroBackdrop) {
+                LazyColumn(
+                    state = lazyListState,
+                    overscrollEffect = heroZoom.listOverscroll(),
+                    contentPadding = PaddingValues(
+                        start = insets.calculateStartPadding(layoutDirection),
+                        end = insets.calculateEndPadding(layoutDirection),
+                        top = filterChromeHeight,
+                        bottom = bottomInset,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heroPullZoom(heroZoom)
                 ) {
-                    // No opaque wrapper, no Material chip fills — just the row over
-                    // the screen's own blurred hero backdrop, tinted to match.
-                    AppleScopePills(
-                        pills = listOf(
-                            null to stringResource(R.string.filter_all),
-                            FILTER_SONG to stringResource(R.string.filter_songs),
-                            FILTER_VIDEO to stringResource(R.string.filter_videos),
-                            FILTER_ALBUM to stringResource(R.string.filter_albums),
-                            FILTER_ARTIST to stringResource(R.string.filter_artists),
-                            FILTER_COMMUNITY_PLAYLIST to stringResource(R.string.filter_community_playlists),
-                            FILTER_FEATURED_PLAYLIST to stringResource(R.string.filter_featured_playlists),
-                        ),
-                        selected = searchFilter,
-                        onSelect = {
-                            if (viewModel.filter.value != it) {
-                                viewModel.filter.value = it
-                            }
-                            coroutineScope.launch {
-                                lazyListState.animateScrollToItem(0)
-                            }
-                        },
-                    )
-
-                    LazyColumn(
-                        state = lazyListState,
-                        overscrollEffect = heroZoom.listOverscroll(),
-                        contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heroPullZoom(heroZoom)
-                    ) {
-                        if (searchFilter == null) {
-                            searchSummary?.summaries?.forEach { summary ->
-                                item {
-                                    NavigationTitle(
-                                        title = summary.title
-                                    )
-                                }
-
-                                itemsIndexed(
-                                    items = summary.items,
-                                    key = { index, item -> "${summary.title}/${item.id}/$index" },
-                                    contentType = { _, _ -> "yt_item_row" },
-                                ) { index, item ->
-                                    ytItemContent(item, index, summary.items)
-                                }
+                    if (searchFilter == null) {
+                        searchSummary?.summaries?.forEach { summary ->
+                            item {
+                                NavigationTitle(
+                                    title = summary.title
+                                )
                             }
 
-                            if (searchSummary?.summaries?.isEmpty() == true) {
-                                item {
-                                    EmptyPlaceholder(
-                                        icon = R.drawable.search,
-                                        text = stringResource(R.string.no_results_found),
-                                        modifier = Modifier.padding(top = 100.dp)
-                                    )
-                                }
-                            }
-                        } else {
-                            // Was recomputed inside every row for the count argument,
-                            // i.e. a full distinctBy pass per row.
-                            val distinctItems = itemsPage?.items.orEmpty().distinctBy { it.id }
                             itemsIndexed(
-                                items = distinctItems,
-                                key = { _, it -> "filtered_${it.id}" },
+                                items = summary.items,
+                                key = { index, item -> "${summary.title}/${item.id}/$index" },
                                 contentType = { _, _ -> "yt_item_row" },
                             ) { index, item ->
-                                ytItemContent(item, index, distinctItems)
-                            }
-
-                            if (itemsPage?.continuation != null) {
-                                item(key = "loading") {
-                                    ShimmerHost {
-                                        repeat(3) {
-                                            ListItemPlaceHolder()
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (itemsPage?.items?.isEmpty() == true) {
-                                item {
-                                    EmptyPlaceholder(
-                                        icon = R.drawable.search,
-                                        text = stringResource(R.string.no_results_found),
-                                        modifier = Modifier.padding(top = 100.dp)
-                                    )
-                                }
+                                ytItemContent(item, index, summary.items)
                             }
                         }
 
-                        if (isLoadingResults) {
+                        if (searchSummary?.summaries?.isEmpty() == true) {
                             item {
+                                EmptyPlaceholder(
+                                    icon = R.drawable.search,
+                                    text = stringResource(R.string.no_results_found),
+                                    modifier = Modifier.padding(top = 100.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        // Was recomputed inside every row for the count argument,
+                        // i.e. a full distinctBy pass per row.
+                        val distinctItems = itemsPage?.items.orEmpty().distinctBy { it.id }
+                        itemsIndexed(
+                            items = distinctItems,
+                            key = { _, it -> "filtered_${it.id}" },
+                            contentType = { _, _ -> "yt_item_row" },
+                        ) { index, item ->
+                            ytItemContent(item, index, distinctItems)
+                        }
+
+                        if (itemsPage?.continuation != null) {
+                            item(key = "loading") {
                                 ShimmerHost {
-                                    repeat(8) {
+                                    repeat(3) {
                                         ListItemPlaceHolder()
                                     }
                                 }
                             }
                         }
 
-                        item(key = "bottom_spacer") {
-                            Spacer(modifier = Modifier.height(MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight + 50.dp))
+                        if (itemsPage?.items?.isEmpty() == true) {
+                            item {
+                                EmptyPlaceholder(
+                                    icon = R.drawable.search,
+                                    text = stringResource(R.string.no_results_found),
+                                    modifier = Modifier.padding(top = 100.dp)
+                                )
+                            }
                         }
+                    }
+
+                    if (isLoadingResults) {
+                        item {
+                            ShimmerHost {
+                                repeat(8) {
+                                    ListItemPlaceHolder()
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "bottom_spacer") {
+                        Spacer(modifier = Modifier.height(MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight + 50.dp))
                     }
                 }
                 if (navSearch.keyboardActive) {
@@ -439,6 +426,11 @@ fun OnlineSearchResult(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(hintTint)
+                            .padding(
+                                start = insets.calculateStartPadding(layoutDirection),
+                                top = filterChromeHeight,
+                                end = insets.calculateEndPadding(layoutDirection),
+                            )
                     ) {
                         HomeImageBackground()
                         OnlineSearchScreen(
@@ -454,7 +446,43 @@ fun OnlineSearchResult(
                 }
             }
         }
-      }
+        TopFadeBlur(
+            hazeState = hazeState,
+            pageColor = if (navSearch.keyboardActive) hintTint else tint,
+            modifier = Modifier.align(Alignment.TopCenter),
+            foregroundHeight = filterChromeHeight,
+            heightOverride = filterChromeHeight + 24.dp,
+        )
+        HeroTintedContent(tint = tint, backdrop = heroBackdrop) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { filterChromeHeightPx = it.height }
+                    .windowInsetsPadding(topInsets),
+            ) {
+                AppleScopePills(
+                    pills = listOf(
+                        null to stringResource(R.string.filter_all),
+                        FILTER_SONG to stringResource(R.string.filter_songs),
+                        FILTER_VIDEO to stringResource(R.string.filter_videos),
+                        FILTER_ALBUM to stringResource(R.string.filter_albums),
+                        FILTER_ARTIST to stringResource(R.string.filter_artists),
+                        FILTER_COMMUNITY_PLAYLIST to stringResource(R.string.filter_community_playlists),
+                        FILTER_FEATURED_PLAYLIST to stringResource(R.string.filter_featured_playlists),
+                    ),
+                    selected = searchFilter,
+                    onSelect = {
+                        if (viewModel.filter.value != it) {
+                            viewModel.filter.value = it
+                        }
+                        coroutineScope.launch {
+                            lazyListState.animateScrollToItem(0)
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 

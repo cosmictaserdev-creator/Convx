@@ -5,6 +5,8 @@
 
 package com.convx.music.lyrics
 
+import kotlinx.coroutines.flow.MutableStateFlow
+
 import android.text.format.DateUtils
 import com.atilika.kuromoji.ipadic.Tokenizer
 import com.github.promeg.pinyinhelper.Pinyin
@@ -1111,5 +1113,298 @@ object LyricsUtils {
 
     private fun isCyrillicVowel(char: Char): Boolean {
         return "АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".contains(char)
+    }
+
+    // --- timing, script and reading helpers brought over from the Mochy lyrics page ---
+
+    // the last few songs' parsed lines, never handed out themselves, since each caller fills its own reading flows
+    private val parsedCache = object : LinkedHashMap<String, List<LyricsEntry>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<LyricsEntry>>?) = size > 4
+    }
+
+    private const val UntimedLineDurationMs = 5_000L
+
+    /**
+     * How early a line lights up before its own timestamp. Singers anticipate the beat and the
+     * scroll needs a head start, but this is also why a line can look "wrong" at the boundary, so
+     * it is a named constant rather than a literal buried in the loop.
+     */
+    const val LineLeadInMs = 300L
+
+    /**
+     * Writing systems we care about telling apart when deciding whether a provider handed back
+     * the song or handed back a translation of it.
+     */
+    enum class Script { LATIN, HAN, KANA, HANGUL, CYRILLIC, ARABIC, DEVANAGARI, THAI, GREEK, HEBREW, UNKNOWN }
+
+    fun isSyllableSplit(rawLyrics: String): Boolean {
+        if (rawLyrics.isBlank()) return false
+        val entries = try {
+            parseLyrics(rawLyrics)
+        } catch (_: Exception) {
+            return false
+        }
+        if (entries.size < 4) return false
+
+        var checked = 0
+        var flagged = 0
+        for (entry in entries) {
+            val text = entry.text.trim()
+            val letters = text.filter(Char::isLetter)
+            if (letters.isEmpty()) continue
+
+            val latin = letters.count { it.code < 0x250 }
+            if (latin.toDouble() / letters.length < 0.9) continue
+
+            val tokens = text.split(Regex("\\s+")).filter { it.any(Char::isLetter) }
+            if (tokens.size < 4) continue
+            checked++
+
+            val lengths = tokens.map { it.count(Char::isLetter) }
+            val shortRatio = lengths.count { it <= 3 }.toDouble() / lengths.size
+            val mean = lengths.sum().toDouble() / lengths.size
+            if (shortRatio >= 0.8 && mean < 2.8) flagged++
+        }
+
+        return checked >= 4 && flagged.toDouble() / checked >= 0.65
+    }
+
+    /**
+     * Whether parsed [lines] carry no usable timing: several lines, no word timings, and every
+     * line on the same timestamp. Some providers hand back unsynced lyrics as LRC with each line
+     * stamped [00:00.00]; played as synced, the whole song counted as "already sung" a few seconds
+     * in and every line sat blurred and dimmed.
+     */
+    fun isUnsynced(lines: List<LyricsEntry>): Boolean {
+        if (lines.size < 2) return false
+        if (lines.any { !it.words.isNullOrEmpty() }) return false
+        val first = lines.first().time
+        return lines.all { it.time == first }
+    }
+
+    /**
+     * When a line stops being sung: the end of its last word if the line is word-synced, otherwise
+     * the start of the next line, otherwise a plain-LRC guess.
+     */
+    fun lineEndMs(lines: List<LyricsEntry>, index: Int): Long {
+        val entry = lines.getOrNull(index) ?: return 0L
+        entry.words?.lastOrNull()?.let { return (it.endTime * 1000).toLong() }
+        lines.getOrNull(index + 1)?.let { return it.time }
+        return entry.time + UntimedLineDurationMs
+    }
+
+    // set by the lyrics page once it has laid lines out: works out where each of a song's lines wraps, off the main thread
+    @Volatile
+    var lineWarmer: ((List<LyricsEntry>) -> Unit)? = null
+
+    // same as parseLyrics, but the card, the page and the styles stop re-parsing one song on the main thread
+    fun parseLyricsCached(lyrics: String): List<LyricsEntry> {
+        val template = synchronized(parsedCache) { parsedCache[lyrics] }
+            ?: parseLyrics(lyrics).also { parsed -> synchronized(parsedCache) { parsedCache[lyrics] = parsed } }
+        return template.map { entry ->
+            entry.copy(
+                romanizedTextFlow = MutableStateFlow(null),
+                rubyFlow = MutableStateFlow(null),
+                translatedTextFlow = MutableStateFlow(null),
+                romanizedWordsFlow = MutableStateFlow(null),
+            )
+        }
+    }
+
+    /**
+     * Plain lyrics with no timing at all, one entry per non-blank line, all at time 0. Used for
+     * display only, where [parseLyrics] would drop every line for lacking a timestamp.
+     */
+    fun parsePlainLyrics(lyrics: String): List<LyricsEntry> =
+        decodeHtmlEntities(lyrics.trim().replace("\\n", "\n").replace("\\r", "\r"))
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !LRC_META_LINE_REGEX.matches(it) }
+            .map { it.replace(LRC_TIME_TAG_REGEX, "").replace(RICH_SYNC_TAG_REGEX, "").trim() }
+            .filter { it.isNotEmpty() }
+            .map { LyricsEntry(0L, it) }
+
+    // the line read out: each run with a reading replaced by it, the rest (latin words, say) kept as it is
+    fun readingLine(text: String, ruby: List<RubyToken>): String = buildString {
+        var at = 0
+        ruby.sortedBy { it.start }.forEach { token ->
+            if (token.start > at) append(text, at, token.start.coerceAtMost(text.length))
+            if (isNotEmpty() && !last().isWhitespace()) append(' ')
+            append(token.text)
+            at = maxOf(at, token.end)
+        }
+        if (at < text.length) append(text, at, text.length)
+    }.trim()
+
+    // the script the readings are for: kana settles it; otherwise the commonest script that isn't latin, as long as a tenth of the letters are in it, so a korean song with english verses still reads as korean instead of losing its readings
+    fun romanizableScript(text: String): Script {
+        val counts = HashMap<Script, Int>()
+        var total = 0
+        for (ch in text) {
+            val s = scriptOf(ch) ?: continue
+            counts[s] = (counts[s] ?: 0) + 1
+            total++
+        }
+        if (total == 0) return Script.UNKNOWN
+        if ((counts[Script.KANA] ?: 0) > 0) return Script.KANA
+        val (script, count) = counts.filterKeys { it != Script.LATIN }.maxByOrNull { it.value } ?: return Script.UNKNOWN
+        return if (count * 10 >= total) script else Script.UNKNOWN
+    }
+
+    /**
+     * Per-word readings for [text], positioned over the characters they belong to.
+     *
+     * Returns kuromoji's own tokens rather than regrouping them onto the provider's syllable
+     * timings. An earlier version did regroup, and it was wrong twice over: Apple's Japanese
+     * timings are per *syllable* (13-22 per line), and a single kuromoji token spans several of
+     * them — so every syllable in a token got that token's whole reading and the output repeated
+     * itself. Kuromoji's tokens already are the word boundaries a reader wants a reading over.
+     *
+     * Returns null when there is nothing useful to show, so callers can skip the ruby row.
+     */
+    suspend fun rubyFor(text: String, script: Script): List<RubyToken>? = when (script) {
+        Script.KANA -> romanizeJapaneseAligned(text)
+            .mapNotNull { (range, reading) ->
+                val clean = reading.trim()
+                // Latin runs inside Japanese lyrics ("pool", "JANE DOE") are already readable;
+                // a reading over them is noise.
+                if (clean.isEmpty() || range.isEmpty()) return@mapNotNull null
+                val surface = text.substring(range.first, (range.last + 1).coerceAtMost(text.length))
+                if (surface.none { scriptOf(it) == Script.KANA || scriptOf(it) == Script.HAN }) {
+                    return@mapNotNull null
+                }
+                RubyToken(range.first, range.last + 1, clean)
+            }
+            .takeIf { it.isNotEmpty() }
+
+        Script.HAN -> withContext(Dispatchers.Default) {
+            // Pinyin is per character, so each Han character is its own ruby.
+            text.mapIndexedNotNull { index, ch ->
+                if (ch !in '一'..'鿿') return@mapIndexedNotNull null
+                RubyToken(index, index + 1, Pinyin.toPinyin(ch).lowercase(Locale.getDefault()))
+            }.takeIf { it.isNotEmpty() }
+        }
+
+        else -> null
+    }
+
+    private val RICH_SYNC_TAG_REGEX = "<\\d{1,2}:\\d{2}\\.\\d{2,3}>".toRegex()
+
+    private val LRC_TIME_TAG_REGEX = "\\[\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?\\]".toRegex()
+
+    private val LRC_META_LINE_REGEX = "^\\[[a-zA-Z#]+:.*\\]$".toRegex()
+
+    private fun scriptOf(ch: Char): Script? {
+        if (!ch.isLetter()) return null
+        return when (ch.code) {
+            in 0x0041..0x024F -> Script.LATIN
+            in 0x0370..0x03FF -> Script.GREEK
+            in 0x0400..0x052F -> Script.CYRILLIC
+            in 0x0590..0x05FF -> Script.HEBREW
+            in 0x0600..0x06FF, in 0x0750..0x077F -> Script.ARABIC
+            in 0x0900..0x097F -> Script.DEVANAGARI
+            in 0x0E00..0x0E7F -> Script.THAI
+            in 0x3040..0x30FF -> Script.KANA
+            in 0xAC00..0xD7AF, in 0x1100..0x11FF -> Script.HANGUL
+            in 0x3400..0x4DBF, in 0x4E00..0x9FFF, in 0xF900..0xFAFF -> Script.HAN
+            else -> null
+        }
+    }
+
+    // the line's timed pieces said in romanisation, so the romanised line can be sung piece by piece like the original; a reading that spans several pieces goes to the first and the rest lengthen it
+    suspend fun romanizedWords(
+        text: String,
+        pieces: List<WordTimestamp>,
+        ruby: List<RubyToken>?,
+        romanizeWord: suspend (String) -> String?,
+    ): List<WordTimestamp>? {
+        if (pieces.isEmpty()) return null
+        val ranges = wordCharRanges(text, pieces)
+        val said = ArrayList<String>(pieces.size)
+        if (ruby != null) {
+            val tokens = ruby.sortedBy { it.start }
+            var next = 0
+            for (range in ranges) {
+                val out = StringBuilder()
+                if (!range.isEmpty()) {
+                    var at = range.first
+                    while (next < tokens.size && tokens[next].start <= range.last) {
+                        val token = tokens[next]
+                        next++
+                        if (token.start < range.first) continue
+                        if (token.start > at) out.append(text, at, token.start)
+                        if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
+                        out.append(token.text)
+                        at = maxOf(at, token.end)
+                    }
+                    if (at <= range.last) out.append(text, at, (range.last + 1).coerceAtMost(text.length))
+                }
+                said += out.toString().trim()
+            }
+        } else {
+            for (piece in pieces) {
+                val word = piece.text.trim()
+                said += (romanizeWord(word) ?: word).trim()
+            }
+        }
+        // a piece left with nothing to say lengthens the one before it, or waits for the first that says something
+        val out = ArrayList<WordTimestamp>(pieces.size)
+        var pendingStart: Double? = null
+        for (i in pieces.indices) {
+            val piece = pieces[i]
+            val word = said[i]
+            if (word.isEmpty()) {
+                if (out.isNotEmpty()) out[out.lastIndex] = out.last().copy(endTime = maxOf(out.last().endTime, piece.endTime))
+                else if (pendingStart == null) pendingStart = piece.startTime
+                continue
+            }
+            out += WordTimestamp(word, pendingStart ?: piece.startTime, piece.endTime)
+            pendingStart = null
+        }
+        if (out.isEmpty()) return null
+        // a space after every piece but the last, so the pieces add up to the line they make
+        return out.mapIndexed { i, piece -> if (i < out.lastIndex) piece.copy(text = piece.text + " ") else piece }
+    }
+
+    /**
+     * Romanises Japanese [text] **once, with full sentence context**, returning each token's
+     * reading tagged with the character range it came from.
+     *
+     * The context matters: kuromoji picks a kanji's reading from its neighbours, so feeding it one
+     * word at a time gets measurably worse readings than feeding it the line. But rendering wants
+     * per-word readings, so the answer is not "romanise per word" — it is "romanise the line and
+     * keep the offsets", which is what this returns. Callers regroup the tokens onto whatever word
+     * boundaries they care about via [wordCharRanges].
+     */
+    suspend fun romanizeJapaneseAligned(text: String): List<Pair<IntRange, String>> =
+        withContext(Dispatchers.Default) {
+            val tokens = kuromojiTokenizer.tokenize(text)
+            tokens.mapIndexed { index, token ->
+                val reading = token.reading?.takeIf { it.isNotEmpty() && it != "*" } ?: token.surface
+                val next = tokens.getOrNull(index + 1)
+                val nextReading = next?.reading?.takeIf { it.isNotEmpty() && it != "*" } ?: next?.surface
+                val start = token.position
+                (start until start + token.surface.length) to katakanaToRomaji(reading, nextReading)
+            }
+        }
+
+    /**
+     * Character range each timed word occupies inside [text].
+     *
+     * Word timings arrive as bare strings with no offsets, so the position has to be recovered by
+     * walking the line. Mirrors the same walk [com.mochyy.mochymusic.ui.player.LyricsGlowLine] does
+     * to build its karaoke mask, so the romanisation lines up with the sweep rather than drifting
+     * out of step with it. A word that cannot be located yields an empty range and is skipped.
+     */
+    fun wordCharRanges(text: String, words: List<WordTimestamp>): List<IntRange> {
+        var searchFrom = 0
+        return words.map { word ->
+            val trimmed = word.text.trim()
+            if (trimmed.isEmpty()) return@map IntRange.EMPTY
+            val start = text.indexOf(trimmed, searchFrom)
+            if (start < 0) return@map IntRange.EMPTY
+            searchFrom = start + trimmed.length
+            start until searchFrom
+        }
     }
 }

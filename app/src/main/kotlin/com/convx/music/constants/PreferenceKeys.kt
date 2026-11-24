@@ -1090,3 +1090,36 @@ val SuggestionRegionSlugToName =
         "ae" to "United Arab Emirates",
         "il" to "Israel"
     )
+
+// --- Mochy lyrics page ---
+val LyricsHighBloomKey = booleanPreferencesKey("lyricsHighBloom")
+// resting lyric lines soft-lit onto the cover background instead of plain grey, on until turned off
+val LyricsSoftLightKey = booleanPreferencesKey("lyricsSoftLight")
+val TranslateSourceLanguageKey = stringPreferencesKey("translateSourceLanguage")
+// a video's own uploaded translation is used as the lyrics translation when it has one (settings > general)
+val YouTubeCaptionTranslationKey = booleanPreferencesKey("youtubeCaptionTranslation")
+val LyricsMotionStyleKey = stringPreferencesKey("lyricsMotionStyle")
+// risesWords: words rise and lines cascade (style 1's motion), shaded: the agsl glow and wave run on top
+enum class LyricsMotionStyle(
+    val displayName: String,
+    val description: String,
+    val risesWords: Boolean,
+    val shaded: Boolean,
+) {
+    /** Style 1: words rise into place as they're sung, held notes swell and glow, lines cascade. */
+    MOTION("Style 1", "Words rise as they're sung, long notes swell, lines cascade", risesWords = true, shaded = true),
+
+    /** Style 2: the original - a wave across the sung letters, the list scrolls as one piece. */
+    LEGACY("Style 2", "The original wave across the sung letters", risesWords = false, shaded = true),
+
+    // style 1 without the shader, for phones that struggle with it
+    BORING("Boring", "Style 1's rise, without the glow", risesWords = true, shaded = false),
+
+    // style 2 without the shader, just the colour sweeping along
+    PLAIN("Plain", "Style 2's sweep, without the glow or the wave", risesWords = false, shaded = false);
+
+    // the same motion with the shader switched off, used when moving people off the old shader switch
+    val withoutShader: LyricsMotionStyle get() = if (risesWords) BORING else PLAIN
+}
+// blur on things themselves (lyric lines, title morphs, menus, page wipes), apart from the glass blur
+val ElementBlurKey = booleanPreferencesKey("elementBlur")

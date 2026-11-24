@@ -208,66 +208,62 @@ fun SearchScreen(
         .calculateStartPadding(LocalLayoutDirection.current)
     val searching = navSearch.keyboardActive || navSearch.query.text.isNotEmpty() || localOnly
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(colors.systemBackground),
-    ) {
-        if (!searching) {
-            // Frosted strip under the status bar once tiles scroll up into it.
-            val browseHaze = remember { HazeState() }
-            Box(Modifier.fillMaxSize().hazeSource(browseHaze)) {
+    val hazeState = remember { HazeState() }
+    val focusedTop = if (tabletLayout) statusTop + 10.dp else maxOf(statusTop, 58.dp)
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(hazeState).background(colors.systemBackground)) {
+            if (!searching) {
                 AppleSearchBrowse(
                     navController = navController,
                     contentPadding = PaddingValues(start = sideInset, top = titleTop, bottom = bottomPadding + 16.dp),
                     header = { AppleSearchHeader(accountImageUrl, accountName, onAccountClick,
                         horizontalInset = 0.dp, bottomInset = 2.dp) },
                 )
-            }
-            TopFadeBlur(
-                hazeState = browseHaze,
-                pageColor = colors.systemBackground,
-                modifier = Modifier.align(Alignment.TopCenter),
-                heightOverride = titleTop + 16.dp,
-            )
-        } else {
-            val pageColor = colors.systemBackground
-            val searchBackdrop = com.convx.music.ui.component.backdrop.backdrops.rememberLayerBackdrop(
-                onDraw = remember(pageColor) { { drawRect(pageColor); drawContent() } },
-            )
-            val focusedTop = if (tabletLayout) statusTop + 10.dp else maxOf(statusTop, 58.dp)
-            Column(Modifier.fillMaxSize().padding(top = focusedTop)) {
-                if (navSearch.canToggleSource) {
-                    SourceSwitch(
-                        source = navSearch.searchSource,
-                        onSelect = { if (it != navSearch.searchSource) navSearch.onToggleSource() },
-                        backdrop = searchBackdrop,
-                        modifier = Modifier.padding(start = sideInset + 16.dp, end = 16.dp),
-                    )
-                }
-                Box(Modifier.weight(1f)
-                    .layerBackdrop(searchBackdrop)) {
-                    when (navSearch.searchSource) {
-                        SearchSource.LOCAL -> LocalSearchScreen(
-                            query = navSearch.query.text,
-                            navController = navController,
-                            onDismiss = { },
-                            pureBlack = pureBlack
+            } else {
+                val pageColor = colors.systemBackground
+                val searchBackdrop = com.convx.music.ui.component.backdrop.backdrops.rememberLayerBackdrop(
+                    onDraw = remember(pageColor) { { drawRect(pageColor); drawContent() } },
+                )
+                Column(Modifier.fillMaxSize().padding(top = focusedTop)) {
+                    if (navSearch.canToggleSource) {
+                        SourceSwitch(
+                            source = navSearch.searchSource,
+                            onSelect = { if (it != navSearch.searchSource) navSearch.onToggleSource() },
+                            backdrop = searchBackdrop,
+                            modifier = Modifier.padding(start = sideInset + 16.dp, end = 16.dp),
                         )
-                        SearchSource.ONLINE -> OnlineSearchScreen(
-                            query = navSearch.query.text,
-                            onQueryChange = navSearch.onQueryChange,
-                            navController = navController,
-                            onSearch = { onSearchFromSuggestion(it) },
-                            onDismiss = { },
-                            pureBlack = pureBlack,
-                            contentColor = colors.label,
-                            referenceHistory = true,
-                        )
+                    }
+                    Box(Modifier.weight(1f)
+                        .layerBackdrop(searchBackdrop)) {
+                        when (navSearch.searchSource) {
+                            SearchSource.LOCAL -> LocalSearchScreen(
+                                query = navSearch.query.text,
+                                navController = navController,
+                                onDismiss = { },
+                                pureBlack = pureBlack
+                            )
+                            SearchSource.ONLINE -> OnlineSearchScreen(
+                                query = navSearch.query.text,
+                                onQueryChange = navSearch.onQueryChange,
+                                navController = navController,
+                                onSearch = { onSearchFromSuggestion(it) },
+                                onDismiss = { },
+                                pureBlack = pureBlack,
+                                contentColor = colors.label,
+                                referenceHistory = true,
+                            )
+                        }
                     }
                 }
             }
         }
+        TopFadeBlur(
+            hazeState = hazeState,
+            pageColor = colors.systemBackground,
+            modifier = Modifier.align(Alignment.TopCenter),
+            heightOverride = if (searching) focusedTop else titleTop + 16.dp,
+            foregroundHeight = statusTop,
+        )
     }
 
     // Keep the keyboard closed on resume; the navigation bar handles search focus.

@@ -101,7 +101,6 @@ import com.convx.music.constants.MiniPlayerWaveformKey
 import com.convx.music.constants.SwipeSensitivityKey
 import com.convx.music.constants.SwipeThumbnailKey
 import androidx.media3.common.Player
-import com.convx.music.extensions.togglePlayPause
 import com.convx.music.extensions.toggleRepeatMode
 import com.convx.music.ui.component.AnimatedPlayPauseIcon
 import com.convx.music.ui.component.ScrollingWaveformSeekBar
@@ -563,7 +562,7 @@ fun FloatingMiniPlayer(
                 Spacer(Modifier.width(10.dp))
 
                 IconButton(
-                    onClick = { playerConnection.player.togglePlayPause() },
+                    onClick = { playerConnection.togglePlayPause() },
                     modifier = Modifier
                         .size(controlSize)
                         .registerMiniControlsPlayRect(),
@@ -612,7 +611,7 @@ fun FloatingMiniPlayer(
                     )
                 }
                 IconButton(
-                    onClick = { playerConnection.player.togglePlayPause() },
+                    onClick = { playerConnection.togglePlayPause() },
                     modifier = Modifier.size(controlSize),
                 ) {
                     AnimatedPlayPauseIcon(

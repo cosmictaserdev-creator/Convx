@@ -629,7 +629,7 @@ private fun NewMiniPlayerPlayButton(
                         if (castIsPlaying) castHandler?.pause() else castHandler?.play()
                     } else if (playbackState == Player.STATE_ENDED) {
                         playerConnection.player.seekTo(0, 0)
-                        playerConnection.player.playWhenReady = true
+                        playerConnection.play()
                     } else {
                         playerConnection.togglePlayPause()
                     }
@@ -966,7 +966,7 @@ private fun LegacyPlayPauseButton(
                 if (castIsPlaying) castHandler?.pause() else castHandler?.play()
             } else if (playbackState == Player.STATE_ENDED) {
                 playerConnection.player.seekTo(0, 0)
-                playerConnection.player.playWhenReady = true
+                playerConnection.play()
             } else {
                 playerConnection.togglePlayPause()
             }

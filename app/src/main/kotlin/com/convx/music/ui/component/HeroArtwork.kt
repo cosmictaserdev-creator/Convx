@@ -242,7 +242,8 @@ fun HeroTopBlur(
             ) {
                 blurRadius = 36.dp
                 noiseFactor = 0f
-                // Downscale the input to reduce work during scrolling; the blur hides the upscale.
+                // The hero capture is a sibling, even on pages inside the shell capture.
+                canDrawArea = { true }
                 inputScale = HazeInputScale.Fixed(0.33f)
                 // Draw-phase read: intensity follows scroll without recomposing.
                 alpha = progress.value.coerceIn(0f, 1f)

@@ -96,9 +96,11 @@ fun AmbientModeScreen(navController: NavController) {
                         // Horizontal swipe logic (Skip Next/Prev)
                         if (abs(swipeThresholdX) > 150f && abs(swipeThresholdX) > abs(swipeThresholdY)) {
                             if (swipeThresholdX > 0) {
-                                playerConnection.player.seekToPreviousMediaItem()
-                            } else {
-                                playerConnection.player.seekToNext()
+                                if (playerConnection.player.hasPreviousMediaItem()) {
+                                    playerConnection.service.fadeTransportSeek { it.seekToPreviousMediaItem() }
+                                }
+                            } else if (playerConnection.player.hasNextMediaItem() || playerConnection.player.isCurrentMediaItemLive) {
+                                playerConnection.service.fadeTransportSeek { it.seekToNext() }
                             }
                         }
                         swipeThresholdX = 0f

@@ -5,7 +5,7 @@
 
 package com.convx.music.ui.component
 
-import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,40 +79,35 @@ fun TopFadeBlur(
     backdrop: Backdrop? = null,
     /** Width of the side bar docked at the start edge; the strip fades out before it instead of ending abruptly. */
     startFade: Dp = sideBarStartInset(),
+    foregroundHeight: Dp = topBarHeight(),
 ) {
     val reduceDynamicBlur by rememberPreference(ReduceDynamicBlurKey, false)
-    // The caller uses a solid bar when dynamic blur is disabled.
-    if (reduceDynamicBlur) return
-
     val blurStyle by rememberEnumPreference(TopBarBlurStyleKey, TopBarBlurStyle.HAZE_PROGRESSIVE)
-    val barHeight = if (heightOverride != null) 0.dp else topBarHeight()
-    val height = heightOverride ?: (barHeight + FADE_RUN)
-    val solid = (barHeight / height).coerceIn(0f, 0.9f)
+    val height = heightOverride ?: (foregroundHeight + FADE_RUN)
+    val solid = (foregroundHeight / height).coerceIn(0f, 0.95f)
 
     val mask = remember(solid) {
         Brush.verticalGradient(
             colorStops = Array(MASK_STOPS) { i ->
                 val t = i / (MASK_STOPS - 1f)
-                val u = ((t - solid) / (1f - solid)).coerceIn(0f, 1f)
-                t to Color.Black.copy(alpha = 1f - u * u * (3f - 2f * u))
+                t to Color.Black.copy(alpha = fadeMask(t, solid))
             },
         )
     }
 
-    val density = LocalDensity.current
     val inputScale = remember(blurStyle) {
         HazeInputScale.Fixed(if (blurStyle == TopBarBlurStyle.HAZE_PROGRESSIVE) 0.5f else 0.25f)
     }
-    val progressiveBlur = remember(height, solid, density) {
+    val progressiveBlur = remember(solid) {
         HazeProgressive.verticalGradient(
             startIntensity = 1f,
             endIntensity = 0f,
-            easing = EaseOutCubic,
+            easing = Easing { 1f - fadeMask(it, solid) },
             // API 31–32 use a mask instead of Haze's expensive stacked blur layers.
             preferPerformance = true,
         )
     }
-    val scrim = remember(scrimColor) { scrimBrush(scrimColor) }
+    val scrim = remember(scrimColor, solid) { scrimBrush(scrimColor, solid) }
     val sideFade = if (startFade > 0.dp) {
         Modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -133,7 +128,10 @@ fun TopFadeBlur(
         Modifier
     }
     Box(modifier.fillMaxWidth().height(height).then(sideFade)) {
-        if (blurStyle == TopBarBlurStyle.SINGLE_PASS && backdrop != null &&
+        if (reduceDynamicBlur) {
+            val fallback = remember(pageColor, solid) { scrimBrush(pageColor, solid, peak = 1f) }
+            Box(Modifier.matchParentSize().background(fallback))
+        } else if (blurStyle == TopBarBlurStyle.SINGLE_PASS && backdrop != null &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         ) {
             DirectTopFadeBlur(backdrop, pageColor, scrimColor, height, solid, Modifier.graphicsLayer())
@@ -143,6 +141,9 @@ fun TopFadeBlur(
                     .matchParentSize()
                     .graphicsLayer()
                     .hazeEffect(state = hazeState, style = HazeMaterials.ultraThin(pageColor)) {
+                        // This state captures sibling page content. An unrelated ancestor source
+                        // must not exclude it when both sources have the same Haze z-index.
+                        canDrawArea = { true }
                         // Haze takes a progressive ramp or a mask, not both: setting both draws nothing.
                         if (blurStyle == TopBarBlurStyle.HAZE_PROGRESSIVE) {
                             progressive = progressiveBlur
@@ -158,10 +159,10 @@ fun TopFadeBlur(
     }
 }
 
-private fun scrimBrush(scrimColor: Color) = Brush.verticalGradient(
+private fun scrimBrush(scrimColor: Color, solid: Float, peak: Float = SCRIM_PEAK) = Brush.verticalGradient(
     colorStops = Array(SCRIM_STOPS) { i ->
         val t = i / (SCRIM_STOPS - 1f)
-        t to scrimColor.copy(alpha = SCRIM_PEAK * (1f - EaseOutCubic.transform(t)))
+        t to scrimColor.copy(alpha = peak * fadeMask(t, solid))
     },
 )
 
@@ -200,7 +201,7 @@ private fun DirectTopFadeBlur(
             },
         )
     }
-    val scrim = remember(scrimColor) { scrimBrush(scrimColor) }
+    val scrim = remember(scrimColor, solid) { scrimBrush(scrimColor, solid) }
     // Vary the blur radius by vertical position, then fade to the sharp page at the bottom.
     Box(
         modifier = modifier

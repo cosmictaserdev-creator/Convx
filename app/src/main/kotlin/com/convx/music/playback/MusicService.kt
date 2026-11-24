@@ -39,6 +39,7 @@ import androidx.core.net.toUri
 import androidx.datastore.preferences.core.edit
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -423,17 +424,50 @@ class MusicService :
 
     lateinit var playerVolume: MutableStateFlow<Float>
     val isMuted = MutableStateFlow(false)
+    private val crossfadeGains = mutableMapOf<ExoPlayer, Float>()
+    private var transportGain = 1f
+    private var duckGain = 1f
+    private val transportFade = TransportFade(
+        scope = scope,
+        player = { player },
+        onManualTransport = { crossfade?.onSkipRequested() },
+        onGainChanged = { gain ->
+            transportGain = gain
+            applyPlaybackVolume(player)
+        },
+        onError = { Timber.tag(TAG).e(it, "Transport command failed") },
+        fadesEnabled = { !cachedBitPerfect },
+    )
 
-    fun toggleMute() {
-        val newMutedState = !isMuted.value
-        isMuted.value = newMutedState
-        player.volume = if (newMutedState) 0f else playerVolume.value
+    private fun applyPlaybackVolume(target: ExoPlayer) {
+        val base = if (isMuted.value) 0f else playerVolume.value
+        val transport = if (target === player && !cachedBitPerfect) transportGain else 1f
+        target.volume = base * duckGain * transport * (crossfadeGains[target] ?: 1f)
     }
+
+    private fun refreshPlaybackVolume() {
+        applyPlaybackVolume(player)
+        sparePlayer?.let(::applyPlaybackVolume)
+    }
+
+    private fun applyCrossfadeGain(target: ExoPlayer, gain: Float) {
+        if (gain == 1f) crossfadeGains.remove(target) else crossfadeGains[target] = gain
+        applyPlaybackVolume(target)
+    }
+
+    fun toggleMute() = setMuted(!isMuted.value)
 
     fun setMuted(muted: Boolean) {
         isMuted.value = muted
-        player.volume = if (muted) 0f else playerVolume.value
+        refreshPlaybackVolume()
     }
+
+    fun toggleTransportPlayback() = transportFade.toggle()
+
+    fun setTransportPlaying(playing: Boolean) = transportFade.setPlaying(playing)
+
+    fun fadeTransportSeek(playAfterSeek: Boolean? = null, seek: (Player) -> Unit) =
+        transportFade.seek(playAfterSeek, seek)
 
     fun setPreferredAudioDevice(deviceId: Int?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -593,7 +627,7 @@ class MusicService :
             if (hasBluetooth) {
                 if (dataStore.get(ResumeOnBluetoothConnectKey, false)) {
                     if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
-                        player.play()
+                        setTransportPlaying(true)
                     }
                 }
             }
@@ -663,6 +697,8 @@ class MusicService :
             active = { player },
             standby = { sparePlayer ?: createExoPlayer(PlayerRole.STANDBY).also { sparePlayer = it } },
             onHandoff = ::adoptPlayer,
+            setGain = ::applyCrossfadeGain,
+            canBeginTransition = { !transportFade.isRunning && !sleepTimer.pauseWhenSongEnd },
             analysisFor = { trackAnalyzer?.analysisFor(it.mediaId) ?: TrackAnalysis() },
             requestAnalysis = { mediaItem, durationMs ->
                 // Device files are analysed in place; streamed songs look up the cache by the `v` parameter.
@@ -685,7 +721,14 @@ class MusicService :
                 cachedPersistentQueue = prefs[PersistentQueueKey] ?: true
             }
         }
-        sleepTimer = SleepTimer(scope, player)
+        sleepTimer = SleepTimer(scope, player) { atSongEnd ->
+            if (atSongEnd) {
+                transportFade.cancel()
+                player.pause()
+            } else {
+                setTransportPlaying(false)
+            }
+        }
         player.addListener(sleepTimer)
 
         playerInitialized.value = true
@@ -785,11 +828,11 @@ class MusicService :
             while (isActive) {
                 delay(VOLUME_WATCHDOG_MS)
                 if (player.isPlaying && !isMuted.value && crossfade?.isTransitioning() != true &&
-                    duckVolumeRestoreJob == null && player.volume < MIN_AUDIBLE_VOLUME &&
+                    !transportFade.isRunning && duckVolumeRestoreJob == null && player.volume < MIN_AUDIBLE_VOLUME &&
                     playerVolume.value >= MIN_AUDIBLE_VOLUME
                 ) {
                     Timber.tag(TAG).w("Player volume stuck at ${player.volume}; restoring ${playerVolume.value}")
-                    player.volume = playerVolume.value
+                    applyPlaybackVolume(player)
                 }
             }
         }
@@ -797,10 +840,8 @@ class MusicService :
 
     private fun observePlaybackUiAndLyrics() {
         startVolumeWatchdog()
-        combine(playerVolume, isMuted) { volume, muted ->
-            if (muted) 0f else volume
-        }.collectLatest(scope) {
-            player.volume = it
+        playerVolume.collectLatest(scope) {
+            refreshPlaybackVolume()
         }
 
         playerVolume.debounce(1000).collect(scope) { volume ->
@@ -889,6 +930,7 @@ class MusicService :
             .distinctUntilChanged()
             .collectLatest(scope) { bitPerfect ->
                 cachedBitPerfect = bitPerfect
+                if (bitPerfect) refreshPlaybackVolume()
                 equalizerService.setBitPerfectBypass(bitPerfect)
                 // Spatial widening rewrites every sample, so it bypasses under Bit
                 // Perfect for the same reason the EQ does — the toggle's own value is
@@ -1327,7 +1369,7 @@ class MusicService :
         }
         mediaSession =
             MediaLibrarySession
-                .Builder(this, player, mediaLibrarySessionCallback)
+                .Builder(this, transportSessionPlayer(player), mediaLibrarySessionCallback)
                 .setSessionActivity(
                     PendingIntent.getActivity(
                         this,
@@ -1346,6 +1388,29 @@ class MusicService :
         val sessionToken = SessionToken(this, ComponentName(this, MusicService::class.java))
         val controllerFuture = MediaController.Builder(this, sessionToken).buildAsync()
         controllerFuture.addListener({ controllerFuture.get() }, MoreExecutors.directExecutor())
+    }
+
+    private fun transportSessionPlayer(target: ExoPlayer): Player = object : ForwardingPlayer(target) {
+        override fun play() = setTransportPlaying(true)
+        override fun pause() = setTransportPlaying(false)
+        override fun setPlayWhenReady(playWhenReady: Boolean) = setTransportPlaying(playWhenReady)
+        override fun stop() = transportFade.stop()
+
+        override fun seekToNext() {
+            if (target.hasNextMediaItem() || target.isCurrentMediaItemLive) fadeTransportSeek { it.seekToNext() }
+        }
+
+        override fun seekToNextMediaItem() {
+            if (target.hasNextMediaItem()) fadeTransportSeek { it.seekToNextMediaItem() }
+        }
+
+        override fun seekToPrevious() {
+            if (target.currentMediaItem != null) fadeTransportSeek { it.seekToPrevious() }
+        }
+
+        override fun seekToPreviousMediaItem() {
+            if (target.hasPreviousMediaItem()) fadeTransportSeek { it.seekToPreviousMediaItem() }
+        }
     }
 
     private enum class PlayerRole { SESSION, STANDBY, ANALYSIS }
@@ -1478,7 +1543,8 @@ class MusicService :
                     hasAudioFocus = true
                     duckVolumeRestoreJob?.cancel()
                     duckVolumeRestoreJob = null
-                    player.volume = if (isMuted.value) 0f else playerVolume.value
+                    duckGain = 1f
+                    refreshPlaybackVolume()
                     resumeAfterFocusGain()
                 }
 
@@ -1499,16 +1565,16 @@ class MusicService :
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                     hasAudioFocus = false
                     if (player.isPlaying) {
-                        player.volume = if (isMuted.value) 0f else (playerVolume.value * 0.2f)
+                        duckGain = 0.2f
+                        refreshPlaybackVolume()
                         // Safety net: some devices deliver CAN_DUCK and never follow
                         // up with AUDIOFOCUS_GAIN, leaving volume at 20% indefinitely.
                         duckVolumeRestoreJob?.cancel()
                         duckVolumeRestoreJob = scope.launch {
                             delay(DUCK_RESTORE_MS)
-                            if (isActive && player.isPlaying) {
-                                player.volume = if (isMuted.value) 0f else playerVolume.value
-                                Timber.tag(TAG).w("Restoring volume after unreleased audio duck")
-                            }
+                            duckGain = 1f
+                            refreshPlaybackVolume()
+                            Timber.tag(TAG).w("Restoring volume after unreleased audio duck")
                             duckVolumeRestoreJob = null
                         }
                     }
@@ -1518,7 +1584,8 @@ class MusicService :
                     hasAudioFocus = true
                     duckVolumeRestoreJob?.cancel()
                     duckVolumeRestoreJob = null
-                    player.volume = if (isMuted.value) 0f else playerVolume.value
+                    duckGain = 1f
+                    refreshPlaybackVolume()
                 }
             }
         }
@@ -1580,7 +1647,7 @@ class MusicService :
                 ) {
                     pendingFocusStart = false
                     wasPlayingBeforeAudioFocusLoss = false
-                    player.play()
+                    setTransportPlaying(true)
                 }
             }
         }
@@ -2034,6 +2101,7 @@ class MusicService :
             return
         }
 
+        transportFade.cancel()
         currentQueue = queue
         queueTitle = null
         val persistShuffleAcrossQueues = dataStore.get(PersistentShuffleAcrossQueuesKey, false)
@@ -2044,7 +2112,7 @@ class MusicService :
         queue.preloadItem?.let { preloadItem ->
             player.setMediaItem(preloadItem.toMediaItem())
             player.prepare()
-            player.playWhenReady = playWhenReady
+            if (playWhenReady) transportFade.fadeInCurrentTrack() else player.pause()
         }
         scope.launch(SilentHandler) {
             val initialStatus =
@@ -2077,7 +2145,7 @@ class MusicService :
                     initialStatus.position,
                 )
                 player.prepare()
-                player.playWhenReady = playWhenReady
+                if (playWhenReady) transportFade.fadeInCurrentTrack() else player.pause()
             }
 
             // Prefetch current and next stream URLs off the loader thread.
@@ -2717,7 +2785,7 @@ class MusicService :
 
         if (playbackState == Player.STATE_ENDED) {
             val repeatMode = cachedRepeatMode
-            if (repeatMode == REPEAT_MODE_ALL && player.mediaItemCount > 0) {
+            if (!sleepTimer.pauseWhenSongEnd && repeatMode == REPEAT_MODE_ALL && player.mediaItemCount > 0) {
                 player.seekTo(0, 0)
                 player.prepare()
                 player.play()
@@ -2760,6 +2828,8 @@ class MusicService :
             player.pause()
             return
         }
+
+        if (!playWhenReady) transportFade.onPausedExternally()
 
         if (playWhenReady) {
             when (audioResources.requestAudioFocus()) {
@@ -3963,6 +4033,7 @@ class MusicService :
         audioResources.abandonAudioFocus()
         audioEffects.releaseLoudnessEnhancer()
         djEngine.release()
+        transportFade.cancel()
         crossfade?.release()
         trackAnalyzer?.release()
         sparePlayer?.let(::releasePlaybackPlayer)
@@ -4012,19 +4083,16 @@ class MusicService :
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             MusicWidgetReceiver.ACTION_PLAY_PAUSE -> {
-                if (player.isPlaying) player.pause() else player.play()
-                notificationUpdater.updateWidgetUI(player.isPlaying)
+                toggleTransportPlayback()
             }
             MusicWidgetReceiver.ACTION_LIKE -> {
                 toggleLike()
             }
             MusicWidgetReceiver.ACTION_NEXT -> {
-                player.seekToNext()
-                notificationUpdater.updateWidgetUI(player.isPlaying)
+                mediaSession.player.seekToNext()
             }
             MusicWidgetReceiver.ACTION_PREVIOUS -> {
-                player.seekToPrevious()
-                notificationUpdater.updateWidgetUI(player.isPlaying)
+                mediaSession.player.seekToPrevious()
             }
             MusicWidgetReceiver.ACTION_UPDATE_WIDGET -> {
                 notificationUpdater.updateWidgetUI(player.isPlaying)
@@ -4229,11 +4297,12 @@ class MusicService :
 
         player = incoming
         sparePlayer = outgoing
+        refreshPlaybackVolume()
         _crossfadeDurationMs.value = fadeMs
         _playerFlow.value = player
 
         try {
-            (mediaSession as MediaSession).player = player
+            mediaSession.player = transportSessionPlayer(incoming)
         } catch (e: Exception) {
             timber.log.Timber.e(e, "Failed to swap player in MediaSession")
         }

@@ -37,7 +37,6 @@ import com.convx.music.utils.SpotifyCanvasLookup
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** Sleep-timer UI state: whether one is running, the time left, and the dialog's own state. */
@@ -51,27 +50,15 @@ class SleepTimerState(
 
 @Composable
 fun rememberSleepTimerState(playerConnection: PlayerConnection): SleepTimerState {
-    val sleepTimerEnabled =
-        remember(
-            playerConnection.service.sleepTimer.triggerTime,
-            playerConnection.service.sleepTimer.pauseWhenSongEnd
-        ) {
-            playerConnection.service.sleepTimer.isActive
-        }
-
+    val timer = playerConnection.service.sleepTimer
+    val sleepTimerEnabled = timer.isActive
     val timeLeft = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(sleepTimerEnabled) {
-        if (sleepTimerEnabled) {
-            while (isActive) {
-                timeLeft.longValue =
-                    if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
-                        playerConnection.player.duration - playerConnection.player.currentPosition
-                    } else {
-                        playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
-                    }
-                delay(1000L)
-            }
+    LaunchedEffect(timer, timer.triggerTime, timer.pauseWhenSongEnd) {
+        while (timer.isActive) {
+            timeLeft.longValue = timer.remainingMillis()
+            delay(1000L)
         }
+        timeLeft.longValue = 0L
     }
 
     val showDialog = remember { mutableStateOf(false) }
@@ -95,6 +82,11 @@ fun SleepTimerDialogHost(playerConnection: PlayerConnection, state: SleepTimerSt
             onEndOfSong = {
                 showSleepTimerDialog = false
                 playerConnection.service.sleepTimer.start(-1)
+            },
+            remainingMillis = if (state.enabled) state.timeLeft.value else null,
+            onStop = {
+                playerConnection.service.sleepTimer.clear()
+                showSleepTimerDialog = false
             },
             onDismiss = { showSleepTimerDialog = false },
         )

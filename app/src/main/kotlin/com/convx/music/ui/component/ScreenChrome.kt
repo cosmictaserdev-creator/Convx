@@ -79,8 +79,8 @@ fun ScreenChromeBox(
                 .fillMaxSize()
                 // Inside the source, so the blur samples a filled canvas rather
                 // than transparency at the top of the page.
-                .background(pageColor)
-                .then(chrome.screenModifier()),
+                .then(chrome.screenModifier())
+                .background(pageColor),
             content = content,
         )
 

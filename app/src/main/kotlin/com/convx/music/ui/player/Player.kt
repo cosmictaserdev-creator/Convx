@@ -223,7 +223,6 @@ import com.convx.music.constants.UseNewPlayerDesignKey
 import com.convx.music.constants.ShowAudioQualityBadgeKey
 import com.convx.music.db.entities.LyricsEntity
 import com.convx.music.extensions.SwipeGesture
-import com.convx.music.extensions.togglePlayPause
 import com.convx.music.extensions.toggleRepeatMode
 import com.convx.music.listentogether.RoomRole
 import com.convx.music.models.MediaMetadata
@@ -2783,7 +2782,7 @@ fun BottomSheetPlayer(
                                         }
                                     } else if (playbackState == STATE_ENDED) {
                                         playerConnection.player.seekTo(0, 0)
-                                        playerConnection.player.playWhenReady = true
+                                        playerConnection.play()
                                     } else {
                                         playerConnection.togglePlayPause()
                                     }
@@ -2914,9 +2913,9 @@ fun BottomSheetPlayer(
                                             }
                                         } else if (playbackState == STATE_ENDED) {
                                             playerConnection.player.seekTo(0, 0)
-                                            playerConnection.player.playWhenReady = true
+                                            playerConnection.play()
                                         } else {
-                                            playerConnection.player.togglePlayPause()
+                                            playerConnection.togglePlayPause()
                                         }
                                     },
                             ) {

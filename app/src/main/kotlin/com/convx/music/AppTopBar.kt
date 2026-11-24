@@ -107,6 +107,11 @@ fun AppTopBar(
                         AppTheme.colorScheme.background
                     ),
                     backdrop = backdrop,
+                    foregroundHeight = if (chromeVisible && !showRail) {
+                        maxOf(statusBarTop, 62.dp) + com.convx.music.ui.component.TopBarContentHeight
+                    } else {
+                        com.convx.music.ui.component.topBarHeight()
+                    },
                     startFade = if (showRail) startInset else 0.dp,
                 )
                 // Titles/wordmark stay neutral per theme; only hero-tinted

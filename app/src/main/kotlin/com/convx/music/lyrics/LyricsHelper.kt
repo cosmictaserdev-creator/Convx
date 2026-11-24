@@ -202,6 +202,7 @@ constructor(
         if (!isLocalSong) this else filterNot(LyricsProvider::requiresVideoId)
 
     companion object {
+        const val NoConnectionProvider = "NoConnection"
         private const val MAX_CACHE_SIZE = 3
     }
 }

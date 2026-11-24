@@ -40,6 +40,8 @@ class CrossfadeController(
     private val active: () -> ExoPlayer,
     private val standby: () -> ExoPlayer,
     private val onHandoff: (outgoing: ExoPlayer, incoming: ExoPlayer, fadeMs: Long) -> Unit,
+    private val setGain: (ExoPlayer, Float) -> Unit,
+    private val canBeginTransition: () -> Boolean,
     private val analysisFor: (MediaItem) -> TrackAnalysis = { TrackAnalysis() },
     private val requestAnalysis: (MediaItem, Long) -> Unit = { _, _ -> },
     private val filters: TransitionFilters = TransitionFilters.None,
@@ -124,6 +126,8 @@ class CrossfadeController(
     private var settledAt = 0L
 
     private var bailFromGain = 0f
+    private var outgoingGain = 1f
+    private var incomingGain = 0f
 
     private var lastPlanVerdict = ""
     private var lastLoggedPlan: TransitionPlan? = null
@@ -234,7 +238,7 @@ class CrossfadeController(
 
     private fun considerAutoTransition() {
         val player = active()
-        if (!player.isPlaying) return
+        if (!player.isPlaying || !canBeginTransition()) return
         if (player.repeatMode == Player.REPEAT_MODE_ONE) return
         if (!player.hasNextMediaItem()) {
             AppSettings.smartTransitionWindow.value = null
@@ -458,7 +462,7 @@ class CrossfadeController(
         into.repeatMode = out.repeatMode
         into.shuffleModeEnabled = out.shuffleModeEnabled
         into.playbackParameters = PlaybackParameters((AppSettings.playbackSpeed.value * incomingPlaybackRate).toFloat(), 1f)
-        into.volume = 0f
+        setGain(into, 0f)
         into.setMediaItems(items, nextIndex, incomingCueTimeMs)
         into.playWhenReady = false
         into.prepare()
@@ -493,7 +497,7 @@ class CrossfadeController(
 
         reconcileQueue(outgoingPlayer, incomingPlayer)
 
-        incomingPlayer.volume = 0f
+        setGain(incomingPlayer, 0f)
         incomingPlayer.playWhenReady = true
 
         Log.d(TAG, "handoff at cue=${incomingPlayer.currentPosition}ms out=${outgoingPlayer.currentPosition}ms")
@@ -534,8 +538,10 @@ class CrossfadeController(
         val elapsedMs = (incomingPlayer.currentPosition - incomingCueTimeMs).coerceAtLeast(0L)
         val fadeProgress = (elapsedMs.toFloat() / fadeDurationMs).coerceIn(0f, 1f)
 
-        incomingPlayer.volume = riseGain(fadeProgress)
-        outgoingPlayer.volume = if (djEngine?.holdsTail == true) 1f else fallGain(fadeProgress)
+        incomingGain = riseGain(fadeProgress)
+        setGain(incomingPlayer, incomingGain)
+        outgoingGain = if (djEngine?.holdsTail == true) 1f else fallGain(fadeProgress)
+        setGain(outgoingPlayer, outgoingGain)
         rideFilters(fadeProgress)
         djEngine?.driveTransitionEffects(outgoingPlayer, incomingPlayer, fadeProgress)
         recoverTempo(incomingPlayer, fadeProgress)
@@ -574,7 +580,8 @@ class CrossfadeController(
         }
         val progress = (SystemClock.elapsedRealtime() - bailStartedAt).toFloat() / BAIL_MS
         if (progress < 1f) {
-            out.volume = bailFromGain * fallGain(progress)
+            setGain(out, bailFromGain * fallGain(progress))
+            incoming?.let { setGain(it, incomingGain + (1f - incomingGain) * riseGain(progress)) }
             return
         }
         finish()
@@ -590,8 +597,7 @@ class CrossfadeController(
         }
         transitionFilters.open()
         djEngine?.stopTailEffects(outgoing, incoming)
-        incoming?.volume = 1f
-        bailFromGain = outgoing?.volume ?: 0f
+        bailFromGain = outgoingGain
         bailStartedAt = SystemClock.elapsedRealtime()
         phase = Phase.BAILING
     }
@@ -609,18 +615,20 @@ class CrossfadeController(
 
         if (handedOff) {
             incoming?.let {
-                it.volume = 1f
+                setGain(it, 1f)
                 it.playbackParameters = PlaybackParameters(AppSettings.playbackSpeed.value, 1f)
             }
             outgoing?.let { if (ringing) ringOut(it) else retire(it) }
         } else {
-            outgoing?.volume = 1f
+            outgoing?.let { setGain(it, 1f) }
             incoming?.let(::retire)
         }
 
         outgoing = null
         incoming = null
         handedOff = false
+        outgoingGain = 1f
+        incomingGain = 0f
         queuedItemCount = 0
         incomingCueTimeMs = 0L
         incomingPlaybackRate = 1.0
@@ -630,13 +638,13 @@ class CrossfadeController(
 
     private fun stillWorthFading(): Boolean {
         val stillOn = if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L
-        return stillOn && (outgoing ?: active()).hasNextMediaItem()
+        return canBeginTransition() && stillOn && (outgoing ?: active()).hasNextMediaItem()
     }
 
     private fun retire(player: ExoPlayer) {
         player.stop()
         player.clearMediaItems()
-        player.volume = 1f
+        setGain(player, 1f)
         player.playbackParameters = PlaybackParameters(AppSettings.playbackSpeed.value, 1f)
     }
 

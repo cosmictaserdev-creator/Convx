@@ -214,7 +214,7 @@ fun AppleMiniPlayer(
                                     if (currentOffset > 0 && canSkipPreviousLocal) {
                                         playerConnection.player.seekToPreviousMediaItem()
                                     } else if (currentOffset <= 0 && canSkipNextLocal) {
-                                        playerConnection.player.seekToNext()
+                                        playerConnection.seekToNext()
                                     }
                                 }
                                 coroutineScope.launch {
@@ -349,7 +349,7 @@ fun AppleMiniPlayer(
                                 if (castIsPlaying) castHandler?.pause() else castHandler?.play()
                             } else if (playbackState == Player.STATE_ENDED) {
                                 playerConnection.player.seekTo(0, 0)
-                                playerConnection.player.playWhenReady = true
+                                playerConnection.play()
                             } else {
                                 playerConnection.togglePlayPause()
                             }

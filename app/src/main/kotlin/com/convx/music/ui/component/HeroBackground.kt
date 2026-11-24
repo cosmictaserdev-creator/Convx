@@ -123,72 +123,39 @@ fun HeroBackground(
     // backdrop the top blur strip samples, so the artwork dissolves as it scrolls
     // under the status bar instead of sliding under a hard edge.
     val hazeState = remember { HazeState() }
-    Box(modifier = modifier.background(effectiveTint).hazeSource(hazeState)) {
-        when (val heroSource = effectiveHeroSource) {
-            is HeroSource.Artwork -> {
-                // Fade in the artwork once it loads.
-                var visible by remember { mutableStateOf(false) }
-                val alpha by animateFloatAsState(
-                    targetValue = if (visible) 1f else 0f,
-                    animationSpec = tween(durationMillis = 600),
-                    label = "heroFadeIn",
-                )
-
-                if (blurArtwork) {
-                    // Avoid composing blur layers when they are outside their scroll range.
-                    val midActive by remember(topBlurProgress) {
-                        androidx.compose.runtime.derivedStateOf {
-                            topBlurProgress.value in 0.05f..0.95f
-                        }
-                    }
-                    val heavyActive by remember(topBlurProgress) {
-                        androidx.compose.runtime.derivedStateOf { topBlurProgress.value > 0.60f }
-                    }
-                    // A low-resolution blur is cached per artwork. At this radius,
-                    // the smaller source looks the same and avoids per-frame GPU blur work.
-                    BlurredBackdropImage(
-                        model = heroSource.url,
-                        screenBlurRadiusDp = HeroBlurRadius.value,
-                        decodeSize = 160,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                this.alpha = alpha
-                                scaleX = heroScale
-                                scaleY = heroScale
-                                compositingStrategy = CompositingStrategy.Offscreen
-                            }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startY = size.height * 0.5f,
-                                        endY = size.height,
-                                    ),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            },
-                        onReady = { visible = true },
+    Box(modifier) {
+        Box(Modifier.matchParentSize().hazeSource(hazeState).background(effectiveTint)) {
+            when (val heroSource = effectiveHeroSource) {
+                is HeroSource.Artwork -> {
+                    // Fade in the artwork once it loads.
+                    var visible by remember { mutableStateOf(false) }
+                    val alpha by animateFloatAsState(
+                        targetValue = if (visible) 1f else 0f,
+                        animationSpec = tween(durationMillis = 600),
+                        label = "heroFadeIn",
                     )
-                    // Blend between the sharp layer and the heavier blur as the list scrolls.
-                    if (midActive) {
+
+                    if (blurArtwork) {
+                        // Avoid composing blur layers when they are outside their scroll range.
+                        val midActive by remember(topBlurProgress) {
+                            androidx.compose.runtime.derivedStateOf {
+                                topBlurProgress.value in 0.05f..0.95f
+                            }
+                        }
+                        val heavyActive by remember(topBlurProgress) {
+                            androidx.compose.runtime.derivedStateOf { topBlurProgress.value > 0.60f }
+                        }
+                        // A low-resolution blur is cached per artwork. At this radius,
+                        // the smaller source looks the same and avoids per-frame GPU blur work.
                         BlurredBackdropImage(
                             model = heroSource.url,
-                            screenBlurRadiusDp = (HeroBlurRadius * 0.45f).value,
+                            screenBlurRadiusDp = HeroBlurRadius.value,
                             decodeSize = 160,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    val midAlpha = alpha * heroPlateAlpha(
-                                        topBlurProgress.value,
-                                        start = 0.05f,
-                                        peak = 0.50f,
-                                        end = 0.95f,
-                                    )
-                                    this.alpha = midAlpha
+                                    this.alpha = alpha
                                     scaleX = heroScale
                                     scaleY = heroScale
                                     compositingStrategy = CompositingStrategy.Offscreen
@@ -204,51 +171,109 @@ fun HeroBackground(
                                         blendMode = BlendMode.DstIn,
                                     )
                                 },
+                            onReady = { visible = true },
                         )
-                    }
-                    // Increase blur further near the end of the scroll.
-                    if (heavyActive) {
-                        BlurredBackdropImage(
-                            model = heroSource.url,
-                            screenBlurRadiusDp = (HeroBlurRadius * 1.5f).value,
-                            decodeSize = 160,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    val p = topBlurProgress.value.coerceIn(0f, 1f)
-                                    this.alpha = alpha * ((p - 0.60f) / 0.40f).coerceIn(0f, 1f)
-                                    scaleX = heroScale
-                                    scaleY = heroScale
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                }
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            colors = listOf(Color.Black, Color.Transparent),
-                                            startY = size.height * 0.5f,
-                                            endY = size.height,
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                },
-                        )
-                    }
-                    // Keep the top sharp until the blur takes over during scroll.
-                    if (!fullBlur) {
+                        // Blend between the sharp layer and the heavier blur as the list scrolls.
+                        if (midActive) {
+                            BlurredBackdropImage(
+                                model = heroSource.url,
+                                screenBlurRadiusDp = (HeroBlurRadius * 0.45f).value,
+                                decodeSize = 160,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        val midAlpha = alpha * heroPlateAlpha(
+                                            topBlurProgress.value,
+                                            start = 0.05f,
+                                            peak = 0.50f,
+                                            end = 0.95f,
+                                        )
+                                        this.alpha = midAlpha
+                                        scaleX = heroScale
+                                        scaleY = heroScale
+                                        compositingStrategy = CompositingStrategy.Offscreen
+                                    }
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(Color.Black, Color.Transparent),
+                                                startY = size.height * 0.5f,
+                                                endY = size.height,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    },
+                            )
+                        }
+                        // Increase blur further near the end of the scroll.
+                        if (heavyActive) {
+                            BlurredBackdropImage(
+                                model = heroSource.url,
+                                screenBlurRadiusDp = (HeroBlurRadius * 1.5f).value,
+                                decodeSize = 160,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        val p = topBlurProgress.value.coerceIn(0f, 1f)
+                                        this.alpha = alpha * ((p - 0.60f) / 0.40f).coerceIn(0f, 1f)
+                                        scaleX = heroScale
+                                        scaleY = heroScale
+                                        compositingStrategy = CompositingStrategy.Offscreen
+                                    }
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(Color.Black, Color.Transparent),
+                                                startY = size.height * 0.5f,
+                                                endY = size.height,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    },
+                            )
+                        }
+                        // Keep the top sharp until the blur takes over during scroll.
+                        if (!fullBlur) {
+                            AsyncImage(
+                                model = heroSource.url,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                onSuccess = { visible = true },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        val p = topBlurProgress.value.coerceIn(0f, 1f)
+                                        this.alpha = alpha * (1f - ((p - 0.05f) / 0.45f).coerceIn(0f, 1f))
+                                        scaleX = heroScale
+                                        scaleY = heroScale
+                                        compositingStrategy = CompositingStrategy.Offscreen
+                                    }
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                colors = listOf(Color.Black, Color.Transparent),
+                                                startY = size.height * 0.35f,
+                                                endY = size.height * 0.6f,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    },
+                            )
+                        }
+                    } else {
                         AsyncImage(
                             model = heroSource.url,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            onSuccess = { visible = true },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    val p = topBlurProgress.value.coerceIn(0f, 1f)
-                                    this.alpha = alpha * (1f - ((p - 0.05f) / 0.45f).coerceIn(0f, 1f))
-                                    scaleX = heroScale
-                                    scaleY = heroScale
+                                    this.alpha = alpha
                                     compositingStrategy = CompositingStrategy.Offscreen
                                 }
                                 .drawWithContent {
@@ -256,82 +281,58 @@ fun HeroBackground(
                                     drawRect(
                                         brush = Brush.verticalGradient(
                                             colors = listOf(Color.Black, Color.Transparent),
-                                            startY = size.height * 0.35f,
-                                            endY = size.height * 0.6f,
+                                            startY = size.height * 0.55f,
+                                            endY = size.height
                                         ),
-                                        blendMode = BlendMode.DstIn,
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                },
+                            onSuccess = { visible = true },
+                        )
+                        // Apply progressive blur over the artwork as the list scrolls.
+                        HeroScrollBlur(
+                            artworkUrl = heroSource.url,
+                            progress = topBlurProgress,
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    compositingStrategy = CompositingStrategy.Offscreen
+                                }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colors = listOf(Color.Black, Color.Transparent),
+                                            startY = size.height * 0.55f,
+                                            endY = size.height
+                                        ),
+                                        blendMode = BlendMode.DstIn
                                     )
                                 },
                         )
                     }
-                } else {
-                    AsyncImage(
-                        model = heroSource.url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                this.alpha = alpha
-                                compositingStrategy = CompositingStrategy.Offscreen
-                            }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startY = size.height * 0.55f,
-                                        endY = size.height
-                                    ),
-                                    blendMode = BlendMode.DstIn
-                                )
-                            },
-                        onSuccess = { visible = true },
-                    )
-                    // Apply progressive blur over the artwork as the list scrolls.
-                    HeroScrollBlur(
-                        artworkUrl = heroSource.url,
-                        progress = topBlurProgress,
-                        modifier = Modifier
-                            .graphicsLayer {
-                                compositingStrategy = CompositingStrategy.Offscreen
-                            }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startY = size.height * 0.55f,
-                                        endY = size.height
-                                    ),
-                                    blendMode = BlendMode.DstIn
-                                )
-                            },
-                    )
+                }
+                is HeroSource.Default -> {
                 }
             }
-            is HeroSource.Default -> {
+            if (meshWash != null) {
+                HeroMeshWash(
+                    palette = meshWash,
+                    screenBackground = AppTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (bottomGradient) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.55f to Color.Transparent,
+                                1f to primaryColor.copy(alpha = 0.55f),
+                            ),
+                        ),
+                )
             }
         }
-        if (meshWash != null) {
-            HeroMeshWash(
-                palette = meshWash,
-                screenBackground = AppTheme.colorScheme.background,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (bottomGradient) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.55f to Color.Transparent,
-                            1f to primaryColor.copy(alpha = 0.55f),
-                        ),
-                    ),
-            )
-        }
-        content()
 
         // Blur the artwork under the status bar as the list scrolls.
         HeroTopBlur(
@@ -340,6 +341,7 @@ fun HeroBackground(
             pageColor = AppTheme.colorScheme.background,
             modifier = Modifier.align(Alignment.TopCenter),
         )
+        content()
     }
 }
 

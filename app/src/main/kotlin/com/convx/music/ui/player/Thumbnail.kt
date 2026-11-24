@@ -369,7 +369,7 @@ fun Thumbnail(
                 if (!scrolling && !isSyncingPosition && thumbnailLazyGridState.firstVisibleItemScrollOffset == 0) {
                     val index = thumbnailLazyGridState.firstVisibleItemIndex
                     if (index > currentMediaIndex && canSkipNext) {
-                        playerConnection.player.seekToNext()
+                        playerConnection.seekToNext()
                     } else if (index < currentMediaIndex && canSkipPrevious) {
                         playerConnection.player.seekToPreviousMediaItem()
                     }

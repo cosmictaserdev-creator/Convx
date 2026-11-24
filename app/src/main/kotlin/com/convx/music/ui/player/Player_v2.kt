@@ -99,7 +99,6 @@ import com.convx.music.ui.component.heroFootLiveBlur
 import com.convx.music.ui.component.PlayerSliderTrack
 import com.convx.music.ui.theme.PlayerSliderColors
 import com.convx.music.utils.rememberEnumPreference
-import com.convx.music.extensions.togglePlayPause
 import com.convx.music.extensions.metadata
 import com.convx.music.ui.component.Lyrics
 import com.convx.music.ui.component.rememberBottomSheetState
@@ -1703,7 +1702,7 @@ private fun PlayerV2Content(
                                 if (isListenTogetherGuest) {
                                     playerConnection.toggleMute()
                                 } else {
-                                    playerConnection.player.togglePlayPause()
+                                    playerConnection.togglePlayPause()
                                 }
                             },
                             interactionSource = playInteraction,

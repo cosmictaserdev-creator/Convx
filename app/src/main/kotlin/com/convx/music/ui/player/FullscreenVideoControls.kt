@@ -30,7 +30,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
 import com.convx.music.R
-import com.convx.music.extensions.togglePlayPause
 import com.convx.music.playback.PlayerConnection
 import com.convx.music.constants.ReduceDynamicBlurKey
 import com.convx.music.ui.component.AnimatedPlayPauseIcon
@@ -160,7 +159,7 @@ internal fun FullscreenVideoControls(
                 SymbolIcon(sf("gobackward.10"), stringResource(R.string.video_seek_back), size = 32.dp, tint = Color.White)
             }
             VideoGlassButton(onClick = {
-                connection.player.togglePlayPause()
+                connection.togglePlayPause()
                 playing = connection.player.playWhenReady
             }, size = 92.dp) {
                 AnimatedPlayPauseIcon(isPlaying = playing, size = 40.dp, tint = Color.White)

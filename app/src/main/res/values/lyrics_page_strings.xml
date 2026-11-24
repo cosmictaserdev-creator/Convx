@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_lyrics_song_file">Song file</string>
+    <string name="pc_lyrics_source">Source</string>
+    <string name="pc_lyrics_switch">Switch</string>
+    <string name="pc_lyrics_your_edit">Your edit</string>
+    <string name="pc_star_github">Star on GitHub</string>
+    <string name="video_mode_no_lyrics">No lyrics for this song</string>
+</resources>

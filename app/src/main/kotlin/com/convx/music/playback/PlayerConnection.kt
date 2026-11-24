@@ -21,7 +21,6 @@ import com.convx.music.extensions.currentMetadata
 import com.convx.music.extensions.getCurrentQueueIndex
 import com.convx.music.extensions.getQueueWindows
 import com.convx.music.extensions.metadata
-import com.convx.music.extensions.togglePlayPause
 import com.convx.music.playback.MusicService.MusicBinder
 import com.convx.music.constants.AskBeforeReplacingQueueKey
 import com.convx.music.playback.queues.ListQueue
@@ -38,6 +37,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -202,6 +204,44 @@ class PlayerConnection(
     val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
     val currentMediaItemIndex = MutableStateFlow(-1)
     val currentWindowIndex = MutableStateFlow(-1)
+
+    /**
+     * The song's lyric offset in milliseconds, added to the playback position wherever lyrics are timed.
+     */
+    val lyricsOffsetMs: kotlinx.coroutines.flow.StateFlow<Int> = currentSong
+        .map { it?.song?.lyricsOffset ?: 0 }
+        .distinctUntilChanged()
+        .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, 0)
+
+    // MainActivity turns this off while the app is hidden, so the poll below rests then instead of recomposing the player for nobody.
+    val isUiVisible = MutableStateFlow(true)
+
+    /** Position, duration and percentage polled at about 15 Hz while the UI is visible. */
+    val progressState: kotlinx.coroutines.flow.StateFlow<com.convx.music.ui.player.models.ProgressState> =
+        kotlinx.coroutines.flow.callbackFlow {
+            while (true) {
+                isUiVisible.first { it }
+                try {
+                    val p = attachedPlayer
+                    if (p != null) {
+                        val position = p.currentPosition.coerceAtLeast(0L)
+                        val duration = p.duration.coerceAtLeast(0L)
+                        trySend(
+                            com.convx.music.ui.player.models.ProgressState(
+                                position = position,
+                                duration = duration,
+                                percentage = if (duration > 0L) position.toFloat() / duration else 0f,
+                            )
+                        )
+                    }
+                } catch (_: Exception) {}
+                kotlinx.coroutines.delay(66L)
+            }
+        }.distinctUntilChanged().stateIn(
+            scope,
+            kotlinx.coroutines.flow.SharingStarted.Lazily,
+            com.convx.music.ui.player.models.ProgressState(),
+        )
 
     val shuffleModeEnabled = MutableStateFlow(false)
     val repeatMode = MutableStateFlow(REPEAT_MODE_OFF)
@@ -433,7 +473,7 @@ class PlayerConnection(
                     castHandler.play()
                 }
             } else {
-                player.togglePlayPause()
+                service.toggleTransportPlayback()
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in togglePlayPause")
@@ -449,12 +489,7 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.play()
             } else {
-                when (player.playbackState) {
-                    Player.STATE_IDLE -> player.prepare()
-                    Player.STATE_ENDED -> player.seekTo(player.currentMediaItemIndex, 0)
-                    else -> {}
-                }
-                player.playWhenReady = true
+                service.setTransportPlaying(true)
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in play")
@@ -470,7 +505,7 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.pause()
             } else {
-                player.playWhenReady = false
+                service.setTransportPlaying(false)
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in pause")
@@ -522,27 +557,29 @@ class PlayerConnection(
                 repeat(kotlin.math.abs(steps)) { if (steps > 0) castHandler.skipToNext() else castHandler.skipToPrevious() }
                 return
             }
-            val timeline = player.currentTimeline
-            if (timeline.isEmpty) return
-            // A multi-skip advances through tracks even in repeat-one mode.
-            val mode = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else player.repeatMode
-            var index = player.currentMediaItemIndex
-            for (step in 0 until kotlin.math.abs(steps)) {
-                val next = if (steps > 0) {
-                    timeline.getNextWindowIndex(index, mode, player.shuffleModeEnabled)
-                } else {
-                    timeline.getPreviousWindowIndex(index, mode, player.shuffleModeEnabled)
+            if (steps == 0 || player.currentTimeline.isEmpty) return
+            service.fadeTransportSeek(playAfterSeek = true) { player ->
+                val timeline = player.currentTimeline
+                if (timeline.isEmpty) return@fadeTransportSeek
+                // A multi-skip advances through tracks even in repeat-one mode.
+                val mode = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else player.repeatMode
+                var index = player.currentMediaItemIndex
+                for (step in 0 until kotlin.math.abs(steps)) {
+                    val next = if (steps > 0) {
+                        timeline.getNextWindowIndex(index, mode, player.shuffleModeEnabled)
+                    } else {
+                        timeline.getPreviousWindowIndex(index, mode, player.shuffleModeEnabled)
+                    }
+                    if (next == androidx.media3.common.C.INDEX_UNSET) break
+                    index = next
                 }
-                if (next == androidx.media3.common.C.INDEX_UNSET) break
-                index = next
+                if (index == player.currentMediaItemIndex) return@fadeTransportSeek
+                player.seekTo(index, 0)
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+                if (steps > 0) onSkipNext?.invoke() else onSkipPrevious?.invoke()
             }
-            if (index == player.currentMediaItemIndex) return
-            player.seekTo(index, 0)
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                player.prepare()
-            }
-            player.playWhenReady = true
-            if (steps > 0) onSkipNext?.invoke() else onSkipPrevious?.invoke()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in jumpBy($steps)")
         }
@@ -555,22 +592,14 @@ class PlayerConnection(
                 castHandler.skipToNext()
                 return
             }
-            Timber.tag(TAG).d(
-                "SKIP_DEBUG seekToNext() called: beforeIndex=${player.currentMediaItemIndex} " +
-                    "beforeId=${player.currentMediaItem?.mediaId} repeatMode=${player.repeatMode} " +
-                    "shuffle=${player.shuffleModeEnabled} hasNext=${player.hasNextMediaItem()} " +
-                    "nextIndex=${player.nextMediaItemIndex}"
-            )
-            player.seekToNext()
-            Timber.tag(TAG).d(
-                "SKIP_DEBUG seekToNext() returned: afterIndex=${player.currentMediaItemIndex} " +
-                    "afterId=${player.currentMediaItem?.mediaId}"
-            )
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                player.prepare()
+            if (!player.hasNextMediaItem() && !player.isCurrentMediaItemLive) return
+            service.fadeTransportSeek(playAfterSeek = true) { player ->
+                player.seekToNext()
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+                onSkipNext?.invoke()
             }
-            player.playWhenReady = true
-            onSkipNext?.invoke()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in seekToNext")
         }
@@ -586,17 +615,19 @@ class PlayerConnection(
                 return
             }
 
-            val restartCurrentItem = player.currentPosition > 3000 || !player.hasPreviousMediaItem()
-            if (restartCurrentItem) {
-                player.seekTo(0)
-            } else {
-                player.seekToPreviousMediaItem()
+            if (player.currentMediaItem == null) return
+            service.fadeTransportSeek(playAfterSeek = true) { player ->
+                val restartCurrentItem = player.currentPosition > 3000 || !player.hasPreviousMediaItem()
+                if (restartCurrentItem) {
+                    player.seekTo(0)
+                } else {
+                    player.seekToPreviousMediaItem()
+                }
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+                if (restartCurrentItem) onRestartSong?.invoke() else onSkipPrevious?.invoke()
             }
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                player.prepare()
-            }
-            player.playWhenReady = true
-            if (restartCurrentItem) onRestartSong?.invoke() else onSkipPrevious?.invoke()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in seekToPrevious")
         }

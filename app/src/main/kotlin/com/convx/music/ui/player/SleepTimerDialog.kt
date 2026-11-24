@@ -8,18 +8,16 @@ package com.convx.music.ui.player
 import com.convx.music.ui.component.sf
 import com.convx.music.ui.component.SymbolIcon
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import com.convx.music.R
+import com.convx.music.utils.makeTimeString
 import com.convx.music.ui.ios.compat.AlertDialog
 import com.convx.music.ui.ios.compat.AppTheme
-import com.convx.music.ui.ios.compat.Icon
 import com.convx.music.ui.ios.compat.Text
 import com.convx.music.ui.ios.compat.TextButton
 import kotlin.math.roundToInt
@@ -30,6 +28,8 @@ fun SleepTimerDialog(
     onSleepTimerValueChange: (Float) -> Unit,
     onConfirm: (minutes: Int) -> Unit,
     onEndOfSong: () -> Unit,
+    remainingMillis: Long?,
+    onStop: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -55,6 +55,16 @@ fun SleepTimerDialog(
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (remainingMillis != null) {
+                    Text(
+                        text = makeTimeString(remainingMillis),
+                        style = AppTheme.typography.titleMedium,
+                    )
+                    TextButton(onClick = onStop) {
+                        Text(stringResource(R.string.sleep_timer_stop))
+                    }
+                }
+
                 Text(
                     text = pluralStringResource(
                         R.plurals.minute,
@@ -71,9 +81,7 @@ fun SleepTimerDialog(
                     steps = (120 - 5) / 5 - 1,
                 )
 
-                OutlinedIconButton(
-                    onClick = onEndOfSong,
-                ) {
+                TextButton(onClick = onEndOfSong) {
                     Text(stringResource(R.string.end_of_song))
                 }
             }

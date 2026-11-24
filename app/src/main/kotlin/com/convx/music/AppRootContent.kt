@@ -627,21 +627,17 @@ internal fun AppRootContent(
                 }
             }
 
-            var shouldShowTopBar by rememberSaveable { mutableStateOf(false) }
-
             // React to pager tab changes and leave Library subpages to draw their own toolbar.
             val (libraryFilter, onLibraryFilterChange) = rememberEnumPreference(
                 com.convx.music.constants.ChipSortTypeKey,
                 com.convx.music.constants.LibraryFilter.LIBRARY,
             )
-            LaunchedEffect(effectiveRoute, listenTogetherInTopBar, showRail, libraryFilter) {
-                val isListenTogetherScreen = effectiveRoute == Screens.ListenTogether.route ||
-                    currentRoute == "listen_together_from_topbar"
-                shouldShowTopBar = effectiveRoute in topLevelScreens &&
-                    effectiveRoute != "settings" &&
-                    !(effectiveRoute == Screens.Library.route && libraryFilter != com.convx.music.constants.LibraryFilter.LIBRARY) &&
-                    !(isListenTogetherScreen && listenTogetherInTopBar)
-            }
+            val isListenTogetherScreen = effectiveRoute == Screens.ListenTogether.route ||
+                currentRoute == "listen_together_from_topbar"
+            val shouldShowTopBar = effectiveRoute in topLevelScreens &&
+                effectiveRoute != Screens.Settings.route &&
+                !(effectiveRoute == Screens.Library.route && libraryFilter != com.convx.music.constants.LibraryFilter.LIBRARY) &&
+                !(isListenTogetherScreen && listenTogetherInTopBar)
 
             val coroutineScope = rememberCoroutineScope()
             var sharedSong: SongItem? by remember {
@@ -823,6 +819,7 @@ internal fun AppRootContent(
                     topBarBlurStyle == TopBarBlurStyle.SINGLE_PASS
                 val showFallbackTopHaze = !shouldShowTopBar &&
                     AppRoutePolicy.showsFallbackTopHaze(currentRoute)
+                val shellUsesHaze = showFallbackTopHaze || (shouldShowTopBar && !directTopBlur)
                 val menuBackdrop = rememberLayerBackdrop()
                 val playerBackdropHolder = remember { com.convx.music.ui.player.PlayerBackdropHolder() }
                 val menuSourceBackdrop = (if (playerBottomSheetState.isExpanded) playerBackdropHolder.backdrop else null) ?: menuBackdrop
@@ -890,16 +887,11 @@ internal fun AppRootContent(
                             // Keep shared backdrop capture and transitions around navigation content.
                             Box(
                                 modifier = Modifier
-                                    // Keep an opaque background under both screens during predictive-back fades.
-                                    .background(AppTheme.colorScheme.background)
-                                    // Settings pages provide their own Haze source. Nested sources are ignored by Haze.
                                     .then(
-                                        if ((directTopBlur && shouldShowTopBar) || currentRoute == "settings" || currentRoute?.startsWith("settings/") == true) {
-                                            Modifier
-                                        } else {
-                                            Modifier.hazeSource(topBarHazeState)
-                                        },
+                                        if (shellUsesHaze) Modifier.hazeSource(topBarHazeState) else Modifier,
                                     )
+                                    // The shell blur also samples the opaque background between destinations.
+                                    .background(AppTheme.colorScheme.background)
                                     // WebViews render on a separate hardware canvas and flicker when
                                     // recorded into the backdrop layer. Skip recording when WebView
                                     // routes are active or glass is unavailable or unused.
