@@ -7,6 +7,8 @@ package com.convx.player.engine.look
 
 import com.convx.player.engine.grid.CellRect
 import com.convx.player.engine.grid.Orientation
+import com.convx.player.engine.motion.ElementMotion
+import com.convx.player.engine.motion.TrackTransitionStyle
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,7 +23,11 @@ data class PlayerLook(
     val nodes: List<LookNode>,
     val portrait: Map<String, Placement> = emptyMap(),
     val landscape: Map<String, Placement> = emptyMap(),
+    val motion: Map<String, ElementMotion> = emptyMap(),
+    val trackTransition: TrackTransitionStyle = TrackTransitionStyle.Card,
 ) {
+    fun motionFor(nodeId: String): ElementMotion = motion[nodeId] ?: ElementMotion()
+
     fun placements(orientation: Orientation): Map<String, Placement> = when (orientation) {
         Orientation.Portrait -> portrait
         Orientation.Landscape -> landscape
