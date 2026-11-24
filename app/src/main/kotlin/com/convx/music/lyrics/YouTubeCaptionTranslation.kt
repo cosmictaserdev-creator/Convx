@@ -7,7 +7,7 @@ package com.convx.music.lyrics
 
 /**
  * Stand-in for translations taken from a video's own captions. The real lookup (which needs the
- * video matching code) is staged in porting/mochy-parked/lyrics, so for now it finds nothing and
+ * video matching code) is staged in porting/parked/lyrics, so for now it finds nothing and
  * the lyrics translate the usual way.
  */
 object YouTubeCaptionTranslation {

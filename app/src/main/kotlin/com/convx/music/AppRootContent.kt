@@ -768,7 +768,7 @@ internal fun AppRootContent(
             ) {
 
                 // Sheet pages present as cards; popup menus leave the page in place.
-                // Bottom sheets and popup menus both push the page back, as in Mochy.
+                // Bottom sheets and popup menus both push the page back.
                 val menuPresentation = rememberSheetPresentation(
                     LocalBottomSheetPageState.current.isVisible,
                     LocalMenuState.current.isVisible,

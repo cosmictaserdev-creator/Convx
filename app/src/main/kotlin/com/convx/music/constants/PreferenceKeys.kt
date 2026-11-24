@@ -1094,7 +1094,7 @@ val SuggestionRegionSlugToName =
         "il" to "Israel"
     )
 
-// --- Mochy lyrics page ---
+// --- Flow lyrics page ---
 val LyricsHighBloomKey = booleanPreferencesKey("lyricsHighBloom")
 // resting lyric lines soft-lit onto the cover background instead of plain grey, on until turned off
 val LyricsSoftLightKey = booleanPreferencesKey("lyricsSoftLight")

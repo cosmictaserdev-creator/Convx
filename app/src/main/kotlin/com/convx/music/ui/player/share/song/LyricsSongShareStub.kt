@@ -12,7 +12,7 @@ import com.convx.music.models.MediaMetadata
 import com.convx.music.ui.player.share.LyricsShareSession
 
 /**
- * Stand-in for the lyric share sheets, which are staged separately (see porting/mochy-parked/share).
+ * Stand-in for the lyric share sheets, which are staged separately (see porting/parked/share).
  * Closes straight away so holding a line does nothing until they are restored.
  */
 @Composable

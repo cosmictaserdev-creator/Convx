@@ -148,8 +148,8 @@ fun sharedArtworkRect(source: Rect, target: Rect, progress: Float): Rect {
  */
 fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float, growLate: Boolean = true): Rect {
     val fraction = sanitizedProgress(progress)
-    val grow = mochyCoverGrowth(fraction, growLate)
-    val travel = mochyCoverTravel(fraction, growLate)
+    val grow = lateCoverGrowth(fraction, growLate)
+    val travel = lateCoverTravel(fraction, growLate)
     val centerX = lerp(source.center.x, target.center.x, travel)
     val centerY = lerp(source.center.y, target.center.y, travel)
     val halfWidth = lerp(source.width, target.width, grow).coerceAtLeast(1f) / 2f
@@ -157,23 +157,23 @@ fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float, growLate: B
     return Rect(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
 }
 
-// A late-growing cover starts growing once the sheet is this far open (Mochy's MorphingCover).
-private const val MOCHY_LATE_GROW_FROM = 0.7f
+// A late-growing cover starts growing once the sheet is this far open.
+private const val LATE_GROW_FROM = 0.7f
 
-private fun mochySmoothstep(t: Float): Float {
+private fun coverSmoothstep(t: Float): Float {
     val x = t.coerceIn(0f, 1f)
     return x * x * (3f - 2f * x)
 }
 
 /**
- * How far the cover has grown at sheet progress [p]. Mochy's cover travels at its mini size and only
+ * How far the cover has grown at sheet progress [p]. The cover travels at its mini size and only
  * grows once it is nearly in place, except an edge-to-edge (hero) cover, which grows with the sheet.
  */
-internal fun mochyCoverGrowth(p: Float, growLate: Boolean): Float =
-    if (growLate) mochySmoothstep((p - MOCHY_LATE_GROW_FROM) / (1f - MOCHY_LATE_GROW_FROM)) else p
+internal fun lateCoverGrowth(p: Float, growLate: Boolean): Float =
+    if (growLate) coverSmoothstep((p - LATE_GROW_FROM) / (1f - LATE_GROW_FROM)) else p
 
 /** How far the cover's middle has travelled; a late one eases out, so it is almost there by the time it grows. */
-internal fun mochyCoverTravel(p: Float, growLate: Boolean): Float =
+internal fun lateCoverTravel(p: Float, growLate: Boolean): Float =
     if (growLate) 1f - (1f - p) * (1f - p) else p
 
 /**

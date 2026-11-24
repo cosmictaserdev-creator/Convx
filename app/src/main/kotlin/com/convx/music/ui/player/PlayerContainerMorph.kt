@@ -99,9 +99,9 @@ fun Modifier.registerMiniControlsNextRect(): Modifier = onGloballyPositioned {
     if (it.isAttached) miniControlsNextRect.value = it.boundsInRoot()
 }
 
-// --- Mochy-style flight of the mini title and buttons ---------------------------------------
+// --- Flight of the mini title and buttons -------------------------------------------------
 // The mini pill's title block and play / next buttons fly to where the full player draws its own,
-// on Mochy's ease-out travel curve. The full player's rects are remembered from the last time it
+// on an ease-out travel curve. The full player's rects are remembered from the last time it
 // was fully open; until it has been opened once there is nothing to fly to and the mini content
 // behaves as before.
 private val miniTitleRect = mutableStateOf<Rect?>(null)
@@ -148,7 +148,7 @@ private fun buildMiniFlightPlan(
     )
 }
 
-/** Mochy's travel curve: the middle eases out, so the element is nearly in place before the sheet is. */
+/** The travel curve: the middle eases out, so the element is nearly in place before the sheet is. */
 private fun flightTravel(p: Float): Float = 1f - (1f - p) * (1f - p)
 
 /** The mini content stays visible through half the open when it is flying, so the flight can be seen. */
@@ -377,7 +377,7 @@ private fun landingCardRect(mini: Rect): Rect {
 /**
  * The mini recording drawn as three flying blocks: the title and the play and next buttons. Each
  * travels from its place in the pill to its place in the full player along [flightTravel] and
- * scales toward the full element's size, like Mochy's TEXT / PLAY / SKIP morph. Drawn inside the
+ * scales toward the full element's size, as the title, play and skip morph. Drawn inside the
  * caller's translate to the container origin; the layer's own origin is the pill's top-left.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlyingMiniLayer(

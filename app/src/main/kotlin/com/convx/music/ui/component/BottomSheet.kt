@@ -80,7 +80,7 @@ internal const val PLAYER_CONTENT_APPEAR_END = 0.6f
 internal const val PLAYER_GLASS_UNFREEZE_PROGRESS = 0.75f
 
 /**
- * The player sheet's spring, Mochy's curve at a higher speed. Mochy opens and closes it with
+ * The player sheet's spring, a soft curve run at a higher speed. It opens and closes with
  * damping 0.96 (a hair of give as it lands) and stiffness 80. A spring's duration scales with
  * 1 / sqrt(stiffness), so 205 is about 1.6x as fast on the same curve.
  */
@@ -449,7 +449,7 @@ class BottomSheetState(
     /** Critically damped normally; a touch underdamped when a landing handler wants the
      *  arrival speed (only reachable because the collapsed bound stops the overshoot). */
     private fun collapseSpring() = spring<Dp>(
-        // Closing settles into the pill with no bounce or dip (Mochy: "closing back into the card: no bounce").
+        // Closing settles into the pill with no bounce or dip .
         dampingRatio = 1f,
         stiffness = PlayerCollapseStiffness,
     )

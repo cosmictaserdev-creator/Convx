@@ -1115,7 +1115,7 @@ object LyricsUtils {
         return "АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".contains(char)
     }
 
-    // --- timing, script and reading helpers brought over from the Mochy lyrics page ---
+    // --- timing, script and reading helpers for the flow lyrics page ---
 
     // the last few songs' parsed lines, never handed out themselves, since each caller fills its own reading flows
     private val parsedCache = object : LinkedHashMap<String, List<LyricsEntry>>(8, 0.75f, true) {
@@ -1392,7 +1392,7 @@ object LyricsUtils {
      * Character range each timed word occupies inside [text].
      *
      * Word timings arrive as bare strings with no offsets, so the position has to be recovered by
-     * walking the line. Mirrors the same walk [com.mochyy.mochymusic.ui.player.LyricsGlowLine] does
+     * walking the line. Mirrors the same walk the flow lyrics glow line does
      * to build its karaoke mask, so the romanisation lines up with the sweep rather than drifting
      * out of step with it. A word that cannot be located yields an empty range and is skipped.
      */

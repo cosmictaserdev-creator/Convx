@@ -242,11 +242,11 @@ fun PlayerArtworkMorphOverlay(
                     return@graphicsLayer
                 }
                 alpha = if (full.fadeEndpoints) flyingArtworkEndpointAlpha(fraction) else 1f
-                // Mochy's motion: the cover travels at its mini size and grows late (hero covers grow with the sheet).
+                // The cover travels at its mini size and grows late (hero covers grow with the sheet).
                 // Every cover glides at its small size straight to its destination and grows late, hero included:
                 // blending the rects directly pins the mini cover's left edge to the screen's left.
                 val growLate = true
-                val grow = mochyCoverGrowth(fraction, growLate)
+                val grow = lateCoverGrowth(fraction, growLate)
                 val window = sharedArtworkWindow(mini.rect, target, fraction, growLate)
                 // Image square side at this instant: covers the window at every fraction
                 // (lerp of the max >= max of the lerps), full image at 0, Crop at 1.
