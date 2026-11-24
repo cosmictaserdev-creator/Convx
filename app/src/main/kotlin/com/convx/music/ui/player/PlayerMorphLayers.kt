@@ -93,6 +93,8 @@ object PlayerMorph {
     @JvmField var onDragDelta: (Float) -> Unit = {}
     @JvmField var onDragEnd: (Float) -> Unit = {}
     @JvmField var onDragCancel: () -> Unit = {}
+    /** Opens the sheet the way a tap on the mini player does. */
+    @JvmField var onExpandRequest: () -> Unit = {}
 
     val progress: Float get() = progressProvider().coerceIn(0f, 1f)
 

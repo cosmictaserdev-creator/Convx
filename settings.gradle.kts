@@ -26,6 +26,7 @@ include(":artwork")
 include(":network-storage")
 include(":spine")
 include(":hig")
+include(":player-engine")
 
 
 // Use a local copy of NewPipe Extractor by uncommenting the lines below.

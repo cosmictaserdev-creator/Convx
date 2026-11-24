@@ -14,6 +14,14 @@ if [[ "$MODE" != "record" && "$MODE" != "verify" ]]; then
 fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# arm64 for phones; set ABI=x86_64 for an emulator. Gradle flavor names: Arm64 / X86_64.
+ABI="${ABI:-arm64}"
+case "$ABI" in
+  arm64) FLAVOR="Arm64"; DIR="arm64Foss" ;;
+  x86_64) FLAVOR="X86_64"; DIR="x86_64Foss" ;;
+  universal) FLAVOR="Universal"; DIR="universalFoss" ;;
+  *) echo "unknown ABI $ABI" >&2; exit 2 ;;
+esac
 ADB="${ADB:-adb}"
 APP_ID="com.convx.music.debug"
 TEST_ID="com.convx.music.debug.test"
@@ -24,11 +32,11 @@ OUT="$ROOT/app/build/player-goldens"
 
 cd "$ROOT"
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
-  ./gradlew :app:assembleUniversalFossDebug :app:assembleUniversalFossDebugAndroidTest --console=plain -q
+  ./gradlew ":app:assemble${FLAVOR}FossDebug" ":app:assemble${FLAVOR}FossDebugAndroidTest" --console=plain -q
 fi
 # -d allows installing over a newer debug build from another branch without wiping its data.
-"$ADB" install -r -d "$(ls "$ROOT"/app/build/outputs/apk/universalFoss/debug/*.apk | head -1)" >/dev/null
-"$ADB" install -r -d "$(ls "$ROOT"/app/build/outputs/apk/androidTest/universalFoss/debug/*.apk | head -1)" >/dev/null
+"$ADB" install -r -d "$(ls "$ROOT"/app/build/outputs/apk/$DIR/debug/*.apk | head -1)" >/dev/null
+"$ADB" install -r -d "$(ls "$ROOT"/app/build/outputs/apk/androidTest/$DIR/debug/*.apk | head -1)" >/dev/null
 
 "$ADB" shell settings put global window_animation_scale 1
 "$ADB" shell settings put global transition_animation_scale 1

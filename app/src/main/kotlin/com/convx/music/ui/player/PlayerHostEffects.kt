@@ -83,6 +83,7 @@ fun PlayerMorphHostEffects(state: BottomSheetState, isPreviewOnly: Boolean) {
         PlayerMorph.onDragEnd = { state.performFling(it, null) }
         // Settle to the nearest anchor when the system cancels a drag.
         PlayerMorph.onDragCancel = { state.performFling(0f, null) }
+        PlayerMorph.onExpandRequest = { state.expandSoft() }
         // Close lands with speed: carry it into the pill as a dip below its slot + settle.
         // Armed from the start of every close, so the card is still drawn on the frame the
         // sheet reaches its bound; disarmed if the close never lands.
@@ -106,6 +107,7 @@ fun PlayerMorphHostEffects(state: BottomSheetState, isPreviewOnly: Boolean) {
             PlayerMorph.onDragDelta = {}
             PlayerMorph.onDragEnd = {}
             PlayerMorph.onDragCancel = {}
+            PlayerMorph.onExpandRequest = {}
             state.onCollapseLanded = null
             state.onCollapseArmed = null
             PlayerMorph.landingActive = false

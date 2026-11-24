@@ -331,18 +331,14 @@ class PlayerGoldenInstrumentation : Instrumentation() {
         check(ready) { "Mini player did not render" }
     }
 
-    /** @return true once the sheet is fully open; drags again a few times in case a rotation collapsed it mid-flight. */
+    /** @return true once the sheet is fully open; asks again a few times in case a design switch collapsed it. */
     private fun expandPlayer(): Boolean {
         repeat(EXPAND_ATTEMPTS) {
             var expanded = false
             runOnMainSync { expanded = PlayerMorph.progress >= 0.99f }
             if (expanded) return true
-            runOnMainSync {
-                PlayerMorph.onDragStart(true)
-                PlayerMorph.onDragDelta(-4000f)
-                PlayerMorph.onDragEnd(-4000f)
-            }
-            repeat(20) {
+            runOnMainSync { PlayerMorph.onExpandRequest() }
+            repeat(30) {
                 Thread.sleep(100)
                 runOnMainSync { expanded = PlayerMorph.progress >= 0.99f }
                 if (expanded) return true
