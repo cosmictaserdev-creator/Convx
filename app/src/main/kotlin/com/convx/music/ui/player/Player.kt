@@ -360,6 +360,7 @@ fun BottomSheetPlayer(
 
     // Both player styles use the same sheet and drag gestures.
     val (useAppleMusicPlayer) = rememberPreference(UseAppleMusicPlayerKey, defaultValue = true)
+    val (playerEngineEnabled) = rememberPreference(com.convx.music.constants.PlayerEngineEnabledKey, defaultValue = false)
     val v2Look by rememberEnumPreference(com.convx.music.constants.PlayerLookKey, com.convx.music.constants.PlayerLook.SQUARED)
 
     // Shared between the background slot (BackgroundVideoView polls into it) and the
@@ -1583,6 +1584,38 @@ fun BottomSheetPlayer(
             }
         },
     ) {
+        if (playerEngineEnabled && !isPreviewOnly) {
+            PlayerAuxiliaryPages(
+                pages = classicPages,
+                state = state,
+                navController = navController,
+                forcedOrientation = forcedOrientation,
+                isPreviewOnly = isPreviewOnly,
+            ) {
+                com.convx.music.ui.player.look.PlayerLookHost(
+                    progress = { state.progress },
+                    onOpenScreen = { actionId, _ ->
+                        when (actionId) {
+                            com.convx.player.engine.action.ActionIds.LYRICS -> classicPages.value = PlayerInternalState.LYRICS
+                            com.convx.player.engine.action.ActionIds.QUEUE -> classicPages.value = PlayerInternalState.QUEUE
+                            com.convx.player.engine.action.ActionIds.SLEEP_TIMER -> showSleepTimerDialog = true
+                            else -> menuState.show {
+                                PlayerMenu(
+                                    mediaMetadata = mediaMetadata,
+                                    navController = navController,
+                                    playerBottomSheetState = state,
+                                    onShowDetailsDialog = {
+                                        mediaMetadata?.id?.let { id -> bottomSheetPageState.showFloating { ShowMediaInfo(id) } }
+                                    },
+                                    onDismiss = menuState::dismiss,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+            return@BottomSheet
+        }
         if (useAppleMusicPlayer) {
             // Menus/popovers inside the player sample the player's own backdrop, not the
             // app root under the sheet (that showed the Home screen through the glass).

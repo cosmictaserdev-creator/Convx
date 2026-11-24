@@ -18,10 +18,13 @@ import com.convx.player.engine.action.ActionSink
  */
 class PlayerActionRouter(
     private val connection: PlayerConnection,
+    // False for a Listen Together member who may not drive playback; screens still open for them.
+    private val canControlPlayback: () -> Boolean = { true },
     private val openScreen: (actionId: String, origin: ActionOrigin) -> Unit,
 ) : ActionSink {
 
     override fun dispatch(actionId: String, origin: ActionOrigin) {
+        if (actionId in PLAYBACK_ACTIONS && !canControlPlayback()) return
         val player = connection.player
         when (actionId) {
             ActionIds.PLAY_PAUSE -> connection.togglePlayPause()
@@ -40,5 +43,9 @@ class PlayerActionRouter(
 
     private companion object {
         const val SEEK_STEP_MS = 10_000L
+        val PLAYBACK_ACTIONS = setOf(
+            ActionIds.PLAY_PAUSE, ActionIds.NEXT, ActionIds.PREVIOUS, ActionIds.SEEK_BACK_10,
+            ActionIds.SEEK_FORWARD_10, ActionIds.SHUFFLE, ActionIds.REPEAT, ActionIds.START_RADIO,
+        )
     }
 }

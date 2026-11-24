@@ -59,9 +59,11 @@ fun PlayerInlineLyrics(
     modifier: Modifier = Modifier,
     framePositionMs: () -> Long = positionMs,
     active: Boolean = true,
+    // A player look that places lyrics shows them whatever the global inline-lyrics setting says.
+    followSetting: Boolean = true,
 ) {
     val enabled by rememberPreference(PlayerInlineLyricsKey, false)
-    if (!enabled || !active) return
+    if ((followSetting && !enabled) || !active) return
     val preview by connection.lyricsPreview.collectAsStateWithLifecycle(PlayerLyricsPreview(null, emptyList()))
     val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
     val song by connection.currentSong.collectAsStateWithLifecycle(null)

@@ -1434,4 +1434,7 @@
     <string name="jam_host_only_desc">Guests listen along but cannot pause, skip or change the queue.</string>
     <string name="jam_view_only">The host has turned off playback controls for guests.</string>
     <string name="jam_leave">Leave party</string>
+    <string name="action_seek_back_10">Back 10 seconds</string>
+    <string name="action_seek_forward_10">Forward 10 seconds</string>
+    <string name="seek_bar_description">Playback position</string>
 </resources>

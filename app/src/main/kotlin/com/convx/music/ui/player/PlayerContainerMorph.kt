@@ -42,6 +42,8 @@ import com.convx.music.ui.component.PLAYER_MINI_FADE_END
 private val miniContainerSlot = MorphSlot<Rect>()
 
 internal val miniPlayerContainerRect: Rect? get() = miniContainerSlot.value
+internal val miniPlayerTitleRect: Rect? get() = miniTitleRect.value
+internal val miniPlayerPlayRect: Rect? get() = miniControlsPlayRect.value
 
 /**
  * Call on the mini player's outermost pill box. Purely observational: it records the
