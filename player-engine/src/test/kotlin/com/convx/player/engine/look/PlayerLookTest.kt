@@ -57,6 +57,11 @@ class PlayerLookTest {
         assertEquals(look, PlayerLook.fromJson(json))
     }
 
+    @Test(expected = NewerLookException::class)
+    fun `a look from a newer app version is refused`() {
+        PlayerLook.fromJson(look.copy(schemaVersion = PlayerLook.CURRENT_SCHEMA + 1).toJson())
+    }
+
     @Test
     fun `a valid look has no problems`() {
         assertEquals(emptyList<LookProblem>(), LookValidator.validate(look))

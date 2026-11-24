@@ -32,7 +32,11 @@ data class PlayerLook(
     companion object {
         const val CURRENT_SCHEMA = 1
 
-        fun fromJson(text: String): PlayerLook = LookJson.decodeFromString(serializer(), text)
+        fun fromJson(text: String): PlayerLook {
+            val look = LookJson.decodeFromString(serializer(), text)
+            if (look.schemaVersion > CURRENT_SCHEMA) throw NewerLookException(look.schemaVersion)
+            return look
+        }
     }
 }
 
@@ -64,6 +68,9 @@ sealed interface Placement {
 }
 
 enum class Edge { Start, End, Top, Bottom }
+
+class NewerLookException(val version: Int) :
+    IllegalArgumentException("Look was saved by a newer version (schema $version, this app reads up to ${PlayerLook.CURRENT_SCHEMA})")
 
 internal val LookJson = Json {
     ignoreUnknownKeys = true
