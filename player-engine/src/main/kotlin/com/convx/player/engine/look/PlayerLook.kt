@@ -64,10 +64,16 @@ sealed interface Placement {
     @SerialName("attached")
     data class Attached(val host: String, val anchor: String) : Placement
 
-    /** Docked to a screen edge and allowed to run past it, such as a record peeking out from the side. */
+    /**
+     * Docked to a screen edge and allowed to run past it, such as a record peeking out from the side.
+     *
+     * @param along where its centre sits along that edge, 0 at the start, 1 at the end.
+     * @param overhang how much of it runs past the edge, 0 to 0.6.
+     * @param size its side as a share of the player's shorter edge.
+     */
     @Serializable
     @SerialName("edge")
-    data class EdgeDock(val edge: Edge, val along: Float, val overhang: Float) : Placement
+    data class EdgeDock(val edge: Edge, val along: Float, val overhang: Float, val size: Float = 0.8f) : Placement
 
     /** Covers the whole player, such as hero artwork or a music video. */
     @Serializable
