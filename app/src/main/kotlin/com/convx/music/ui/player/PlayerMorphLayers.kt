@@ -94,6 +94,7 @@ object PlayerMorph {
     @JvmField var onDragEnd: (Float) -> Unit = {}
     @JvmField var onDragCancel: () -> Unit = {}
     @JvmField var onExpandRequest: () -> Unit = {}
+    @JvmField var onCollapseRequest: () -> Unit = {}
 
     val progress: Float get() = progressProvider().coerceIn(0f, 1f)
 

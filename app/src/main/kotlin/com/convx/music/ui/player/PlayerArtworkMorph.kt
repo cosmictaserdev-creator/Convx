@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -234,13 +236,15 @@ fun PlayerArtworkMorphOverlay(
 
     Box(
         modifier = Modifier
-            .offset {
-                IntOffset(
-                    (target.center.x - side / 2f).roundToInt(),
-                    (target.center.y - side / 2f).roundToInt(),
-                )
+            // A hero target is taller than the screen is wide, so this square is wider than the
+            // screen: a plain size() would be clamped to the screen and shift the cover left.
+            .layout { measurable, constraints ->
+                val sidePx = side.roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(sidePx, sidePx))
+                layout(constraints.minWidth, constraints.minHeight) {
+                    placeable.place((target.center.x - side / 2f).roundToInt(), (target.center.y - side / 2f).roundToInt())
+                }
             }
-            .size(sideDp)
             .graphicsLayer {
                 val fraction = progress().coerceIn(0f, 1f)
                 if (fraction <= 0f || fraction >= 1f || !PlayerMorph.active) {
