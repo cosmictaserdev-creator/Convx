@@ -163,6 +163,9 @@ class PlayerGoldenInstrumentation : Instrumentation() {
             for (case in cases()) {
                 val message = if (!ensureGolden(service)) {
                     "FAILED ${case.fileName}: another queue kept replacing the test track (leave Listen Together and stop playback)"
+                } else if (mode == MODE_MOTION) {
+                    if (case.landscape || case.decorated) continue
+                    captureMotion(case, File(root, "motion").apply { mkdirs() })
                 } else {
                     runCase(case, requireNotNull(activity), actualDir, referenceDir, diffDir)
                 }
@@ -297,6 +300,43 @@ class PlayerGoldenInstrumentation : Instrumentation() {
         reference.recycle()
         cropped.recycle()
         return result.let { (matches, detail) -> if (matches) "OK ${case.fileName} $detail" else "MISMATCH ${case.fileName} $detail" }
+    }
+
+    /** Frames of the sheet opening then closing, for checking the cover's flight by eye. */
+    private fun captureMotion(case: Case, dir: File): String {
+        runBlocking {
+            targetContext.dataStore.edit { prefs ->
+                prefs[UseAppleMusicPlayerKey] = case.design.v2
+                prefs[PlayerArtworkStyleKey] = case.design.artwork.name
+                prefs[PlayerLookKey] = case.design.look.name
+                prefs[PlayerBackgroundStyleKey] = PlayerBackgroundStyle.DEFAULT.name
+                prefs.remove(DiyLayoutKey)
+            }
+        }
+        runOnMainSync { PlayerMorph.onCollapseRequest() }
+        Thread.sleep(MOTION_SETTLE_MS)
+        val name = case.design.name
+        runOnMainSync { PlayerMorph.onExpandRequest() }
+        captureFrames(dir, "${name}_open")
+        Thread.sleep(MOTION_SETTLE_MS)
+        runOnMainSync { PlayerMorph.onCollapseRequest() }
+        captureFrames(dir, "${name}_close")
+        return "MOTION $name"
+    }
+
+    private fun captureFrames(dir: File, prefix: String) {
+        val start = System.nanoTime()
+        var index = 0
+        while (System.nanoTime() - start < MOTION_WINDOW_NS) {
+            val shot = uiAutomation.takeScreenshot() ?: continue
+            var progress = 0f
+            runOnMainSync { progress = PlayerMorph.progress }
+            val file = File(dir, "%s_%02d_p%03d.png".format(prefix, index++, (progress * 100).toInt()))
+            val small = Bitmap.createScaledBitmap(shot, shot.width / 3, shot.height / 3, true)
+            file.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            small.recycle()
+            shot.recycle()
+        }
     }
 
     private fun goldenStickers() = DiyLayout(
@@ -457,6 +497,9 @@ class PlayerGoldenInstrumentation : Instrumentation() {
     private companion object {
         const val MODE_RECORD = "record"
         const val MODE_VERIFY = "verify"
+        const val MODE_MOTION = "motion"
+        const val MOTION_SETTLE_MS = 6_000L
+        const val MOTION_WINDOW_NS = 7_000_000_000L
         const val GOLDEN_ICON = "golden_play.png"
         const val GOLDEN_QUEUE_TITLE = "Golden Mix"
         const val EXPAND_ATTEMPTS = 3
