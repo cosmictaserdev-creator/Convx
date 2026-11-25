@@ -5,8 +5,11 @@
 
 package com.convx.music.ui.player.look
 
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -55,10 +58,7 @@ fun PlayerLookHost(
     // Read once, unobserved: the mini player's rects move with its own animations and must not recompose this.
     val mini = remember(look, density) { Snapshot.withoutReadObservation { currentMiniGeometry(density) } }
     CompositionLocalProvider(LocalPlayerTones provides tones) {
-        // A long press on empty space opens the studio; elements keep their own taps.
-        androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenStudio() }) },
-        ) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.holdToOpen(onOpenStudio)) {
             PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
         }
     }
@@ -90,3 +90,37 @@ fun rememberPlayerTones(connection: com.convx.music.playback.PlayerConnection): 
     val gradient by com.convx.music.ui.player.rememberNowPlayingGradient(metadata?.thumbnailUrl?.takeIf { usesGradient }, hero = false)
     return com.convx.music.ui.player.rememberV2Tones(background, gradient)
 }
+
+/**
+ * A still hold anywhere on the player opens the studio. Read before the elements see the touch,
+ * since a tappable element takes it on the way down; once the hold fires, the release is taken
+ * too, so the element under the finger doesn't also act on it.
+ */
+private fun androidx.compose.ui.Modifier.holdToOpen(onHold: () -> Unit) = composed {
+    val current by rememberUpdatedState(onHold)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val slop = viewConfiguration.touchSlop
+            // null when the hold outlasts the timeout without moving, lifting or adding a finger
+            val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed || event.changes.size > 1) break
+                    if ((change.position - down.position).getDistance() > slop) break
+                }
+                true
+            }
+            val held = ended == null
+            if (!held) return@awaitEachGesture
+            current()
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+                if (event.changes.none { it.pressed }) break
+            }
+        }
+    }
+}
+

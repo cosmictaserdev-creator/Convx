@@ -26,6 +26,7 @@ internal object AppRoutePolicy {
         "wrapped",
         "update",
         "listen_together/chat",
+        com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE,
     )
     private val routesWithoutPlayer = setOf(
         "wrapped",
@@ -34,6 +35,7 @@ internal object AppRoutePolicy {
         "login",
         "equalizer",
         "ambient_mode",
+        com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE,
     )
     private val routesWithoutBottomSheetPlayer = setOf(
         "wrapped",
