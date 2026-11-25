@@ -79,16 +79,19 @@ internal const val PLAYER_CONTENT_APPEAR_END = 0.6f
  *  the first capture after the glass fades in is warm, not a stale frame. */
 internal const val PLAYER_GLASS_UNFREEZE_PROGRESS = 0.75f
 
-/**
- * The player sheet's spring, a soft curve run at a higher speed. It opens and closes with
- * damping 0.96 (a hair of give as it lands) and stiffness 80. A spring's duration scales with
- * 1 / sqrt(stiffness), so 205 is about 1.6x as fast on the same curve.
- */
+/** The player sheet's spring for a tap open or close: a soft curve with a hair of give as it lands. */
 private const val PlayerSheetDamping = 0.96f
-private const val PlayerSheetStiffness = 205f
+private const val PlayerSheetStiffness = 80f
 
-/** The close is quicker than the open, and critically damped, so the player is out of the way sooner. */
-private const val PlayerCollapseStiffness = 300f
+// Let go faster than this and the sheet goes the way the finger went, whatever the distance.
+private const val SheetReleaseSpeedDp = 300f
+
+// Let go slower, and it closes once pulled this far down, or opens once pulled this far up.
+private const val SheetReleaseTravelDp = 36f
+
+// How quickly a released sheet settles (the soft spring's own pace); a faster finger raises it.
+private const val SettleOmega = 8.94f
+private const val MaxSettleOmega = 42f
 
 private const val BackdropFreezeSafetyNs = 900_000_000L
 
@@ -363,7 +366,11 @@ class BottomSheetState(
         private set
 
     /** Marks a gesture start and which end owns it; mirrored to [PlayerMorph]. */
+    // Where the current drag began, for the release's distance rule; null outside a drag.
+    private var dragStartValue: Dp? = null
+
     fun onDragStart(fromMiniPlayer: Boolean) {
+        if (!isDragging) dragStartValue = value
         isClosing = false
         isDragging = true
         PlayerMorph.isDragging = true
@@ -449,9 +456,8 @@ class BottomSheetState(
     /** Critically damped normally; a touch underdamped when a landing handler wants the
      *  arrival speed (only reachable because the collapsed bound stops the overshoot). */
     private fun collapseSpring() = spring<Dp>(
-        // Closing settles into the pill with no bounce or dip .
-        dampingRatio = 1f,
-        stiffness = PlayerCollapseStiffness,
+        dampingRatio = PlayerSheetDamping,
+        stiffness = PlayerSheetStiffness,
     )
 
     fun expand(animationSpec: AnimationSpec<Dp>, initialVelocity: Dp = 0.dp) {
@@ -529,7 +535,37 @@ class BottomSheetState(
         }
     }
 
+    /**
+     * A let-go drag: a quick one goes the way the finger went; a slow one closes or opens once it
+     * was pulled [SheetReleaseTravelDp] from where it started, else springs back. It settles
+     * critically damped, at least as quick as the finger was going, so it never overshoots or stalls.
+     */
+    private fun release(velocityPxPerSec: Float, start: Dp) {
+        val velocity = velocityPxPerSec / density.density
+        val startedOpen = (expandedBound - start) < (start - collapsedBound)
+        val open = when {
+            kotlin.math.abs(velocity) > SheetReleaseSpeedDp -> velocity > 0f
+            startedOpen -> (start - value).value < SheetReleaseTravelDp
+            else -> (value - start).value >= SheetReleaseTravelDp
+        }
+        val target = if (open) expandedBound else collapsedBound
+        val distance = kotlin.math.abs((target - value).value)
+        val toward = if (open) velocity else -velocity
+        val omega = maxOf(SettleOmega, if (distance > 0.5f && toward > 0f) toward / distance else 0f)
+            .coerceAtMost(MaxSettleOmega)
+        val spec = spring<Dp>(dampingRatio = 1f, stiffness = omega * omega)
+        if (open) expand(spec, velocity.dp) else collapse(spec, velocity.dp)
+    }
+
     fun performFling(velocity: Float, onDismiss: (() -> Unit)?) {
+        val start = dragStartValue
+        dragStartValue = null
+        val dismissing = velocity < -250 && value < collapsedBound && onDismiss != null
+        if (start != null && !dismissing) {
+            endDragState()
+            release(velocity, start)
+            return
+        }
         endDragState()
         if (velocity > 250) {
             expand(velocity)

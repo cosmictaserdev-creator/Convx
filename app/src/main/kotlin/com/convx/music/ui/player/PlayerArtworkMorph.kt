@@ -268,8 +268,13 @@ fun PlayerArtworkMorphOverlay(
                 transformOrigin = TransformOrigin.Center
                 scaleX = scale
                 scaleY = scale
+                // The cover rides in the sheet: the sheet's own rise is linear, and only the cover's
+                // move within the sheet (mini slot to full slot) takes the travel curve.
+                val sheetTop = miniPlayerContainerRect?.top ?: mini.rect.top
+                val travel = lateCoverTravel(flight, growLate)
+                val centerY = (1f - flight) * sheetTop + lerp(mini.rect.center.y - sheetTop, target.center.y, travel)
                 translationX = window.center.x - target.center.x
-                translationY = window.center.y - target.center.y
+                translationY = centerY - target.center.y
                 val radius = lerp(mini.radiusPx, full.radiusPx * shrink, grow)
                 shape = CenteredWindowShape(
                     windowWidth = window.width / scale,
@@ -277,7 +282,7 @@ fun PlayerArtworkMorphOverlay(
                     radius = radius / scale,
                 )
                 clip = true
-                shadowElevation = full.shadowPx * fraction
+                shadowElevation = 0f
                 compositingStrategy = if (heroFade != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
             }
             .then(
