@@ -11,10 +11,18 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.convx.music.ui.player.look.BuiltInLooks
+import com.convx.player.engine.element.ElementCatalog
+import com.convx.player.engine.grid.Axis
 import com.convx.player.engine.grid.CellRect
+import com.convx.player.engine.grid.GridSpec
 import com.convx.player.engine.grid.Orientation
+import com.convx.player.engine.look.LookNode
 import com.convx.player.engine.look.Placement
 import com.convx.player.engine.look.PlayerLook
+import com.convx.player.engine.motion.ElementMotion
+import com.convx.player.engine.snap.SnapEngine
+import com.convx.player.engine.snap.SnapRequest
+import com.convx.player.engine.snap.SnapResult
 
 /** The look being edited, the selected element, and undo / redo over whole looks. */
 @Stable
@@ -36,6 +44,89 @@ class StudioEditState(initial: PlayerLook) {
             Orientation.Landscape -> look.copy(landscape = look.landscape + (nodeId to placement))
         }
         commit(next)
+    }
+
+    fun node(id: String): LookNode? = look.nodes.firstOrNull { it.id == id }
+
+    fun cells(id: String, orientation: Orientation): CellRect? =
+        (look.placements(orientation)[id] as? Placement.Cell)?.rect
+
+    fun updateNode(id: String, change: (LookNode) -> LookNode) {
+        commit(look.copy(nodes = look.nodes.map { if (it.id == id) change(it) else it }))
+    }
+
+    fun setMotion(id: String, motion: ElementMotion) {
+        commit(look.copy(motion = look.motion + (id to motion)))
+    }
+
+    fun canRemove(id: String): Boolean = node(id)?.let { !ElementCatalog.spec(it.type).required } ?: false
+
+    fun remove(id: String) {
+        if (!canRemove(id)) return
+        commit(
+            look.copy(
+                nodes = look.nodes.filter { it.id != id },
+                portrait = look.portrait - id,
+                landscape = look.landscape - id,
+                motion = look.motion - id,
+            ),
+        )
+        if (selected == id) selected = null
+    }
+
+    /** Grows or shrinks [id] by whole cells through the snap engine; false when it can't. */
+    fun resizeBy(id: String, orientation: Orientation, dCols: Int, dRows: Int): Boolean {
+        val node = node(id) ?: return false
+        val rect = cells(id, orientation) ?: return false
+        val desired = rect.resize((rect.cols + dCols).coerceAtLeast(1), (rect.rows + dRows).coerceAtLeast(1))
+        val others = look.nodes.filter { it.id != id }.mapNotNull { cells(it.id, orientation) }
+        val result = SnapEngine().snapResize(SnapRequest(ElementCatalog.spec(node.type).rules, desired, others, GridSpec.of(orientation)))
+        if (result !is SnapResult.Fit || result.rect == rect) return false
+        place(id, orientation, result.rect)
+        return true
+    }
+
+    /** Adds [node] at the first free spot in each orientation; false when neither has room. */
+    fun add(node: LookNode): Boolean {
+        val id = uniqueId(node.type)
+        val added = node.copy(id = id)
+        val portrait = freeSpot(added, Orientation.Portrait)
+        val landscape = freeSpot(added, Orientation.Landscape)
+        if (portrait == null && landscape == null) return false
+        commit(
+            look.copy(
+                nodes = look.nodes + added,
+                portrait = if (portrait != null) look.portrait + (id to Placement.Cell(portrait)) else look.portrait,
+                landscape = if (landscape != null) look.landscape + (id to Placement.Cell(landscape)) else look.landscape,
+            ),
+        )
+        selected = id
+        return true
+    }
+
+    fun duplicate(id: String): Boolean = node(id)?.let(::add) ?: false
+
+    private fun uniqueId(type: String): String {
+        val taken = look.nodes.map { it.id }.toSet()
+        return generateSequence(1) { it + 1 }.map { "$type-$it" }.first { it !in taken }
+    }
+
+    /** The smallest rect the element allows, at the first place (top to bottom) where nothing sits. */
+    private fun freeSpot(node: LookNode, orientation: Orientation): CellRect? {
+        val rules = ElementCatalog.spec(node.type).rules
+        val grid = GridSpec.of(orientation)
+        val others = look.nodes.mapNotNull { cells(it.id, orientation) }
+        val thin = if (rules.square) maxOf(rules.length.first, rules.thickness.first) else rules.thickness.first
+        val long = if (rules.square) thin else rules.length.first
+        val shapes = buildList {
+            if (Axis.Horizontal in rules.axes || rules.square) add(long to thin)
+            if (Axis.Vertical in rules.axes && !rules.square) add(thin to long)
+        }
+        for (row in 0 until grid.rows) for (col in 0 until grid.columns) for ((cols, rows) in shapes) {
+            val rect = CellRect(col, row, cols, rows)
+            if (grid.contains(rect) && others.none { it.intersects(rect) }) return rect
+        }
+        return null
     }
 
     fun undo() {

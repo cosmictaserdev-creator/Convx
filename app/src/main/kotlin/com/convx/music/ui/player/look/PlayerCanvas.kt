@@ -239,8 +239,12 @@ private fun ElementBox(node: ResolvedNode, context: ElementContext, order: Int, 
                 // The margin an element keeps inside its cells, in the reference phone's dp.
                 val inset = node.node.float("inset", 0f).coerceAtLeast(0f)
                 val insetVertical = node.node.float("insetVertical", 0f).coerceAtLeast(0f)
-                Box(Modifier.fillMaxSize().padding(horizontal = inset.dp, vertical = insetVertical.dp)) {
-                    renderer.Render(node.inUnits(1f / scale), context)
+                val baseTones = LocalPlayerTones.current
+                val tones = remember(baseTones, node.node.config) { baseTones?.tunedFor(node.node) }
+                CompositionLocalProvider(LocalPlayerTones provides tones) {
+                    Box(Modifier.fillMaxSize().padding(horizontal = inset.dp, vertical = insetVertical.dp)) {
+                        renderer.Render(node.inUnits(1f / scale), context)
+                    }
                 }
             }
         }

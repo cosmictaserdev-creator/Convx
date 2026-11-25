@@ -36,8 +36,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -59,6 +63,9 @@ import com.convx.music.ui.player.look.PlayerPresetStore
 import com.convx.music.ui.player.look.rememberActiveLook
 import com.convx.music.ui.player.look.rememberPlayerTones
 import com.convx.music.utils.dataStore
+import com.convx.player.engine.grid.Orientation
+import com.convx.player.engine.layout.DpRect
+import com.convx.player.engine.layout.Scene
 import com.convx.player.engine.look.LegacyDesign
 import com.convx.player.engine.look.PlayerPreset
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +85,11 @@ fun PlayerStudioScreen(navController: NavController) {
     val active = rememberActiveLook()
     val state = remember { StudioEditState(active) }
     var editing by remember { mutableStateOf(false) }
+    var landscape by remember { mutableStateOf(false) }
+    var gallery by remember { mutableStateOf(false) }
+    var replacing by remember { mutableStateOf<String?>(null) }
+    var scene by remember { mutableStateOf<Scene?>(null) }
+    val orientation = if (landscape) Orientation.Landscape else Orientation.Portrait
     var presets by remember { mutableStateOf(emptyList<PlayerPreset>()) }
     var current by remember { mutableStateOf<String?>(null) }
     val accent = AppTheme.colorScheme.primary
@@ -118,10 +130,13 @@ fun PlayerStudioScreen(navController: NavController) {
                 }
             },
         )
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+            val inspecting = editing && !gallery && state.selected != null
+            val focus = if (inspecting) scene?.nodes?.firstOrNull { it.node.id == state.selected }?.rect else null
             Box(
                 Modifier
-                    .aspectRatio(PHONE_ASPECT)
+                    .aspectRatio(if (landscape) 1f / PHONE_ASPECT else PHONE_ASPECT)
+                    .zoomOnto(focus)
                     .clip(RoundedCornerShape(30.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(30.dp))
                     .background(Color(0xFF111111)),
@@ -139,25 +154,55 @@ fun PlayerStudioScreen(navController: NavController) {
                             look = state.look,
                             context = elementContext,
                             applySystemInsets = false,
-                            overlay = { scene, frame -> if (editing) StudioEditOverlay(state, scene, frame, accent) },
+                            overlay = { laidOut, frame ->
+                                androidx.compose.runtime.SideEffect { scene = laidOut }
+                                if (editing) StudioEditOverlay(state, laidOut, frame, accent)
+                            },
                         )
                     }
                 }
             }
         }
-        if (editing) {
-            Text(
-                text = stringResource(R.string.player_studio_edit_hint),
-                color = Color.White.copy(alpha = 0.6f),
-                style = AppTheme.typography.labelSmall,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+        val selected = state.selected
+        when {
+            editing && gallery -> StudioGallery(
+                state = state,
+                replacing = replacing,
+                onDone = { gallery = false; replacing = null },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
+            editing && selected != null -> StudioInspector(
+                state = state,
+                nodeId = selected,
+                orientation = orientation,
+                onChangeAction = { replacing = selected; gallery = true },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+            editing -> {
+                Text(
+                    text = stringResource(R.string.player_studio_edit_hint),
+                    color = Color.White.copy(alpha = 0.6f),
+                    style = AppTheme.typography.labelSmall,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Pill(stringResource(R.string.studio_add), enabled = true, onClick = { replacing = null; gallery = true })
+                    Pill(
+                        stringResource(if (landscape) R.string.studio_portrait else R.string.studio_landscape),
+                        enabled = true,
+                        onClick = { landscape = !landscape; state.selected = null },
+                    )
+                }
+            }
         }
-        PresetStrip(
+        if (!editing || (selected == null && !gallery)) PresetStrip(
             presets = presets,
             current = current,
             editing = editing,
-            onEditToggle = { editing = !editing; state.selected = null },
+            onEditToggle = { editing = !editing; state.selected = null; gallery = false },
             onPick = { preset ->
                 scope.launch {
                     PlayerPresetStore.apply(context, preset)
@@ -275,6 +320,39 @@ private fun presetName(preset: PlayerPreset): String = when (preset) {
         },
     )
 }
+
+/**
+ * The camera on the phone: with [focus] set it glides in until that element fills most of the
+ * frame and sits in its middle; with none it glides back out to the whole phone.
+ */
+private fun Modifier.zoomOnto(focus: DpRect?): Modifier = composed {
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val target = if (focus == null || size.width == 0) Triple(1f, 0f, 0f) else {
+        val w = size.width.toFloat()
+        val h = size.height.toFloat()
+        val rw = focus.width * density
+        val rh = focus.height * density
+        val scale = minOf(w * 0.82f / rw, h * 0.6f / rh, MAX_ZOOM).coerceAtLeast(1f)
+        val cx = (focus.left + focus.width / 2f) * density
+        val cy = (focus.top + focus.height / 2f) * density
+        Triple(scale, (w / 2f - cx) * scale, (h / 2f - cy) * scale)
+    }
+    val spec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.9f, stiffness = 260f)
+    val scale by androidx.compose.animation.core.animateFloatAsState(target.first, spec, label = "studioZoom")
+    val dx by androidx.compose.animation.core.animateFloatAsState(target.second, spec, label = "studioZoomX")
+    val dy by androidx.compose.animation.core.animateFloatAsState(target.third, spec, label = "studioZoomY")
+    this
+        .onSizeChanged { size = it }
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            translationX = dx
+            translationY = dy
+        }
+}
+
+private const val MAX_ZOOM = 2.2f
 
 const val PLAYER_STUDIO_ROUTE = "player/studio"
 
