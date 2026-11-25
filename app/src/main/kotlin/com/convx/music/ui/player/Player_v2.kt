@@ -1401,8 +1401,8 @@ private fun PlayerV2Content(
                                             alpha = auxMount.value
                                         }
                                         .animateEnterExit(
-                                            enter = slideInVertically(animationSpec = Motion.pageOpen()) { it } + fadeIn(Motion.pageOpen()),
-                                            exit = fadeOut(animationSpec = Motion.pageClose()) + slideOutVertically(animationSpec = Motion.pageClose()) { it }
+                                            enter = slideInVertically(animationSpec = Motion.appear()) { it } + fadeIn(Motion.appear()),
+                                            exit = fadeOut(animationSpec = Motion.appearExit()) + slideOutVertically(animationSpec = Motion.appearExit()) { it }
                                         )
                                         .then(
                                             if (targetState == PlayerInternalState.QUEUE || lyricsUnderHeader) {

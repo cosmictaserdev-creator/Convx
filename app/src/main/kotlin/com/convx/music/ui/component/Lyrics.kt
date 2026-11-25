@@ -885,6 +885,7 @@ fun Lyrics(
                 contentBottomInset = 0.dp,
                 showHeader = false,
                 onCoverBackdrop = true,
+                fadeBottom = edgeBlurBottom,
                 modifier = Modifier.fillMaxSize().padding(top = contentTopInset),
             )
         } else if (usesBitChordRenderer) {

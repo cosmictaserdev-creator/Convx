@@ -72,7 +72,7 @@ class LyricsBackdropBlend internal constructor(
             0f to Color.Transparent,
             topFadeEnd to Color.Black,
             bottomFadeStart to Color.Black,
-            1f to Color.Transparent,
+            1f to (if (bottomFadeStart >= 1f) Color.Black else Color.Transparent),
             startY = -top * rowPerList,
             endY = (listHeight - top) * rowPerList,
         )

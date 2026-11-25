@@ -240,6 +240,9 @@ fun LyricsPage(
     // the page sits right on a cover-coloured background, so resting lines can soft-light onto it
     onCoverBackdrop: Boolean = false,
 
+    // off where the player's own controls sit over the bottom of the lyrics and blur them
+    fadeBottom: Boolean = true,
+
     modifier: Modifier = Modifier,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -513,9 +516,10 @@ fun LyricsPage(
     val (lyricsHighBloom) = rememberPreference(LyricsHighBloomKey, defaultValue = true)
     val (softLightLyrics) = rememberPreference(LyricsSoftLightKey, defaultValue = true)
     val currentEnterProgress by rememberUpdatedState(enterProgressProvider)
-    val blend = remember(onCoverBackdrop, softLightLyrics, listState, stagger) {
+    val bottomFadeStart = if (fadeBottom) BottomFadeStart else 1f
+    val blend = remember(onCoverBackdrop, softLightLyrics, listState, stagger, bottomFadeStart) {
         if (onCoverBackdrop && softLightLyrics && SoftLightSupported) {
-            LyricsBackdropBlend(TopFadeFraction, BottomFadeStart) {
+            LyricsBackdropBlend(TopFadeFraction, bottomFadeStart) {
                 listState.layoutInfo
                 stagger.observe()
                 currentEnterProgress()
@@ -649,8 +653,8 @@ fun LyricsPage(
                                         val fade = Brush.verticalGradient(
                                             0f to Color.Transparent,
                                             TopFadeFraction to Color.Black,
-                                            BottomFadeStart to Color.Black,
-                                            1f to Color.Transparent,
+                                            bottomFadeStart to Color.Black,
+                                            1f to (if (fadeBottom) Color.Transparent else Color.Black),
                                         )
                                         onDrawWithContent {
                                             drawContent()
