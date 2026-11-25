@@ -615,85 +615,20 @@ private fun PlayerV2Content(
         }
     }
 
-    val staticColorInt by rememberPreference(PlayerStaticColorKey, defaultValue = 0xFF1A1A1A.toInt())
-    val gradientStopsRaw by rememberPreference(PlayerGradientStopsKey, defaultValue = "")
-    val gradientStops = remember(gradientStopsRaw) { decodeGradientStops(gradientStopsRaw) }
-    val flatOnColor = remember(playerBackground, staticColorInt, gradientStops) {
-        val luminance = when (playerBackground) {
-            PlayerBackgroundStyle.CUSTOM_GRADIENT ->
-                gradientStops.map { it.luminance() }.average().toFloat()
-            else -> Color(staticColorInt).luminance()
-        }
-        if (luminance > 0.5f) Color.Black else Color.White
-    }
-
-    val adaptivePrimary by animateColorAsState(
-        targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> AppTheme.colorScheme.onSurface
-            PlayerBackgroundStyle.BLUR,
-            PlayerBackgroundStyle.GRADIENT,
-            PlayerBackgroundStyle.GLOW_ANIMATED,
-            PlayerBackgroundStyle.APPLE_MUSIC,
-            PlayerBackgroundStyle.LIVE_MESH,
-            PlayerBackgroundStyle.FLUID_MESH,
-            PlayerBackgroundStyle.GLASS -> Color.White
-            PlayerBackgroundStyle.STATIC,
-            PlayerBackgroundStyle.CUSTOM_GRADIENT -> flatOnColor
-        },
-        label = "adaptivePrimary"
-    )
-    val additiveChrome = adaptivePrimary.luminance() > 0.5f
     val referenceBackground = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC ||
         playerBackground == PlayerBackgroundStyle.GRADIENT
     val referenceGradient by rememberNowPlayingGradient(
         artworkMetadata?.thumbnailUrl?.takeIf { referenceBackground }, isHeroLook,
         CanvasVideoLooks.forMedia(artworkMetadata?.id).takeIf { videoActive && referenceBackground },
     )
-    // Avoid color dodge on nearly black artwork, where it produces no visible contrast.
-    // Chrome stays on while the gradient is still loading; waiting for it dropped the seek bar to plain
-    // white for a second every time the controls came back.
-    val vibrantTimeline = additiveChrome && (!referenceBackground || (referenceGradient?.let {
-        Color(it.top).luminance() > 0.025f && Color(it.bottom).luminance() > 0.008f
-    } ?: true))
-    val adaptiveSecondary by animateColorAsState(
-        targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> AppTheme.colorScheme.onSurfaceVariant
-            PlayerBackgroundStyle.BLUR -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.GRADIENT -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.APPLE_MUSIC -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.LIVE_MESH -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.FLUID_MESH -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.GLASS -> Color.White.copy(alpha = FlamingoSecondaryAlpha)
-            PlayerBackgroundStyle.STATIC,
-            PlayerBackgroundStyle.CUSTOM_GRADIENT -> flatOnColor.copy(alpha = FlamingoSecondaryAlpha)
-        },
-        label = "adaptiveSecondary"
-    )
-    // Use lower contrast for playback time labels than for track metadata.
-    val adaptiveTime = if (additiveChrome) {
-        Color.White.copy(alpha = FlamingoTimeAlpha)
-    } else {
-        adaptiveSecondary
-    }
-    // Artist text is real metadata, not decorative chrome: color-dodge on the
-    // grey ink disappears over dark artwork. Keep a strong contrast-safe tier.
-    val artistLabelColor = if (additiveChrome) adaptivePrimary.copy(alpha = 0.78f) else adaptiveSecondary
-    val adaptiveSurface by animateColorAsState(
-        targetValue = when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> AppTheme.colorScheme.surfaceVariant
-            PlayerBackgroundStyle.BLUR,
-            PlayerBackgroundStyle.GRADIENT,
-            PlayerBackgroundStyle.GLOW_ANIMATED,
-            PlayerBackgroundStyle.APPLE_MUSIC,
-            PlayerBackgroundStyle.LIVE_MESH,
-            PlayerBackgroundStyle.FLUID_MESH,
-            PlayerBackgroundStyle.GLASS -> Color.White.copy(alpha = 0.2f)
-            PlayerBackgroundStyle.STATIC,
-            PlayerBackgroundStyle.CUSTOM_GRADIENT -> flatOnColor.copy(alpha = 0.2f)
-        },
-        label = "adaptiveSurface"
-    )
+    val tones = rememberV2Tones(playerBackground, referenceGradient)
+    val adaptivePrimary = tones.primary
+    val additiveChrome = tones.additiveChrome
+    val vibrantTimeline = tones.vibrantTimeline
+    val adaptiveSecondary = tones.secondary
+    val adaptiveTime = tones.time
+    val artistLabelColor = tones.artistLabel
+    val adaptiveSurface = tones.surface
 
     val (compactPlayerInTabView) = rememberPreference(CompactPlayerInTabViewKey, false)
     val isWidePlayerLayout =
@@ -1666,93 +1601,19 @@ private fun PlayerV2Content(
 
                     Spacer(modifier = Modifier.height(30.dp)) // Space between the timeline and transport controls.
 
-                    Row(
+                    V2TransportRow(
+                        tones = tones,
+                        playerConnection = playerConnection,
+                        isListenTogetherGuest = isListenTogetherGuest,
+                        canSkipPrevious = canSkipPrevious,
+                        canSkipNext = canSkipNext,
+                        glyphPlaying = glyphPlaying,
+                        isMuted = isMuted,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .widthIn(max = 302.dp) // 292pt glyph frame + 2x5: 61pt targets centred on 51pt glyphs
-                            .fillMaxWidth()
-                            .flamingoChrome(additiveChrome)
-                            .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val previousInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = { if (!isListenTogetherGuest && canSkipPrevious) playerConnection.requestSkip(forward = false) },
-                            enabled = !isListenTogetherGuest && canSkipPrevious,
-                            interactionSource = previousInteraction,
-                            modifier = Modifier
-                                .size(61.dp)
-                                .transportPressDisc(previousInteraction, adaptivePrimary.copy(alpha = 0.16f))
-                                .alpha(if (isListenTogetherGuest || !canSkipPrevious) 0.4f else 1f)
-                        ) {
-                            PlayerGlyph(
-                                slot = PlayerIconSlot.V2_PREVIOUS,
-                                fallback = R.drawable.flamingo_rewind,
-                                tint = adaptivePrimary,
-                                modifier = Modifier.size(44.dp).skipGlyphPress(previousInteraction, direction = -1f),
-                                contentDescription = "Previous",
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        val playInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = {
-                                if (isListenTogetherGuest) {
-                                    playerConnection.toggleMute()
-                                } else {
-                                    playerConnection.togglePlayPause()
-                                }
-                            },
-                            interactionSource = playInteraction,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .registerFullPlayRect()
-                                .transportPressDisc(playInteraction, adaptivePrimary.copy(alpha = 0.16f))
-                        ) {
-                            if (isListenTogetherGuest) {
-                                SymbolIcon(symbol = if (isMuted) sf("speaker.slash.fill") else sf("speaker.wave.3.fill"), contentDescription = if (isMuted) "Unmute" else "Mute", size = 38.5.dp, tint = adaptivePrimary)
-                            } else {
-                                AnimatedPlayerGlyph(
-                                    modifier = Modifier.playGlyphPress(playInteraction),
-                                    isPlaying = glyphPlaying,
-                                    playSlot = PlayerIconSlot.V2_PLAY,
-                                    pauseSlot = PlayerIconSlot.V2_PAUSE,
-                                    playFallback = R.drawable.flamingo_play,
-                                    pauseFallback = R.drawable.flamingo_pause,
-                                    tint = adaptivePrimary,
-                                    playSize = 44.dp,
-                                    pauseSize = 44.dp,
-                                    playDescription = "Play",
-                                    pauseDescription = "Pause",
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        val nextInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = { if (!isListenTogetherGuest && canSkipNext) playerConnection.requestSkip(forward = true) },
-                            enabled = !isListenTogetherGuest && canSkipNext,
-                            interactionSource = nextInteraction,
-                            modifier = Modifier
-                                .size(61.dp)
-                                .registerFullNextRect()
-                                .transportPressDisc(nextInteraction, adaptivePrimary.copy(alpha = 0.16f))
-                                .alpha(if (isListenTogetherGuest || !canSkipNext) 0.4f else 1f)
-                        ) {
-                            PlayerGlyph(
-                                slot = PlayerIconSlot.V2_NEXT,
-                                fallback = R.drawable.flamingo_fforward,
-                                tint = adaptivePrimary,
-                                modifier = Modifier.size(44.dp).skipGlyphPress(nextInteraction, direction = 1f),
-                                contentDescription = "Next",
-                            )
-                        }
-                    }
+                            .fillMaxWidth(),
+                    )
 
                     Spacer(modifier = Modifier.height(23.dp)) // Leave room for the volume control's touch target.
 
@@ -1761,7 +1622,15 @@ private fun PlayerV2Content(
                     val volumeAlpha by androidx.compose.animation.core.animateFloatAsState(
                         if (volumeCovered) 0f else 1f, label = "volumeCovered",
                     )
-                    Row(
+                    V2VolumeRow(
+                        tones = tones,
+                        volume = animatedVolume,
+                        enabled = !hideVolumeBar,
+                        onVolumeChange = { newValue ->
+                            systemVolume = newValue
+                            val targetVolume = (newValue * maxSystemVolume).toInt()
+                            audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, targetVolume, 0)
+                        },
                         modifier = Modifier
                             // 28dp of speaker + gap on each side leaves a 285dp track matching
                             // the visible edges of the previous/next transport glyphs.
@@ -1771,59 +1640,8 @@ private fun PlayerV2Content(
                             .graphicsLayer { alpha = volumeAlpha }
                             // Keep the row's layout space when hidden so DIY stickers do not jump.
                             .alpha(if (hideVolumeBar) 0f else 1f)
-                            .then(if (hideVolumeBar) Modifier.clearAndSetSemantics {} else Modifier)
-                            .flamingoChrome(additiveChrome, bleed = 8.dp)
-                            .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val volumeInteraction = remember { MutableInteractionSource() }
-                        val volumeDragged by volumeInteraction.collectIsDraggedAsState()
-                        val volumePressed by volumeInteraction.collectIsPressedAsState()
-                        val volumeActive = volumeDragged || volumePressed
-                        var dragVolume by remember { mutableFloatStateOf(animatedVolume) }
-                        LaunchedEffect(animatedVolume) { if (!volumeActive) dragVolume = animatedVolume }
-                        val shownVolume = if (volumeActive) dragVolume else animatedVolume
-                        val volumeTrackHeight by animateDpAsState(
-                            targetValue = if (volumeActive) 14.dp else 10.dp,
-                            animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
-                            label = "v2VolumeTrackHeight",
-                        )
-                        // The glyphs keep their slot size while the track grows; scaling them clipped the row edges.
-                        PlayerQuietVolumeGlyph(
-                            level = shownVolume,
-                            tint = adaptivePrimary,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Slider(
-                            value = shownVolume,
-                            onValueChange = { newValue ->
-                                dragVolume = newValue
-                                systemVolume = newValue
-                                val targetVolume = (newValue * maxSystemVolume).toInt()
-                                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, targetVolume, 0)
-                            },
-                            modifier = Modifier.weight(1f),
-                            enabled = !hideVolumeBar,
-                            interactionSource = volumeInteraction,
-                            thumb = { Spacer(Modifier.size(0.dp)) },
-                            track = { sliderState ->
-                                PlayerSliderTrack(
-                                    sliderState = sliderState,
-                                    colors = SliderDefaults.colors(
-                                        activeTrackColor = adaptivePrimary.copy(alpha = 0.7f),
-                                        inactiveTrackColor = adaptivePrimary.copy(alpha = 0.15f),
-                                    ),
-                                    trackHeight = volumeTrackHeight,
-                                    showAutomix = false,
-                                )
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        PlayerVolumeGlyph(
-                            level = shownVolume,
-                            tint = adaptivePrimary,
-                        )
-                    }
+                            .then(if (hideVolumeBar) Modifier.clearAndSetSemantics {} else Modifier),
+                    )
                     }
                 }
             }
@@ -1968,7 +1786,7 @@ private fun PlayerV2Content(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun V2SeekSection(
+internal fun V2SeekSection(
     positionProvider: () -> Long,
     durationProvider: () -> Long,
     enabled: Boolean,
@@ -2088,7 +1906,7 @@ private val WideControlsDesignHeight = 380.dp
 
 /** Elapsed or remaining time that updates once per displayed second. */
 @Composable
-private fun V2TimeText(seconds: () -> Long, prefix: String, color: Color, modifier: Modifier, animate: Boolean = false) {
+internal fun V2TimeText(seconds: () -> Long, prefix: String, color: Color, modifier: Modifier, animate: Boolean = false) {
     RollingPlaybackTime(seconds, prefix, color, modifier, animate = animate)
 }
 
@@ -2406,7 +2224,7 @@ private const val AdditiveChromeContentAlpha = 1f
 
 /** Shows a translucent disc while pressed, then fades it after release. */
 @Composable
-private fun Modifier.transportPressDisc(
+internal fun Modifier.transportPressDisc(
     interactionSource: MutableInteractionSource,
     color: androidx.compose.ui.graphics.Color,
 ): Modifier {
@@ -2433,7 +2251,7 @@ private fun Modifier.transportPressDisc(
  * the swapped glyph springs back up (AnimatedPlayerGlyph's enter). Same capture as above.
  */
 @Composable
-private fun Modifier.playGlyphPress(interactionSource: MutableInteractionSource): Modifier {
+internal fun Modifier.playGlyphPress(interactionSource: MutableInteractionSource): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.2f else 1f,
@@ -2456,7 +2274,7 @@ private fun Modifier.playGlyphPress(interactionSource: MutableInteractionSource)
  * and back -- the reference's arrows step forward rather than scale.
  */
 @Composable
-private fun Modifier.skipGlyphPress(interactionSource: MutableInteractionSource, direction: Float): Modifier {
+internal fun Modifier.skipGlyphPress(interactionSource: MutableInteractionSource, direction: Float): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.88f else 1f,
@@ -2495,7 +2313,7 @@ private fun Modifier.skipGlyphPress(interactionSource: MutableInteractionSource,
  * composition, and a song change, stay still.
  */
 @Composable
-private fun Modifier.likePop(isLiked: Boolean, songId: String?): Modifier {
+internal fun Modifier.likePop(isLiked: Boolean, songId: String?): Modifier {
     val scale = remember { androidx.compose.animation.core.Animatable(1f) }
     val alpha = remember { androidx.compose.animation.core.Animatable(1f) }
     // Re-keyed per song: skipping to a song with a different liked state is not a tap.
@@ -2536,7 +2354,7 @@ private fun Modifier.likePop(isLiked: Boolean, songId: String?): Modifier {
  * and [likePop] plays exactly as before.
  */
 @Composable
-private fun LikeGlyphSwap(
+internal fun LikeGlyphSwap(
     like: Pair<String, Boolean>?,
     content: @Composable (isLiked: Boolean, songId: String?) -> Unit,
 ) {
@@ -2561,7 +2379,7 @@ internal fun <T> ControlsShowSpec(): FiniteAnimationSpec<T> = spring(dampingRati
 /** Fades between track titles and scrolls text that does not fit on one line. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun FadeSwapText(
+internal fun FadeSwapText(
     text: String,
     style: androidx.compose.ui.text.TextStyle,
     color: androidx.compose.ui.graphics.Color,
