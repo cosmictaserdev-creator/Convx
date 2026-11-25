@@ -30,9 +30,15 @@ import kotlin.math.roundToInt
 
 /** The Apple-style player's previous / play-pause / next, laid along the element's axis. */
 object TransportElement : ElementRenderer {
+    const val VARIANT_WHEEL = "wheel"
+
     @Composable
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val tones = LocalPlayerTones.current ?: return
+        if (node.node.variant == VARIANT_WHEEL) {
+            RemoteWheel(context, tones, node.node.id)
+            return
+        }
         val connection = context.connection
         val ui = rememberPlayerUiState(connection)
         val isPlaying by ui.isPlaying

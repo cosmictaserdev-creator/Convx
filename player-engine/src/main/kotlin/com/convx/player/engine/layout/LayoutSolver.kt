@@ -86,11 +86,11 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
             return DpRect(x, area.top + rect.row * cellHeight, rect.cols * cellWidth, rect.rows * cellHeight)
         }
 
-        val ordered = look.nodes.sortedWith(compareByDescending<LookNode> { ElementCatalog.spec(it.type).required }
-            .thenByDescending { ElementCatalog.spec(it.type).priority })
+        val ordered = look.nodes.sortedWith(compareByDescending<LookNode> { ElementCatalog.specFor(it).required }
+            .thenByDescending { ElementCatalog.specFor(it).priority })
 
         for (node in ordered) {
-            val spec = ElementCatalog.spec(node.type)
+            val spec = ElementCatalog.specFor(node)
             when (val placement = placements[node.id]) {
                 null -> dropped += DroppedNode(node.id, DropReason.NotPlaced)
                 is Placement.Cell -> {
@@ -116,7 +116,7 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
 
         val drawn = look.nodes.mapNotNull { node ->
             val (rect, axis) = resolved[node.id] ?: return@mapNotNull null
-            val spec = ElementCatalog.spec(node.type)
+            val spec = ElementCatalog.specFor(node)
             val band = if (placements[node.id] == Placement.FullBleed && spec.band == Band.Passive) Band.Stage else spec.band
             ResolvedNode(node, spec, band, rect, rect, axis)
         }

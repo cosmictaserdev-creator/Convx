@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.convx.music.ui.component.rememberPlaybackFraction
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +65,20 @@ object ArtworkElement : ElementRenderer {
         val index by connection.currentWindowIndex.collectAsStateWithLifecycle()
         val crossfadeMs by connection.crossfadeDurationMs.collectAsStateWithLifecycle()
         val style = LocalTrackTransition.current
-        val shape = coverShape(node)
+        if (node.node.string("shape", "rounded") == SHAPE_VIDEO && VideoCover(node, context)) return
+        if (node.node.string("shape", "rounded") == SHAPE_REELS) {
+            val playing by connection.isPlaying.collectAsStateWithLifecycle()
+            val fraction = rememberPlaybackFraction(connection.player, playing)
+            val angle = com.convx.music.ui.player.rememberCoverRotation(com.convx.music.ui.player.VinylCoverStyle, playing)
+            val tones = com.convx.music.ui.player.look.LocalPlayerTones.current
+            val ink = tones?.primary ?: androidx.compose.ui.graphics.Color.White
+            ReelsCover({ fraction.value }, angle, ink, ink.copy(alpha = 0.35f))
+            return
+        }
+        val record = recordStyle(node)
+        val shape = record?.shape(0.dp) ?: coverShape(node)
+        val playing by connection.isPlaying.collectAsStateWithLifecycle()
+        val angle = record?.let { com.convx.music.ui.player.rememberCoverRotation(it, playing) }
         val scope = rememberCoroutineScope()
 
         val currentUrl = metadata?.thumbnailUrl
@@ -96,8 +113,8 @@ object ArtworkElement : ElementRenderer {
         val leavingUrl = if (swiping) currentUrl else outgoingUrl
 
         Box(
-            Modifier
-                .fillMaxSize()
+            (if (node.band == Band.Stage) Modifier.heroSquare() else Modifier.fillMaxSize())
+                .graphicsLayer { if (angle != null) rotationZ = angle.value }
                 .pointerInput(style) {
                     val tracker = VelocityTracker()
                     detectHorizontalDragGestures(
@@ -141,13 +158,31 @@ object ArtworkElement : ElementRenderer {
             val frame = { TrackTransitions.frameAt(style.forCanvas(), abs(swipe.value), forward = swipe.value <= 0f) }
             if (leavingUrl != null) Cover(leavingUrl, shape) { frame().outgoing }
             Cover(incomingUrl, shape) { if (swiping || outgoingUrl != null || swipe.value != 0f) frame().incoming else CoverPose() }
+            record?.Decoration(Modifier.fillMaxSize())
         }
     }
+
+    /** The old players' record and clover covers, drawn by their own parts so they look the same. */
+    private fun recordStyle(node: ResolvedNode): com.convx.music.ui.player.PlayerCoverStyle? =
+        when (node.node.string("shape", "rounded")) {
+            SHAPE_VINYL -> com.convx.music.ui.player.VinylCoverStyle
+            SHAPE_CLOVER -> com.convx.music.ui.player.CloverCoverStyle
+            else -> null
+        }
+
+    const val SHAPE_VINYL = "vinyl"
+    const val SHAPE_CLOVER = "clover"
+    const val SHAPE_REELS = "reels"
+    const val SHAPE_VIDEO = "video"
+    const val SHAPE_CUTOUT = "cutout"
+
+    internal fun coverShapeFor(node: ResolvedNode): Shape = coverShape(node)
 
     private fun coverShape(node: ResolvedNode): Shape = when {
         node.band == Band.Stage -> RectangleShape
         node.node.string("shape", "rounded") == "circle" -> CircleShape
         node.node.string("shape", "rounded") == "square" -> RectangleShape
+        node.node.string("shape", "rounded") == SHAPE_CUTOUT -> CutoutShape
         else -> RoundedCornerShape(node.node.float("corner", 16f).dp)
     }
 
@@ -177,3 +212,59 @@ private fun Cover(url: String?, shape: Shape, pose: () -> CoverPose) {
             .clip(shape),
     )
 }
+
+/**
+ * A hero cover: a square across the top of the screen whose lower part dissolves into whatever
+ * background is behind it, so it works on every player background.
+ */
+private fun Modifier.heroSquare(): Modifier = this
+    .fillMaxWidth()
+    .aspectRatio(1f, matchHeightConstraintsFirst = false)
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                HeroFadeFrom to androidx.compose.ui.graphics.Color.Black,
+                1f to androidx.compose.ui.graphics.Color.Transparent,
+            ),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
+
+// Where the hero cover starts dissolving, from the top of its square.
+private const val HeroFadeFrom = 0.55f
+
+/**
+ * The song's video in the cover's place, kept in time with the song, while the player is open.
+ * Returns false (and draws nothing) when the song has no video, so the cover is drawn instead.
+ */
+@Composable
+private fun VideoCover(node: ResolvedNode, context: ElementContext): Boolean {
+    val connection = context.connection
+    val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
+    val playing by connection.isPlaying.collectAsStateWithLifecycle()
+    val collapsed by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf { com.convx.music.ui.player.PlayerMorph.progress < VideoOpenFrom }
+    }
+    val video = com.convx.music.ui.player.rememberClassicVideo(connection, metadata, playing, collapsed, isPreviewOnly = false)
+    LaunchedEffect(video.canWatch, metadata?.id) {
+        if (video.canWatch && !video.watch) video.select(true)
+    }
+    val stream = video.stream ?: return false
+    if (!video.active) return false
+    Box(Modifier.fillMaxSize().clip(ArtworkElement.coverShapeFor(node))) {
+        com.convx.music.ui.player.YouTubeVideoPane(
+            stream = stream,
+            connection = connection,
+            videoController = video.controller,
+            visible = !collapsed,
+            onClose = { video.select(false) },
+        )
+    }
+    return true
+}
+
+// The video only plays once the player is mostly open.
+private const val VideoOpenFrom = 0.6f
+

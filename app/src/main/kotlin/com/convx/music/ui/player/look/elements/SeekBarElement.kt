@@ -72,7 +72,8 @@ object SeekBarElement : ElementRenderer {
         val enabled = canControl?.value != false
         val fraction = rememberPlaybackFraction(connection.player, playing)
         var dragged by remember { mutableStateOf<Float?>(null) }
-        val color = node.node.color("color", AppTheme.colorScheme.onSurface)
+        val tones = com.convx.music.ui.player.look.LocalPlayerTones.current
+        val color = node.node.color("color", tones?.primary ?: AppTheme.colorScheme.onSurface)
         val vertical = node.axis == Axis.Vertical
 
         fun seek(target: Float) {
@@ -82,6 +83,15 @@ object SeekBarElement : ElementRenderer {
 
         if (node.node.variant == VARIANT_V2) {
             V2Seek(context, vertical, enabled)
+            return
+        }
+        val label = stringResource(R.string.seek_bar_description)
+        if (node.node.variant == VARIANT_GAUGE) {
+            GaugeSeek({ fraction.value }, color, color.copy(alpha = 0.22f), label, ::seek)
+            return
+        }
+        if (node.node.variant == VARIANT_PIXEL) {
+            PixelSeek({ fraction.value }, metadata?.id.hashCode(), color, color.copy(alpha = 0.2f), label, ::seek)
             return
         }
         val shown = { dragged ?: fraction.value }
@@ -138,6 +148,8 @@ object SeekBarElement : ElementRenderer {
     const val VARIANT_WAVY = "wavy"
     const val VARIANT_SLIM = "slim"
     const val VARIANT_WAVEFORM = "waveform"
+    const val VARIANT_GAUGE = "gauge"
+    const val VARIANT_PIXEL = "pixel"
 }
 
 @Composable

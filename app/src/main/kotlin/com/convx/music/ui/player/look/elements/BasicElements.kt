@@ -51,6 +51,7 @@ import com.convx.music.ui.player.look.ElementContext
 import com.convx.music.ui.player.look.ElementRenderer
 import com.convx.music.ui.player.look.LocalPlayerTones
 import com.convx.music.ui.player.look.color
+import com.convx.music.ui.player.look.string
 import com.convx.music.ui.player.look.float
 import com.convx.music.ui.player.look.iconFor
 import com.convx.music.ui.player.look.rememberActionState
@@ -88,12 +89,28 @@ object TrackInfoElement : ElementRenderer {
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val tones = LocalPlayerTones.current ?: return
         val metadata by context.connection.mediaMetadata.collectAsStateWithLifecycle()
-        val style = AppTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.43).sp)
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-            FadeSwapText(metadata?.title ?: "", style = style, color = tones.primary, fontWeight = FontWeight.SemiBold)
+        // A look can set the typeface, the title size and the alignment; the defaults are the Apple-style player's.
+        val family = when (node.node.string("font", "")) {
+            "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
+            "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
+            else -> null
+        }
+        val titleSize = node.node.float("titleSize", 17f)
+        val centered = node.node.string("align", "") == "center"
+        val base = AppTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.43).sp)
+            .let { if (family != null) it.copy(fontFamily = family) else it }
+            .let { if (centered) it.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center) else it }
+        val titleStyle = if (titleSize == 17f) base else base.copy(fontSize = titleSize.sp, lineHeight = (titleSize * 1.15f).sp, letterSpacing = 0.sp)
+        val titleWeight = if (node.node.string("weight", "") == "black") FontWeight.Black else FontWeight.SemiBold
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
+            FadeSwapText(metadata?.title ?: "", style = titleStyle, color = tones.primary, fontWeight = titleWeight)
             FadeSwapText(
                 metadata?.artists?.joinToString { it.name }.orEmpty(),
-                style = style,
+                style = base,
                 color = tones.artistLabel,
                 fontWeight = FontWeight.Normal,
             )

@@ -44,6 +44,12 @@ object StudioOptions {
             StudioChoice(SeekBarElement.VARIANT_WAVY, R.string.studio_seek_wavy),
             StudioChoice(SeekBarElement.VARIANT_SLIM, R.string.studio_seek_slim),
             StudioChoice(SeekBarElement.VARIANT_WAVEFORM, R.string.studio_seek_waveform),
+            StudioChoice(SeekBarElement.VARIANT_GAUGE, R.string.studio_seek_gauge),
+            StudioChoice(SeekBarElement.VARIANT_PIXEL, R.string.studio_seek_pixel),
+        )
+        ElementTypes.TRANSPORT -> listOf(
+            StudioChoice("default", R.string.studio_transport_row),
+            StudioChoice(com.convx.music.ui.player.look.elements.TransportElement.VARIANT_WHEEL, R.string.studio_transport_wheel),
         )
         ElementTypes.ACTION -> listOf(
             StudioChoice(VARIANT_GLYPH, R.string.studio_action_glyph),
@@ -61,6 +67,11 @@ object StudioOptions {
         StudioChoice("rounded", R.string.studio_shape_rounded),
         StudioChoice("square", R.string.studio_shape_square),
         StudioChoice("circle", R.string.studio_shape_circle),
+        StudioChoice(com.convx.music.ui.player.look.elements.ArtworkElement.SHAPE_VINYL, R.string.player_theme_vinyl),
+        StudioChoice(com.convx.music.ui.player.look.elements.ArtworkElement.SHAPE_CLOVER, R.string.player_theme_clover),
+        StudioChoice(com.convx.music.ui.player.look.elements.ArtworkElement.SHAPE_REELS, R.string.studio_shape_reels),
+        StudioChoice(com.convx.music.ui.player.look.elements.ArtworkElement.SHAPE_CUTOUT, R.string.studio_shape_cutout),
+        StudioChoice(com.convx.music.ui.player.look.elements.ArtworkElement.SHAPE_VIDEO, R.string.studio_shape_video),
     )
 
     /** Elements the gallery can add, with the variant each starts as. */

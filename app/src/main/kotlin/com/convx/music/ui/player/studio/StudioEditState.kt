@@ -17,6 +17,8 @@ import com.convx.player.engine.grid.CellRect
 import com.convx.player.engine.grid.GridSpec
 import com.convx.player.engine.grid.Orientation
 import com.convx.player.engine.look.LookNode
+import com.convx.player.engine.look.LookProblem
+import com.convx.player.engine.look.LookValidator
 import com.convx.player.engine.look.Placement
 import com.convx.player.engine.look.PlayerLook
 import com.convx.player.engine.motion.ElementMotion
@@ -51,15 +53,45 @@ class StudioEditState(initial: PlayerLook) {
     fun cells(id: String, orientation: Orientation): CellRect? =
         (look.placements(orientation)[id] as? Placement.Cell)?.rect
 
+    /** Changes one node; a style that takes another shape gets its placements fitted to it. */
     fun updateNode(id: String, change: (LookNode) -> LookNode) {
-        commit(look.copy(nodes = look.nodes.map { if (it.id == id) change(it) else it }))
+        val changed = look.copy(nodes = look.nodes.map { if (it.id == id) change(it) else it })
+        val node = changed.nodes.firstOrNull { it.id == id } ?: return
+        commit(
+            changed.copy(
+                portrait = refit(changed, node, Orientation.Portrait),
+                landscape = refit(changed, node, Orientation.Landscape),
+            ),
+        )
+    }
+
+    private fun refit(look: PlayerLook, node: LookNode, orientation: Orientation): Map<String, Placement> {
+        val placements = look.placements(orientation)
+        val rect = (placements[node.id] as? Placement.Cell)?.rect ?: return placements
+        val others = look.nodes.filter { it.id != node.id }.mapNotNull { (placements[it.id] as? Placement.Cell)?.rect }
+        val result = SnapEngine().snapResize(SnapRequest(ElementCatalog.specFor(node).rules, rect, others, GridSpec.of(orientation)))
+        return if (result is SnapResult.Fit && result.rect != rect) placements + (node.id to Placement.Cell(result.rect)) else placements
     }
 
     fun setMotion(id: String, motion: ElementMotion) {
         commit(look.copy(motion = look.motion + (id to motion)))
     }
 
-    fun canRemove(id: String): Boolean = node(id)?.let { !ElementCatalog.spec(it.type).required } ?: false
+    fun setTrackTransition(style: com.convx.player.engine.motion.TrackTransitionStyle) {
+        commit(look.copy(trackTransition = style))
+    }
+
+    /** Gives every element the same way in, keeping each one's own way out and feel. */
+    fun setAllEntrances(enter: com.convx.player.engine.motion.EntranceStyle) {
+        commit(look.copy(motion = look.nodes.associate { it.id to look.motionFor(it.id).copy(enter = enter) }))
+    }
+
+    /** Anything can go except the last thing that plays and pauses. */
+    fun canRemove(id: String): Boolean {
+        if (node(id) == null) return false
+        val without = look.copy(nodes = look.nodes.filter { it.id != id })
+        return LookValidator.validate(without).none { it == LookProblem.NoPlayPause }
+    }
 
     fun remove(id: String) {
         if (!canRemove(id)) return
@@ -80,19 +112,19 @@ class StudioEditState(initial: PlayerLook) {
         val rect = cells(id, orientation) ?: return false
         val desired = rect.resize((rect.cols + dCols).coerceAtLeast(1), (rect.rows + dRows).coerceAtLeast(1))
         val others = look.nodes.filter { it.id != id }.mapNotNull { cells(it.id, orientation) }
-        val result = SnapEngine().snapResize(SnapRequest(ElementCatalog.spec(node.type).rules, desired, others, GridSpec.of(orientation)))
+        val result = SnapEngine().snapResize(SnapRequest(ElementCatalog.specFor(node).rules, desired, others, GridSpec.of(orientation)))
         if (result !is SnapResult.Fit || result.rect == rect) return false
         place(id, orientation, result.rect)
         return true
     }
 
-    /** Adds [node] at the first free spot in each orientation; false when neither has room. */
+    /** Adds [node] at the first free spot in each orientation; false when either has no room. */
     fun add(node: LookNode): Boolean {
         val id = uniqueId(node.type)
         val added = node.copy(id = id)
         val portrait = freeSpot(added, Orientation.Portrait)
         val landscape = freeSpot(added, Orientation.Landscape)
-        if (portrait == null && landscape == null) return false
+        if (portrait == null || landscape == null) return false
         commit(
             look.copy(
                 nodes = look.nodes + added,
@@ -113,7 +145,7 @@ class StudioEditState(initial: PlayerLook) {
 
     /** The smallest rect the element allows, at the first place (top to bottom) where nothing sits. */
     private fun freeSpot(node: LookNode, orientation: Orientation): CellRect? {
-        val rules = ElementCatalog.spec(node.type).rules
+        val rules = ElementCatalog.specFor(node).rules
         val grid = GridSpec.of(orientation)
         val others = look.nodes.mapNotNull { cells(it.id, orientation) }
         val thin = if (rules.square) maxOf(rules.length.first, rules.thickness.first) else rules.thickness.first

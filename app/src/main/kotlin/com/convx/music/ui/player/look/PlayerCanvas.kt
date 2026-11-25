@@ -220,7 +220,8 @@ private fun ElementBox(node: ResolvedNode, context: ElementContext, order: Int, 
             .semantics { if (order >= 0) traversalIndex = order.toFloat() }
             .then(
                 if (tap != null) {
-                    Modifier.clickable { context.actions.dispatch(tap, ActionOrigin(node.node.id)) }
+                    // No ripple over the whole touch area: the element shows its own press.
+                    Modifier.clickable(interactionSource = null, indication = null) { context.actions.dispatch(tap, ActionOrigin(node.node.id)) }
                 } else {
                     Modifier
                 },

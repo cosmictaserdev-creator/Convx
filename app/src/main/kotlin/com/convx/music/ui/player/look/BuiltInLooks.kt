@@ -65,7 +65,8 @@ object BuiltInLooks {
         ),
     )
 
-    val all: List<PlayerLook> = listOf(Starter)
+    // Lazy: the presets are built from the starter.
+    val all: List<PlayerLook> by lazy { listOf(Starter) + PresetLooks.all }
 
     fun byId(id: String): PlayerLook? = all.firstOrNull { it.id == id }
 

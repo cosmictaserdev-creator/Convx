@@ -84,7 +84,7 @@ fun BoxScope.StudioEditOverlay(state: StudioEditState, scene: Scene, frame: Fram
     }?.node?.id
 
     fun preview(nodeId: String, desired: CellRect, resizing: Boolean): DragPreview {
-        val rules = ElementCatalog.spec(state.look.nodes.first { it.id == nodeId }.type).rules
+        val rules = ElementCatalog.specFor(state.look.nodes.first { it.id == nodeId }).rules
         val others = state.look.nodes.filter { it.id != nodeId }.mapNotNull { cellsOf(it.id) }
         val request = SnapRequest(rules, desired, others, grid)
         val result = if (resizing) engine.snapResize(request) else engine.snapMove(request)

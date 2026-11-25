@@ -43,4 +43,22 @@ object ElementCatalog {
     fun spec(type: String): ElementSpec = specs[type] ?: ElementSpec(type, Band.Passive, PlacementRules(1..16, 1..16, both))
 
     fun isKnown(type: String): Boolean = type in specs
+
+    /**
+     * The spec for one placed element: some styles take a different shape than their element
+     * usually does (a dial seek is a big square, a remote wheel too, tape reels a wide box).
+     */
+    fun specFor(node: com.convx.player.engine.look.LookNode): ElementSpec {
+        val base = spec(node.type)
+        val shape = (node.config["shape"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+        val rules = when {
+            node.type == ElementTypes.SEEK_BAR && node.variant == "gauge" -> PlacementRules(3..8, 3..8, square = true)
+            node.type == ElementTypes.SEEK_BAR && node.variant == "pixel" -> PlacementRules(4..8, 1..2)
+            node.type == ElementTypes.TRANSPORT && node.variant == "wheel" -> PlacementRules(3..8, 3..8, square = true)
+            node.type == ElementTypes.ARTWORK && shape == "reels" -> PlacementRules(4..8, 2..6)
+            node.type == ElementTypes.ARTWORK && shape == "cutout" -> PlacementRules(4..8, 4..10, both)
+            else -> return base
+        }
+        return base.copy(rules = rules)
+    }
 }
