@@ -38,9 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -66,8 +63,6 @@ import com.convx.music.ui.player.look.rememberActiveLook
 import com.convx.music.ui.player.look.rememberPlayerTones
 import com.convx.music.utils.dataStore
 import com.convx.player.engine.grid.Orientation
-import com.convx.player.engine.layout.DpRect
-import com.convx.player.engine.layout.Scene
 import com.convx.player.engine.look.LegacyDesign
 import com.convx.player.engine.look.PlayerPreset
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +87,6 @@ fun PlayerStudioScreen(navController: NavController) {
     var replacing by remember { mutableStateOf<String?>(null) }
     var dock by remember { mutableStateOf<StudioDock?>(null) }
     val pendingLook = com.convx.music.ui.player.look.LookSharing.pending
-    var scene by remember { mutableStateOf<Scene?>(null) }
     val orientation = if (landscape) Orientation.Landscape else Orientation.Portrait
     var presets by remember { mutableStateOf(emptyList<PlayerPreset>()) }
     var current by remember { mutableStateOf<String?>(null) }
@@ -135,12 +129,9 @@ fun PlayerStudioScreen(navController: NavController) {
             },
         )
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp).clipToBounds(), contentAlignment = Alignment.Center) {
-            val inspecting = editing && !gallery && state.selected != null
-            val focus = if (inspecting) scene?.nodes?.firstOrNull { it.node.id == state.selected }?.rect else null
             Box(
                 Modifier
                     .aspectRatio(if (landscape) 1f / PHONE_ASPECT else PHONE_ASPECT)
-                    .zoomOnto(focus)
                     .clip(RoundedCornerShape(30.dp))
                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(30.dp))
                     .background(Color(0xFF111111)),
@@ -169,7 +160,6 @@ fun PlayerStudioScreen(navController: NavController) {
                             context = elementContext,
                             applySystemInsets = false,
                             overlay = { laidOut, frame ->
-                                androidx.compose.runtime.SideEffect { scene = laidOut }
                                 if (editing) StudioEditOverlay(state, laidOut, frame, accent)
                             },
                         )
@@ -366,39 +356,6 @@ private fun presetName(preset: PlayerPreset): String = when (preset) {
         },
     ))
 }
-
-/**
- * The camera on the phone: with [focus] set it glides in until that element fills most of the
- * frame and sits in its middle; with none it glides back out to the whole phone.
- */
-private fun Modifier.zoomOnto(focus: DpRect?): Modifier = composed {
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val target = if (focus == null || size.width == 0) Triple(1f, 0f, 0f) else {
-        val w = size.width.toFloat()
-        val h = size.height.toFloat()
-        val rw = focus.width * density
-        val rh = focus.height * density
-        val scale = minOf(w * 0.82f / rw, h * 0.6f / rh, MAX_ZOOM).coerceAtLeast(1f)
-        val cx = (focus.left + focus.width / 2f) * density
-        val cy = (focus.top + focus.height / 2f) * density
-        Triple(scale, (w / 2f - cx) * scale, (h / 2f - cy) * scale)
-    }
-    val spec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.9f, stiffness = 260f)
-    val scale by androidx.compose.animation.core.animateFloatAsState(target.first, spec, label = "studioZoom")
-    val dx by androidx.compose.animation.core.animateFloatAsState(target.second, spec, label = "studioZoomX")
-    val dy by androidx.compose.animation.core.animateFloatAsState(target.third, spec, label = "studioZoomY")
-    this
-        .onSizeChanged { size = it }
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            translationX = dx
-            translationY = dy
-        }
-}
-
-private const val MAX_ZOOM = 2.2f
 
 private enum class StudioDock { Background, Motion }
 

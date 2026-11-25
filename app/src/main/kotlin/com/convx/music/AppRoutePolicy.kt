@@ -57,6 +57,7 @@ internal object AppRoutePolicy {
 
     private val routesWithScreenTopHaze = setOf(
         Screens.Search.route,
+        com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE,
         "account",
         "channel_picker",
         "recognition",
