@@ -254,13 +254,11 @@ fun PlayerArtworkMorphOverlay(
                     return@graphicsLayer
                 }
                 alpha = if (full.fadeEndpoints) flyingArtworkEndpointAlpha(fraction) else 1f
-                val growLate = false
-                // The flight ends just before each hand-off window, so the cover sits exactly on the
-                // real one while they cross-fade instead of fading in beside it.
-                // Eased in over the drag: the sheet's spring is front-loaded, so this spreads the cover's
-                // move evenly over the gesture and it settles gently, landing exactly with the sheet.
-                val linear = ((fraction - ARTWORK_HANDOFF) / (1f - 2f * ARTWORK_HANDOFF)).coerceIn(0f, 1f)
-                val flight = linear * linear
+                // A normal cover's middle eases out and it keeps its mini size until
+                // the sheet is 70% open, then grows; an edge-to-edge (hero) cover moves and grows
+                // straight with the sheet. Fitted inside the hand-off window so it lands exactly.
+                val growLate = !full.heroMask
+                val flight = ((fraction - ARTWORK_HANDOFF) / (1f - 2f * ARTWORK_HANDOFF)).coerceIn(0f, 1f)
                 val grow = lateCoverGrowth(flight, growLate)
                 val window = sharedArtworkWindow(mini.rect, target, flight, growLate)
                 // Image square side at this instant: covers the window at every fraction
