@@ -5,6 +5,7 @@
 
 package com.convx.music.ui.player.look
 
+import com.convx.music.ui.player.look.elements.ActionTileElement
 import com.convx.music.ui.player.look.elements.SeekBarElement
 import com.convx.player.engine.action.ActionIds
 import com.convx.player.engine.grid.CellRect
@@ -18,50 +19,49 @@ import kotlinx.serialization.json.buildJsonObject
 
 object BuiltInLooks {
 
+    /**
+     * The Apple-style player's own layout, made of its own parts: cover, title row with like and
+     * options, seek section, transport, volume and the lyrics / output / queue tabs. Insets are the
+     * margins that player uses, on its 393 dp reference width.
+     */
     val Starter = PlayerLook(
         id = "builtin-starter",
         name = "Starter",
         nodes = listOf(
-            node("bg", ElementTypes.BACKGROUND, "blur"),
-            node("art", ElementTypes.ARTWORK, "normal", "shape" to "rounded", "corner" to "20"),
-            node("info", ElementTypes.TRACK_INFO, "default"),
-            tile("like", ActionIds.LIKE),
-            node("seek", ElementTypes.SEEK_BAR, SeekBarElement.VARIANT_SLIM),
-            node("transport", ElementTypes.TRANSPORT, "default"),
-            node("lyrics", ElementTypes.LYRICS, "inline"),
-            node("volume", ElementTypes.VOLUME, "default"),
-            tile("open-lyrics", ActionIds.LYRICS),
-            tile("queue", ActionIds.QUEUE),
-            tile("sleep", ActionIds.SLEEP_TIMER),
-            tile("menu", ActionIds.MENU),
+            node("art", ElementTypes.ARTWORK, "normal", "corner" to "10", "inset" to "32", "insetVertical" to "32"),
+            node("info", ElementTypes.TRACK_INFO, "default", "inset" to "32"),
+            glyph("like", ActionIds.LIKE),
+            glyph("more", ActionIds.MENU),
+            node("seek", ElementTypes.SEEK_BAR, SeekBarElement.VARIANT_V2, "inset" to "32"),
+            node("transport", ElementTypes.TRANSPORT, "default", "inset" to "45"),
+            node("volume", ElementTypes.VOLUME, "default", "inset" to "26"),
+            glyph("lyrics", ActionIds.LYRICS),
+            glyph("output", ActionIds.AUDIO_OUTPUT),
+            glyph("queue", ActionIds.QUEUE),
         ),
         portrait = mapOf(
-            "bg" to Placement.FullBleed,
-            "art" to cell(1, 1, 6, 6),
-            "info" to cell(0, 8, 7, 1),
-            "like" to cell(7, 8, 1, 1),
-            "seek" to cell(0, 9, 8, 1),
-            "transport" to cell(1, 10, 6, 2),
-            "lyrics" to cell(0, 12, 8, 2),
-            "volume" to cell(0, 14, 8, 1),
-            "open-lyrics" to cell(0, 15, 2, 1),
-            "queue" to cell(2, 15, 2, 1),
-            "sleep" to cell(4, 15, 2, 1),
-            "menu" to cell(6, 15, 2, 1),
+            "art" to cell(0, 1, 8, 8),
+            "info" to cell(0, 9, 6, 1),
+            "like" to cell(6, 9, 1, 1),
+            "more" to cell(7, 9, 1, 1),
+            "seek" to cell(0, 10, 8, 1),
+            "transport" to cell(0, 11, 8, 2),
+            "volume" to cell(0, 13, 8, 1),
+            "lyrics" to cell(0, 15, 3, 1),
+            "output" to cell(3, 15, 2, 1),
+            "queue" to cell(5, 15, 3, 1),
         ),
         landscape = mapOf(
-            "bg" to Placement.FullBleed,
-            "art" to cell(0, 1, 6, 6),
-            "info" to cell(7, 0, 8, 1),
-            "like" to cell(15, 0, 1, 1),
-            "seek" to cell(7, 1, 8, 1),
-            "transport" to cell(7, 2, 6, 2),
-            "volume" to cell(7, 4, 6, 1),
-            "lyrics" to cell(7, 5, 8, 2),
-            "open-lyrics" to cell(7, 7, 2, 1),
-            "queue" to cell(9, 7, 2, 1),
-            "sleep" to cell(11, 7, 2, 1),
-            "menu" to cell(13, 7, 2, 1),
+            "art" to cell(0, 0, 8, 8),
+            "info" to cell(9, 1, 5, 1),
+            "like" to cell(14, 1, 1, 1),
+            "more" to cell(15, 1, 1, 1),
+            "seek" to cell(9, 2, 7, 1),
+            "transport" to cell(9, 3, 7, 2),
+            "volume" to cell(9, 5, 7, 1),
+            "lyrics" to cell(9, 7, 2, 1),
+            "output" to cell(11, 7, 3, 1),
+            "queue" to cell(14, 7, 2, 1),
         ),
     )
 
@@ -72,7 +72,7 @@ object BuiltInLooks {
     private fun node(id: String, type: String, variant: String, vararg config: Pair<String, String>) =
         LookNode(id, type, variant, buildJsonObject { config.forEach { (key, value) -> put(key, JsonPrimitive(value)) } })
 
-    private fun tile(id: String, action: String) = node(id, ElementTypes.ACTION, "tile", ACTION_KEY to action)
+    private fun glyph(id: String, action: String) = node(id, ElementTypes.ACTION, ActionTileElement.VARIANT_GLYPH, ACTION_KEY to action)
 
     private fun cell(col: Int, row: Int, cols: Int, rows: Int) = Placement.Cell(CellRect(col, row, cols, rows))
 }

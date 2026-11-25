@@ -6,6 +6,7 @@
 package com.convx.music.ui.player.look
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,7 +30,11 @@ import com.convx.player.engine.motion.MiniGeometry
  * coming out of the mini player's parts; [onOpenScreen] opens the same pages and sheets every look uses.
  */
 @Composable
-fun PlayerLookHost(progress: () -> Float, onOpenScreen: (actionId: String, origin: ActionOrigin) -> Unit) {
+fun PlayerLookHost(
+    progress: () -> Float,
+    onOpenScreen: (actionId: String, origin: ActionOrigin) -> Unit,
+    openPage: () -> String? = { null },
+) {
     val connection = LocalPlayerConnection.current ?: return
     val look = rememberActiveLook()
     val density = LocalDensity.current
@@ -40,11 +45,15 @@ fun PlayerLookHost(progress: () -> Float, onOpenScreen: (actionId: String, origi
         ElementContext(
             connection,
             PlayerActionRouter(connection, canControlPlayback = { canControlNow }) { id, origin -> openScreen(id, origin) },
+            openPage = openPage,
         )
     }
+    val tones = rememberPlayerTones(connection)
     // Read once, unobserved: the mini player's rects move with its own animations and must not recompose this.
     val mini = remember(look, density) { Snapshot.withoutReadObservation { currentMiniGeometry(density) } }
-    PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
+    CompositionLocalProvider(LocalPlayerTones provides tones) {
+        PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
+    }
 }
 
 private fun currentMiniGeometry(density: Density): MiniGeometry? {
@@ -59,3 +68,17 @@ private fun currentMiniGeometry(density: Density): MiniGeometry? {
 
 private fun Rect.toDp(density: Density): DpRect =
     DpRect(left / density.density, top / density.density, width / density.density, height / density.density)
+
+/** The same colours the Apple-style player picks for the current background and artwork. */
+@Composable
+fun rememberPlayerTones(connection: com.convx.music.playback.PlayerConnection): com.convx.music.ui.player.V2Tones {
+    val background by com.convx.music.utils.rememberEnumPreference(
+        com.convx.music.constants.PlayerBackgroundStyleKey,
+        com.convx.music.constants.PlayerBackgroundStyle.GRADIENT,
+    )
+    val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
+    val usesGradient = background == com.convx.music.constants.PlayerBackgroundStyle.APPLE_MUSIC ||
+        background == com.convx.music.constants.PlayerBackgroundStyle.GRADIENT
+    val gradient by com.convx.music.ui.player.rememberNowPlayingGradient(metadata?.thumbnailUrl?.takeIf { usesGradient }, hero = false)
+    return com.convx.music.ui.player.rememberV2Tones(background, gradient)
+}

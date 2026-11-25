@@ -1592,13 +1592,29 @@ fun BottomSheetPlayer(
                 forcedOrientation = forcedOrientation,
                 isPreviewOnly = isPreviewOnly,
             ) {
+                var showLookAudioDevices by remember { mutableStateOf(false) }
+                if (showLookAudioDevices) com.convx.music.core.AudioDeviceMenu(onDismiss = { showLookAudioDevices = false })
                 com.convx.music.ui.player.look.PlayerLookHost(
                     progress = { state.progress },
+                    openPage = {
+                        when (classicPages.value.takeIf { classicPages.showing }) {
+                            PlayerInternalState.LYRICS -> com.convx.player.engine.action.ActionIds.LYRICS
+                            PlayerInternalState.QUEUE -> com.convx.player.engine.action.ActionIds.QUEUE
+                            else -> null
+                        }
+                    },
                     onOpenScreen = { actionId, _ ->
                         when (actionId) {
-                            com.convx.player.engine.action.ActionIds.LYRICS -> classicPages.value = PlayerInternalState.LYRICS
-                            com.convx.player.engine.action.ActionIds.QUEUE -> classicPages.value = PlayerInternalState.QUEUE
+                            com.convx.player.engine.action.ActionIds.LYRICS -> classicPages.value =
+                                if (classicPages.showing && classicPages.value == PlayerInternalState.LYRICS) PlayerInternalState.COVER else PlayerInternalState.LYRICS
+                            com.convx.player.engine.action.ActionIds.QUEUE -> classicPages.value =
+                                if (classicPages.showing && classicPages.value == PlayerInternalState.QUEUE) PlayerInternalState.COVER else PlayerInternalState.QUEUE
                             com.convx.player.engine.action.ActionIds.SLEEP_TIMER -> showSleepTimerDialog = true
+                            com.convx.player.engine.action.ActionIds.AUDIO_OUTPUT -> showLookAudioDevices = true
+                            com.convx.music.ui.player.look.OPEN_AUDIO_QUALITY -> {
+                                state.collapseSoft()
+                                navController.navigate("settings/player")
+                            }
                             else -> menuState.show {
                                 PlayerMenu(
                                     mediaMetadata = mediaMetadata,

@@ -27,7 +27,15 @@ import com.convx.player.engine.look.ElementTypes
 class ElementContext(
     val connection: PlayerConnection,
     val actions: ActionSink,
+    /** The action whose page is open right now (lyrics, queue), so its control can show it is on. */
+    val openPage: () -> String? = { null },
 )
+
+/** Not a placeable action: the quality chip under the seek bar asks the host to open audio quality settings. */
+const val OPEN_AUDIO_QUALITY = "audio_quality"
+
+/** The Apple-style player's colours for the current background; every element draws in them. */
+val LocalPlayerTones = androidx.compose.runtime.staticCompositionLocalOf<com.convx.music.ui.player.V2Tones?> { null }
 
 /** The look's song-change style, for the elements that animate one. */
 val LocalTrackTransition = androidx.compose.runtime.staticCompositionLocalOf { com.convx.player.engine.motion.TrackTransitionStyle.Card }

@@ -20,6 +20,17 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import com.convx.player.engine.action.ActionOrigin
+import com.convx.music.ui.player.look.LocalPlayerTones
+import com.convx.music.ui.player.look.OPEN_AUDIO_QUALITY
+import com.convx.music.ui.player.upright
+import com.convx.music.ui.player.V2SeekSection
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.convx.music.LocalListenTogetherManager
@@ -71,9 +80,13 @@ object SeekBarElement : ElementRenderer {
             if (enabled && duration > 0) connection.seekTo((duration * target.coerceIn(0f, 1f)).toLong())
         }
 
+        if (node.node.variant == VARIANT_V2) {
+            V2Seek(context, vertical, enabled)
+            return
+        }
         val shown = { dragged ?: fraction.value }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(Modifier.standUpright(vertical), contentAlignment = Alignment.Center) {
+            Box(if (vertical) Modifier.upright() else Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 when (node.node.variant) {
                     VARIANT_DEFAULT -> Slider(
                         value = shown(),
@@ -119,6 +132,7 @@ object SeekBarElement : ElementRenderer {
         }
     }
 
+    const val VARIANT_V2 = "v2"
     const val VARIANT_STRAIGHT = "straight"
     const val VARIANT_DEFAULT = "default"
     const val VARIANT_WAVY = "wavy"
@@ -155,19 +169,43 @@ private fun SlimSeekBar(value: Float, enabled: Boolean, color: Color, onDrag: (F
     )
 }
 
-/** Lays a horizontal control out along the height and turns it, so it fills from the bottom up and touches turn with it. */
-private fun Modifier.standUpright(vertical: Boolean): Modifier = if (!vertical) fillMaxSize() else layout { measurable, constraints ->
-    val turned = Constraints(
-        minWidth = constraints.maxHeight,
-        maxWidth = constraints.maxHeight,
-        minHeight = 0,
-        maxHeight = constraints.maxWidth,
-    )
-    val placeable = measurable.measure(turned)
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        placeable.placeWithLayer(
-            x = (constraints.maxWidth - placeable.width) / 2,
-            y = (constraints.maxHeight - placeable.height) / 2,
-        ) { rotationZ = -90f }
+/** The Apple-style player's own seek section: the bar, both times and the quality chip. */
+@Composable
+private fun V2Seek(context: ElementContext, vertical: Boolean, enabled: Boolean) {
+    val tones = LocalPlayerTones.current ?: return
+    val connection = context.connection
+    val playing by connection.isEffectivelyPlaying.collectAsStateWithLifecycle()
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var scrubbing by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(playing) {
+        while (isActive) {
+            position = connection.player.currentPosition.coerceAtLeast(0L)
+            duration = connection.player.duration.takeIf { it > 0 } ?: 0L
+            delay(if (playing) 50L else 500L)
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().then(if (vertical) Modifier.upright() else Modifier),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        V2SeekSection(
+            positionProvider = { scrubbing ?: position },
+            durationProvider = { duration },
+            enabled = enabled,
+            onScrub = { scrubbing = it },
+            onScrubEnd = {
+                scrubbing?.let { target ->
+                    connection.seekTo(target)
+                    position = target
+                }
+                scrubbing = null
+            },
+            additiveChrome = tones.vibrantTimeline,
+            activeColor = tones.primary,
+            timeColor = if (tones.vibrantTimeline) tones.time else tones.primary.copy(alpha = 0.65f),
+            playerConnection = connection,
+            onOpenQualitySettings = { context.actions.dispatch(OPEN_AUDIO_QUALITY, ActionOrigin(null)) },
+        )
     }
 }

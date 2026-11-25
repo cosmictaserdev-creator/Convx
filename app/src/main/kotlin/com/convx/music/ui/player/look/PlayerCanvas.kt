@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.absolutePadding
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
@@ -89,6 +92,12 @@ fun PlayerCanvas(
                 rtl = rtl,
             )
         }
+        val designScale = remember(frame) {
+            val portrait = frame.height >= frame.width
+            val referenceWidth = if (portrait) REFERENCE_SHORT else REFERENCE_LONG
+            val referenceHeight = if (portrait) REFERENCE_LONG else REFERENCE_SHORT
+            minOf(frame.width / referenceWidth, frame.height / referenceHeight).coerceAtLeast(0.1f)
+        }
         val solver = remember { LayoutSolver() }
         val scene = remember(look, frame) { solver.solve(look, frame) }
         val plan = remember(scene, mini, frame) {
@@ -125,7 +134,7 @@ fun PlayerCanvas(
             for (node in scene.nodes) {
                 val step = plan.stepFor(node.node.id)
                 val order = scene.readingOrder.indexOf(node.node.id)
-                ElementBox(node, context, order) {
+                ElementBox(node, context, order, designScale) {
                     val id = node.node.id
                     val t = if (change == null) 1f else layoutProgress[id]?.value ?: 0f
                     val morph = if (step == null || step.role == MorphRole.None) null
@@ -141,7 +150,7 @@ fun PlayerCanvas(
             }
             change?.leaving?.forEach { id ->
                 val gone = change.fromNode(id) ?: return@forEach
-                ElementBox(gone, context, order = -1) {
+                ElementBox(gone, context, order = -1, scale = designScale) {
                     val t = layoutProgress[id]?.value ?: 0f
                     combinedPose(gone.rect, null, null, Entrances.poseAt(look.motionFor(id).exit, 1f - t, gone.rect, frame.width, frame.height))
                 }
@@ -186,7 +195,7 @@ private fun combinedPose(rest: DpRect, morph: MorphPose?, kept: DpRect?, entranc
 
 /** One element placed on its touch area, drawn in its own rect, moved only in the draw phase by [pose]. */
 @Composable
-private fun ElementBox(node: ResolvedNode, context: ElementContext, order: Int, pose: () -> DrawPose) {
+private fun ElementBox(node: ResolvedNode, context: ElementContext, order: Int, scale: Float, pose: () -> DrawPose) {
     val renderer = ElementRenderers.forType(node.node.type) ?: return
     val hit = node.hitRect
     val tap = tapAction(node)
@@ -216,7 +225,18 @@ private fun ElementBox(node: ResolvedNode, context: ElementContext, order: Int, 
                 .absolutePadding(left = (node.rect.left - hit.left).dp, top = (node.rect.top - hit.top).dp)
                 .size(node.rect.width.dp, node.rect.height.dp),
         ) {
-            renderer.Render(node, context)
+            // Elements are drawn on the same reference phone the Apple-style player is designed on,
+            // so their built-in sizes keep the same proportions on every screen.
+            val density = LocalDensity.current
+            val scaled = remember(density, scale) { Density(density.density * scale, density.fontScale) }
+            CompositionLocalProvider(LocalDensity provides scaled) {
+                // The margin an element keeps inside its cells, in the reference phone's dp.
+                val inset = node.node.float("inset", 0f).coerceAtLeast(0f)
+                val insetVertical = node.node.float("insetVertical", 0f).coerceAtLeast(0f)
+                Box(Modifier.fillMaxSize().padding(horizontal = inset.dp, vertical = insetVertical.dp)) {
+                    renderer.Render(node.inUnits(1f / scale), context)
+                }
+            }
         }
     }
 }
@@ -227,3 +247,15 @@ private fun tapAction(node: ResolvedNode): String? = when (node.node.type) {
     ElementTypes.ACTION -> node.node.actionId()
     else -> null
 }
+
+// The reference phone the Apple-style player is laid out on, in dp.
+private const val REFERENCE_SHORT = 393f
+private const val REFERENCE_LONG = 852f
+
+/** The same node with its rects in scaled units, so elements size themselves against the scaled density. */
+private fun ResolvedNode.inUnits(factor: Float): ResolvedNode = copy(
+    rect = rect.scaledBy(factor),
+    hitRect = hitRect.scaledBy(factor),
+)
+
+private fun DpRect.scaledBy(factor: Float) = DpRect(left * factor, top * factor, width * factor, height * factor)

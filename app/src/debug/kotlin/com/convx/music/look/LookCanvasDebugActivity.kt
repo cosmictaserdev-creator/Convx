@@ -37,19 +37,14 @@ import com.convx.music.playback.PlaybackServiceConnector
 import com.convx.music.playback.PlayerConnection
 import com.convx.music.ui.player.look.ElementContext
 import com.convx.music.ui.player.look.PlayerActionRouter
+import com.convx.music.ui.player.look.BuiltInLooks
+import com.convx.music.ui.player.look.LocalPlayerTones
 import com.convx.music.ui.player.look.PlayerCanvas
+import com.convx.music.ui.player.look.rememberPlayerTones
+import androidx.compose.runtime.CompositionLocalProvider
 import com.convx.music.ui.theme.ConvxTheme
-import com.convx.player.engine.action.ActionIds
-import com.convx.player.engine.grid.CellRect
-import com.convx.player.engine.look.ACTION_KEY
-import com.convx.player.engine.look.ElementTypes
-import com.convx.player.engine.look.LookNode
-import com.convx.player.engine.look.Placement
-import com.convx.player.engine.look.PlayerLook
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 /** Shows the new player canvas with a sample look on the real playback session, outside the current players. */
 @AndroidEntryPoint
@@ -76,7 +71,9 @@ class LookCanvasDebugActivity : ComponentActivity() {
                 val open = remember { Animatable(0f) }
                 LaunchedEffect(Unit) { open.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessVeryLow)) }
                 Box(Modifier.fillMaxSize()) {
-                    PlayerCanvas(sampleLook, context, openProgress = { open.value })
+                    CompositionLocalProvider(LocalPlayerTones provides rememberPlayerTones(current)) {
+                        PlayerCanvas(BuiltInLooks.Starter, context, openProgress = { open.value })
+                    }
                     var engineEnabled by rememberPreference(PlayerEngineEnabledKey, false)
                     Text(
                         text = if (engineEnabled) "New player in app: ON" else "New player in app: OFF",
@@ -98,63 +95,3 @@ class LookCanvasDebugActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
-
-private fun node(id: String, type: String, variant: String = "default", vararg config: Pair<String, String>) =
-    LookNode(id, type, variant, buildJsonObject { config.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })
-
-private fun tile(id: String, action: String) = node(id, ElementTypes.ACTION, "tile", ACTION_KEY to action)
-
-private fun cell(col: Int, row: Int, cols: Int, rows: Int) = Placement.Cell(CellRect(col, row, cols, rows))
-
-private val sampleLook = PlayerLook(
-    id = "debug-sample",
-    name = "Debug sample",
-    nodes = listOf(
-        node("bg", ElementTypes.BACKGROUND, "blur"),
-        node("art", ElementTypes.ARTWORK, "normal", "shape" to "rounded", "corner" to "20"),
-        node("info", ElementTypes.TRACK_INFO),
-        node("seek", ElementTypes.SEEK_BAR, "straight"),
-        node("vseek", ElementTypes.SEEK_BAR, "straight"),
-        tile("prev", ActionIds.PREVIOUS),
-        node("play", ElementTypes.PLAY_PAUSE),
-        tile("next", ActionIds.NEXT),
-        tile("like", ActionIds.LIKE),
-        tile("lyrics", ActionIds.LYRICS),
-        tile("queue", ActionIds.QUEUE),
-        tile("sleep", ActionIds.SLEEP_TIMER),
-        tile("shuffle", ActionIds.SHUFFLE),
-        tile("repeat", ActionIds.REPEAT),
-    ),
-    portrait = mapOf(
-        "bg" to Placement.FullBleed,
-        "art" to cell(0, 1, 6, 6),
-        "vseek" to cell(7, 1, 1, 6),
-        "info" to cell(0, 8, 6, 1),
-        "like" to cell(7, 8, 1, 1),
-        "seek" to cell(0, 10, 8, 1),
-        "prev" to cell(1, 11, 2, 2),
-        "play" to cell(3, 11, 2, 2),
-        "next" to cell(5, 11, 2, 2),
-        "lyrics" to cell(0, 14, 4, 1),
-        "queue" to cell(4, 14, 4, 1),
-        "sleep" to cell(0, 15, 4, 1),
-        "shuffle" to cell(4, 15, 2, 1),
-        "repeat" to cell(6, 15, 2, 1),
-    ),
-    landscape = mapOf(
-        "bg" to Placement.FullBleed,
-        "art" to cell(0, 1, 6, 6),
-        "info" to cell(7, 1, 7, 1),
-        "like" to cell(15, 1, 1, 1),
-        "seek" to cell(7, 3, 8, 1),
-        "vseek" to cell(15, 3, 1, 5),
-        "prev" to cell(7, 4, 2, 2),
-        "play" to cell(9, 4, 2, 2),
-        "next" to cell(11, 4, 2, 2),
-        "lyrics" to cell(7, 7, 2, 1),
-        "queue" to cell(9, 7, 2, 1),
-        "sleep" to cell(11, 7, 2, 1),
-        "shuffle" to cell(13, 6, 1, 1),
-        "repeat" to cell(14, 6, 1, 1),
-    ),
-)
