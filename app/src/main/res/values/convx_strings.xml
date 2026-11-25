@@ -1437,4 +1437,13 @@
     <string name="action_seek_back_10">Back 10 seconds</string>
     <string name="action_seek_forward_10">Forward 10 seconds</string>
     <string name="seek_bar_description">Playback position</string>
+    <string name="player_studio_title">Player Studio</string>
+    <string name="player_studio_redo">Redo</string>
+    <string name="player_studio_saved">Look saved and in use</string>
+    <string name="player_studio_save_failed">This look can\'t be saved: some elements overlap or are missing</string>
+    <string name="player_studio_applied">Player design applied</string>
+    <string name="player_studio_design_apple_squared">Apple Music</string>
+    <string name="player_studio_design_apple_hero">Apple Music Hero</string>
+    <string name="player_studio_classic_hint">Uses the classic player. Open the player to see it.</string>
+    <string name="player_studio_edit_hint">Tap to select, drag to move, pull the corner to resize</string>
 </resources>

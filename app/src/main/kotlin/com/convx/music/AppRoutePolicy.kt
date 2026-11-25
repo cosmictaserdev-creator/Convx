@@ -40,6 +40,7 @@ internal object AppRoutePolicy {
         "update",
         "listen_together/chat",
         "ambient_mode",
+        com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE,
     )
     private val routesWithoutDownloadState = setOf(
         "login",

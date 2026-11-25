@@ -1596,6 +1596,10 @@ fun BottomSheetPlayer(
                 if (showLookAudioDevices) com.convx.music.core.AudioDeviceMenu(onDismiss = { showLookAudioDevices = false })
                 com.convx.music.ui.player.look.PlayerLookHost(
                     progress = { state.progress },
+                    onOpenStudio = {
+                        state.collapseSoft()
+                        navController.navigate(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE)
+                    },
                     openPage = {
                         when (classicPages.value.takeIf { classicPages.showing }) {
                             PlayerInternalState.LYRICS -> com.convx.player.engine.action.ActionIds.LYRICS

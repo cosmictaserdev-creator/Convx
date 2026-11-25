@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import com.convx.player.engine.layout.Scene
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Density
 import androidx.compose.animation.core.Animatable
@@ -69,6 +71,9 @@ fun PlayerCanvas(
     modifier: Modifier = Modifier,
     openProgress: () -> Float = { 1f },
     mini: MiniGeometry? = null,
+    // False when drawn inside a frame (the editor) rather than full screen under the system bars.
+    applySystemInsets: Boolean = true,
+    overlay: @Composable BoxScope.(scene: Scene, frame: FrameSpec) -> Unit = { _, _ -> },
 ) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -79,13 +84,13 @@ fun PlayerCanvas(
             FrameSpec(
                 width = maxWidth.value,
                 height = maxHeight.value,
-                safe = Insets(
+                safe = if (!applySystemInsets) Insets() else Insets(
                     left = safe.getLeft(this, LayoutDirection.Ltr).toDp().value,
                     top = safe.getTop(this).toDp().value,
                     right = safe.getRight(this, LayoutDirection.Ltr).toDp().value,
                     bottom = safe.getBottom(this).toDp().value,
                 ),
-                gestureEdges = Insets(
+                gestureEdges = if (!applySystemInsets) Insets() else Insets(
                     left = gestures.getLeft(this, LayoutDirection.Ltr).toDp().value,
                     right = gestures.getRight(this, LayoutDirection.Ltr).toDp().value,
                 ),
@@ -155,6 +160,7 @@ fun PlayerCanvas(
                     combinedPose(gone.rect, null, null, Entrances.poseAt(look.motionFor(id).exit, 1f - t, gone.rect, frame.width, frame.height))
                 }
             }
+            overlay(scene, frame)
         }
         }
     }

@@ -5,7 +5,9 @@
 
 package com.convx.music.ui.player.look
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ fun PlayerLookHost(
     progress: () -> Float,
     onOpenScreen: (actionId: String, origin: ActionOrigin) -> Unit,
     openPage: () -> String? = { null },
+    onOpenStudio: () -> Unit = {},
 ) {
     val connection = LocalPlayerConnection.current ?: return
     val look = rememberActiveLook()
@@ -52,7 +55,12 @@ fun PlayerLookHost(
     // Read once, unobserved: the mini player's rects move with its own animations and must not recompose this.
     val mini = remember(look, density) { Snapshot.withoutReadObservation { currentMiniGeometry(density) } }
     CompositionLocalProvider(LocalPlayerTones provides tones) {
-        PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
+        // A long press on empty space opens the studio; elements keep their own taps.
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenStudio() }) },
+        ) {
+            PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
+        }
     }
 }
 

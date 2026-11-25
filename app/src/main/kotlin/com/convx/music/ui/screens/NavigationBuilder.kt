@@ -504,6 +504,10 @@ fun NavGraphBuilder.navigationBuilder(
         DiyEditorScreen(navController)
     }
 
+    sharedComposable(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE) {
+        com.convx.music.ui.player.studio.PlayerStudioScreen(navController)
+    }
+
     sharedComposable("settings/appearance/canvas") {
         CanvasSelection(navController, scrollBehavior)
     }
