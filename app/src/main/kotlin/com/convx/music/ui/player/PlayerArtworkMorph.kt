@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,9 +116,9 @@ fun Modifier.miniArtworkMorphSource(cornerRadiusPx: Float): Modifier {
             if (it.isAttached) miniArtworkSlot.report(owner, MorphArtTarget(it.boundsInRoot(), cornerRadiusPx))
         }
         .graphicsLayer {
-            alpha = if (!PlayerMorph.coverActive) 1f
+            alpha = if (!PlayerMorph.active) 1f
             else if (fullArtworkSlot.value?.fadeEndpoints == true && fullArtworkSlot.value?.travels == true) {
-                miniArtworkEndpointAlpha(PlayerMorph.coverProgress)
+                miniArtworkEndpointAlpha(PlayerMorph.progress)
             }
             else 0f
         }
@@ -156,12 +153,12 @@ fun Modifier.fullArtworkMorphTarget(
             )
         }
         .graphicsLayer {
-            alpha = if (!PlayerMorph.coverActive) {
+            alpha = if (!PlayerMorph.active) {
                 1f
             } else if (fadeOnly) {
                 1f
             } else if (fadeEndpoints) {
-                fullArtworkEndpointAlpha(PlayerMorph.coverProgress)
+                fullArtworkEndpointAlpha(PlayerMorph.progress)
             } else if (travels) {
                 0f
             } else {
@@ -187,8 +184,7 @@ fun PlayerArtworkMorphOverlay(
     mediaId: String?,
     progress: () -> Float,
 ) {
-    CoverFollower()
-    val flying = PlayerMorph.coverActive
+    val flying = PlayerMorph.active
     // Observed only in flight. At rest the mini cover's rect moves on every frame of the
     // bar's inline/expand morph (and every pill stretch), and an observed read here
     // recomposed this overlay on each of those frames -- scroll-triggered jank. The
@@ -251,8 +247,8 @@ fun PlayerArtworkMorphOverlay(
                 }
             }
             .graphicsLayer {
-                val fraction = PlayerMorph.coverProgress
-                if (fraction <= 0f || fraction >= 1f || !PlayerMorph.coverActive) {
+                val fraction = PlayerMorph.progress
+                if (fraction <= 0f || fraction >= 1f || !PlayerMorph.active) {
                     alpha = 0f
                     shadowElevation = 0f
                     return@graphicsLayer
@@ -261,7 +257,10 @@ fun PlayerArtworkMorphOverlay(
                 val growLate = false
                 // The flight ends just before each hand-off window, so the cover sits exactly on the
                 // real one while they cross-fade instead of fading in beside it.
-                val flight = ((fraction - ARTWORK_HANDOFF) / (1f - 2f * ARTWORK_HANDOFF)).coerceIn(0f, 1f)
+                // Eased in over the drag: the sheet's spring is front-loaded, so this spreads the cover's
+                // move evenly over the gesture and it settles gently, landing exactly with the sheet.
+                val linear = ((fraction - ARTWORK_HANDOFF) / (1f - 2f * ARTWORK_HANDOFF)).coerceIn(0f, 1f)
+                val flight = linear * linear
                 val grow = lateCoverGrowth(flight, growLate)
                 val window = sharedArtworkWindow(mini.rect, target, flight, growLate)
                 // Image square side at this instant: covers the window at every fraction
@@ -287,7 +286,7 @@ fun PlayerArtworkMorphOverlay(
                 if (heroFade != null) {
                     Modifier.drawWithContent {
                         drawContent()
-                        val fraction = PlayerMorph.coverProgress
+                        val fraction = PlayerMorph.progress
                         // Target rect inside this square, in local px (pre-scale).
                         val top = (size.height - target.height) / 2f
                         drawRect(
@@ -329,7 +328,7 @@ fun PlayerArtworkMorphOverlay(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .size(targetWidthDp, targetHeightDp)
-                    .graphicsLayer { alpha = posterAlpha(PlayerMorph.coverProgress) },
+                    .graphicsLayer { alpha = posterAlpha(PlayerMorph.progress) },
             )
         }
     }
@@ -458,22 +457,3 @@ fun Modifier.hideWhileArtworkMorphing(progress: () -> Float): Modifier = graphic
 }
 
 private const val RESTING_PROGRESS = 0.05f
-
-/**
- * Drives [PlayerMorph.coverProgress]: a spring chasing the sheet's progress. Softer than the
- * sheet's own spring so the cover lands gently; stiffer while a finger drags so it stays with it.
- */
-@Composable
-private fun CoverFollower() {
-    LaunchedEffect(Unit) {
-        val follower = androidx.compose.animation.core.Animatable(PlayerMorph.progress)
-        PlayerMorph.coverProgressState.floatValue = follower.value
-        snapshotFlow { PlayerMorph.progress }.collectLatest { target ->
-            val spec = if (PlayerMorph.isDragging) CoverDragSpring else CoverLandingSpring
-            follower.animateTo(target, spec) { PlayerMorph.coverProgressState.floatValue = value }
-        }
-    }
-}
-
-private val CoverLandingSpring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 140f)
-private val CoverDragSpring = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 900f)
