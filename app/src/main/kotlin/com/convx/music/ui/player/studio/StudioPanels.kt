@@ -393,3 +393,73 @@ private fun RoundIcon(icon: Int, onClick: () -> Unit) {
 
 private fun toast(context: android.content.Context, @StringRes text: Int) =
     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+/** The player's background, chosen live; it's the player's own setting, so every look shares it. */
+@Composable
+fun StudioBackgroundPanel(onDone: () -> Unit, modifier: Modifier = Modifier) {
+    val (background, setBackground) = com.convx.music.utils.rememberEnumPreference(
+        com.convx.music.constants.PlayerBackgroundStyleKey,
+        com.convx.music.constants.PlayerBackgroundStyle.GRADIENT,
+    )
+    PanelFrame(R.string.studio_background, onDone, modifier) {
+        Text(stringResource(R.string.studio_background_note), color = Color.White.copy(alpha = 0.55f), style = AppTheme.typography.labelSmall)
+        Spacer(Modifier.height(8.dp))
+        Wrap {
+            com.convx.music.constants.PlayerBackgroundStyle.entries.forEach { style ->
+                Chip(com.convx.music.ui.screens.settings.backgroundLabel(style), selected = style == background) { setBackground(style) }
+            }
+        }
+    }
+}
+
+/** How the whole look moves: what a song change looks like, and how everything comes in. */
+@Composable
+fun StudioMotionPanel(state: StudioEditState, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    PanelFrame(R.string.studio_tab_motion, onDone, modifier) {
+        Label(R.string.studio_skip)
+        Chips(
+            listOf(
+                com.convx.player.engine.motion.TrackTransitionStyle.Card.name to R.string.studio_skip_card,
+                com.convx.player.engine.motion.TrackTransitionStyle.Slide.name to R.string.studio_skip_slide,
+                com.convx.player.engine.motion.TrackTransitionStyle.Crossfade.name to R.string.studio_skip_crossfade,
+                com.convx.player.engine.motion.TrackTransitionStyle.Automix.name to R.string.studio_skip_automix,
+            ),
+            selected = state.look.trackTransition.name,
+        ) { state.setTrackTransition(enumValueOf(it)) }
+        Label(R.string.studio_everything_enters)
+        val shared = state.look.nodes.map { state.look.motionFor(it.id).enter }.distinct().singleOrNull()?.name ?: ""
+        Chips(StudioOptions.entrances.map { it.first.name to it.second }, selected = shared) { state.setAllEntrances(enumValueOf(it)) }
+    }
+}
+
+/** A look that arrived by link: shown by name, added only when the user says so. */
+@Composable
+fun StudioImportPanel(name: String, onAdd: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+    PanelFrame(R.string.studio_import_title, onCancel, modifier) {
+        Text(stringResource(R.string.studio_import_body, name), color = Color.White.copy(alpha = 0.8f), style = AppTheme.typography.bodyMedium)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(stringResource(R.string.studio_add), selected = true, onClick = onAdd)
+            Chip(stringResource(R.string.cancel), selected = false, onClick = onCancel)
+        }
+    }
+}
+
+@Composable
+private fun PanelFrame(@StringRes title: Int, onDone: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().clip(PanelShape).background(PanelColor).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(title), color = Color.White, style = AppTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            RoundIcon(R.drawable.close, onClick = onDone)
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()), content = content)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Wrap(content: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+

@@ -160,6 +160,7 @@ object SettingsHubs {
                     SettingsLink("Theme", R.drawable.palette, { systemPurple }, route("settings/appearance/theme"), "Accent, dark mode and pure black", "dark light accent color"),
                     SettingsLink("Presets", R.drawable.grid_view, { systemPink }, route("settings/appearance/presets"), "Ready-made looks"),
                     SettingsLink("Make your own", R.drawable.edit, { systemOrange }, route("settings/appearance/diy"), "Design a theme from scratch", "diy"),
+                    SettingsLink("Player Studio", R.drawable.edit, { systemIndigo }, route(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE), "Pick, arrange and share player looks", "player look layout studio"),
                     SettingsLink("Liquid Glass", R.drawable.gradient, { systemCyan }, route("settings/appearance/liquidglass"), "Blur, tint, highlights and lens", "glass blur"),
                 ),
             ),

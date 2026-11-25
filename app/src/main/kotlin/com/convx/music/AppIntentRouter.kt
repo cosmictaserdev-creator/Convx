@@ -60,6 +60,7 @@ internal class AppIntentRouter(
     }
 
     private fun routeSharedLink(uri: Uri, navController: NavHostController) {
+        if (openPlayerLook(uri, navController)) return
         if (openPartyInvite(uri, navController)) return
         if (joinListenRoom(uri)) return
 
@@ -74,6 +75,19 @@ internal class AppIntentRouter(
             "search" -> openSearch(uri, navController)
             else -> openYouTubeLink(uri)
         }
+    }
+
+    /** `convx://look?data=...` opens Player Studio, which asks before adding the shared look. */
+    private fun openPlayerLook(uri: Uri, navController: NavHostController): Boolean {
+        if (!com.convx.music.ui.player.look.LookSharing.isLookLink(uri)) return false
+        val look = com.convx.music.ui.player.look.LookSharing.decode(uri)
+        if (look == null) {
+            android.widget.Toast.makeText(navController.context, com.convx.music.R.string.studio_import_invalid, android.widget.Toast.LENGTH_LONG).show()
+            return true
+        }
+        com.convx.music.ui.player.look.LookSharing.pending = look
+        navController.navigate(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE) { launchSingleTop = true }
+        return true
     }
 
     /** `convx://party/CODE?server=...` opens the Party screen, which joins the code on arrival. */

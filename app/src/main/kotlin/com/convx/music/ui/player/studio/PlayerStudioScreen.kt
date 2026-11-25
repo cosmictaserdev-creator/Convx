@@ -7,6 +7,8 @@ package com.convx.music.ui.player.studio
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +90,8 @@ fun PlayerStudioScreen(navController: NavController) {
     var landscape by remember { mutableStateOf(false) }
     var gallery by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf<String?>(null) }
+    var dock by remember { mutableStateOf<StudioDock?>(null) }
+    val pendingLook = com.convx.music.ui.player.look.LookSharing.pending
     var scene by remember { mutableStateOf<Scene?>(null) }
     val orientation = if (landscape) Orientation.Landscape else Orientation.Portrait
     var presets by remember { mutableStateOf(emptyList<PlayerPreset>()) }
@@ -149,6 +153,16 @@ fun PlayerStudioScreen(navController: NavController) {
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
                     )
                 } else {
+                    // The look sits on the player's own background unless it paints one itself.
+                    if (state.look.nodes.none { it.type == com.convx.player.engine.look.ElementTypes.BACKGROUND }) {
+                        val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
+                        val playing by connection.isPlaying.collectAsStateWithLifecycle()
+                        val (background) = com.convx.music.utils.rememberEnumPreference(
+                            com.convx.music.constants.PlayerBackgroundStyleKey,
+                            com.convx.music.constants.PlayerBackgroundStyle.GRADIENT,
+                        )
+                        com.convx.music.ui.player.PlayerBackdropPreview(background, metadata?.thumbnailUrl, playing, spec = null, modifier = Modifier.fillMaxSize())
+                    }
                     CompositionLocalProvider(LocalPlayerTones provides rememberPlayerTones(connection)) {
                         PlayerCanvas(
                             look = state.look,
@@ -160,11 +174,35 @@ fun PlayerStudioScreen(navController: NavController) {
                             },
                         )
                     }
+                    // The user's stickers, as the player draws them over every look; they take no touches.
+                    val stickerOrientation = if (landscape) com.convx.music.ui.player.customize.DiyOrientation.LANDSCAPE
+                        else com.convx.music.ui.player.customize.DiyOrientation.PORTRAIT
+                    val stickers = com.convx.music.ui.player.customize.rememberDiyLayout()
+                    com.convx.music.ui.player.customize.DiyDesignCanvas(stickerOrientation, Modifier.fillMaxSize()) {
+                        com.convx.music.ui.player.customize.DiyStickerLayer(layout = stickers, orientation = stickerOrientation)
+                    }
                 }
             }
         }
         val selected = state.selected
+        val panel = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         when {
+            pendingLook != null -> StudioImportPanel(
+                name = pendingLook.name,
+                onAdd = {
+                    scope.launch {
+                        val added = withContext(Dispatchers.IO) { com.convx.music.ui.player.look.LookSharing.accept(context, pendingLook) }
+                        com.convx.music.ui.player.look.LookSharing.pending = null
+                        presets = withContext(Dispatchers.IO) { PlayerPresetStore.all(context) }
+                        if (added != null) state.open(added)
+                        Toast.makeText(context, if (added != null) R.string.studio_import_added else R.string.studio_import_invalid, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onCancel = { com.convx.music.ui.player.look.LookSharing.pending = null },
+                modifier = panel,
+            )
+            editing && dock == StudioDock.Background -> StudioBackgroundPanel(onDone = { dock = null }, modifier = panel)
+            editing && dock == StudioDock.Motion -> StudioMotionPanel(state, onDone = { dock = null }, modifier = panel)
             editing && gallery -> StudioGallery(
                 state = state,
                 replacing = replacing,
@@ -186,23 +224,31 @@ fun PlayerStudioScreen(navController: NavController) {
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Pill(stringResource(R.string.studio_add), enabled = true, onClick = { replacing = null; gallery = true })
+                    Pill(stringResource(R.string.studio_background), enabled = true, onClick = { dock = StudioDock.Background })
+                    Pill(stringResource(R.string.studio_tab_motion), enabled = true, onClick = { dock = StudioDock.Motion })
+                    Pill(stringResource(R.string.studio_stickers), enabled = true, onClick = { navController.navigate("settings/appearance/diy") })
+                    Pill(stringResource(R.string.studio_icons), enabled = true, onClick = { navController.navigate("settings/appearance/playericons") })
                     Pill(
                         stringResource(if (landscape) R.string.studio_portrait else R.string.studio_landscape),
                         enabled = true,
                         onClick = { landscape = !landscape; state.selected = null },
                     )
+                    Pill(stringResource(R.string.studio_share), enabled = true, onClick = { com.convx.music.ui.player.look.LookSharing.share(context, state.look) })
                 }
             }
         }
-        if (!editing || (selected == null && !gallery)) PresetStrip(
+        if (pendingLook == null && (!editing || (selected == null && !gallery && dock == null))) PresetStrip(
             presets = presets,
             current = current,
             editing = editing,
-            onEditToggle = { editing = !editing; state.selected = null; gallery = false },
+            onEditToggle = { editing = !editing; state.selected = null; gallery = false; dock = null },
             onPick = { preset ->
                 scope.launch {
                     PlayerPresetStore.apply(context, preset)
@@ -310,7 +356,7 @@ private fun PresetStrip(
 @Composable
 private fun presetName(preset: PlayerPreset): String = when (preset) {
     is PlayerPreset.Composed -> preset.look.name
-    is PlayerPreset.Legacy -> stringResource(
+    is PlayerPreset.Legacy -> stringResource(R.string.player_studio_classic_name, stringResource(
         when (preset.design) {
             LegacyDesign.Card -> R.string.player_theme_card
             LegacyDesign.Vinyl -> R.string.player_theme_vinyl
@@ -318,7 +364,7 @@ private fun presetName(preset: PlayerPreset): String = when (preset) {
             LegacyDesign.AppleSquared -> R.string.player_studio_design_apple_squared
             LegacyDesign.AppleHero -> R.string.player_studio_design_apple_hero
         },
-    )
+    ))
 }
 
 /**
@@ -353,6 +399,8 @@ private fun Modifier.zoomOnto(focus: DpRect?): Modifier = composed {
 }
 
 private const val MAX_ZOOM = 2.2f
+
+private enum class StudioDock { Background, Motion }
 
 const val PLAYER_STUDIO_ROUTE = "player/studio"
 
