@@ -58,10 +58,7 @@ class MusicHaptics(
     private var currentId: String? = null
     private var analyzed: HapticTrack? = null
     private var analysisJob: Job? = null
-    private val cache = object : LinkedHashMap<String, HapticTrack>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, HapticTrack>?): Boolean =
-            size > CACHE_SIZE
-    }
+    private val store = HapticStore(context, scope)
 
     @Volatile private var gain = 1f
 
@@ -136,22 +133,32 @@ class MusicHaptics(
             analyzed = null
             analysisJob?.cancel()
             handler.post { setTrack(id, null) }
-            val cached = cache[id]
+            val cached = store.cached(id)
             if (cached != null) {
                 analyzed = cached
                 val selected = cached.select(current.sensitivity)
                 handler.post { setTrack(id, selected) }
             } else {
+                // The decode is shared and keeps going if you skip away, so it is never wasted.
                 analysisJob = scope.launch {
-                    val result = analyzeHaptics(context, id.toUri())
+                    val result = store.request(id).await()
                     if (currentId != id) return@launch
-                    if (result != null) cache[id] = result
                     analyzed = result
                     val selected = result?.select(current.sensitivity)
                     handler.post { setTrack(id, selected) }
                 }
             }
         }
+        // Warm the next song while this one plays, so skipping to it starts at once.
+        val upcomingIndex = active.nextMediaItemIndex
+        val upcomingId = if (upcomingIndex != androidx.media3.common.C.INDEX_UNSET) {
+            active.getMediaItemAt(upcomingIndex).mediaId
+                .takeIf { it.startsWith("content://") || it.startsWith("file://") }
+        } else {
+            null
+        }
+        store.cancelExcept(setOfNotNull(id, upcomingId))
+        if (upcomingId != null && analyzed != null) store.request(upcomingId)
         val position = active.currentPosition
         val uptime = SystemClock.uptimeMillis()
         val speed = active.playbackParameters.speed.takeIf { it > 0f } ?: 1f
@@ -295,7 +302,7 @@ class MusicHaptics(
         analyzed = null
         handler.post { clear() }
         thread.quitSafely()
-        cache.clear()
+        store.release()
     }
 
     private companion object {

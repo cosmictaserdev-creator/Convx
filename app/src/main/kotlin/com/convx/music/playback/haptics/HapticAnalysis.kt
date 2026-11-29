@@ -42,7 +42,7 @@ class HapticTrack(
     /** 0..255, low is a bass thud and high is a crisp click. */
     val sharpness: IntArray,
     /** How many times each candidate clears the tuned threshold; null once selected. */
-    private val scores: FloatArray? = null,
+    internal val scores: FloatArray? = null,
 ) {
     val size: Int get() = times.size
 
@@ -279,25 +279,39 @@ suspend fun analyzeHaptics(context: Context, uri: Uri): HapticTrack? = withConte
 
         while (!outputDone) {
             ensureActive()
-            if (!inputDone) {
-                val inputIndex = decoder.dequeueInputBuffer(5_000)
-                if (inputIndex >= 0) {
-                    val inputBuffer = decoder.getInputBuffer(inputIndex)
-                    val size = if (inputBuffer != null) extractor.readSampleData(inputBuffer, 0) else -1
-                    if (size < 0 || extractor.sampleTime > limitUs) {
-                        decoder.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        inputDone = true
-                    } else {
-                        decoder.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
-                        extractor.advance()
-                    }
+            var worked = false
+            // Keep the decoder fed: queue every input buffer that is free right now.
+            while (!inputDone) {
+                val inputIndex = decoder.dequeueInputBuffer(0)
+                if (inputIndex < 0) break
+                val inputBuffer = decoder.getInputBuffer(inputIndex)
+                val size = if (inputBuffer != null) extractor.readSampleData(inputBuffer, 0) else -1
+                if (size < 0 || extractor.sampleTime > limitUs) {
+                    decoder.queueInputBuffer(inputIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    inputDone = true
+                } else {
+                    decoder.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
+                    extractor.advance()
                 }
+                worked = true
             }
-            val outputIndex = decoder.dequeueOutputBuffer(info, 10_000)
-            if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                readOutputFormat()
-            } else if (outputIndex >= 0) {
+            // Then take every output buffer that is ready.
+            while (true) {
+                val outputIndex = decoder.dequeueOutputBuffer(info, if (worked) 0L else 3_000L)
+                if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    readOutputFormat()
+                    worked = true
+                    continue
+                }
+                if (outputIndex < 0) {
+                    // The decoder has been told the stream ended; give up if it never answers.
+                    if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && inputDone && !worked) {
+                        if (++idle > 1000) outputDone = true
+                    }
+                    break
+                }
                 idle = 0
+                worked = true
                 val buffer = decoder.getOutputBuffer(outputIndex)
                 if (buffer != null && info.size > 0) {
                     if (collector == null) readOutputFormat()
@@ -330,11 +344,14 @@ suspend fun analyzeHaptics(context: Context, uri: Uri): HapticTrack? = withConte
                     }
                 }
                 decoder.releaseOutputBuffer(outputIndex, false)
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
-                if (info.presentationTimeUs > limitUs) outputDone = true
-            } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && inputDone) {
-                // The decoder has been told the stream ended; give up if it never answers.
-                if (++idle > 500) outputDone = true
+                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                    outputDone = true
+                    break
+                }
+                if (info.presentationTimeUs > limitUs) {
+                    outputDone = true
+                    break
+                }
             }
         }
         collector?.finish()
