@@ -368,6 +368,16 @@ fun PlayerMenu(
                             },
                         )
                     )
+                    add(
+                        IosMenuItemData(
+                            title = { Text(text = "Disc Mode") },
+                            icon = { SymbolIcon(symbol = sf("waveform"), contentDescription = null, size = 24.dp) },
+                            onClick = {
+                                onDismiss()
+                                com.convx.music.ui.player.DiscModeState.visible = true
+                            },
+                        )
+                    )
                     if (mediaMetadata.album != null) {
                         add(
                             IosMenuItemData(

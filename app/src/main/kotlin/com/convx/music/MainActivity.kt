@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
                     observePlaylists = observePlaylists,
                 )
                 if (showIntro) com.convx.music.ui.component.ConvxIntro(onFinished = { showIntro = false })
+                com.convx.music.ui.player.DiscModeHost(playerConnection)
             }
         }
         window.decorView.doOnPreDraw {
