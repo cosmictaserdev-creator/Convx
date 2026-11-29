@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.media3.common.PlaybackParameters
 import coil3.compose.AsyncImage
 import com.convx.music.playback.PlayerConnection
 import kotlinx.coroutines.Job
@@ -74,7 +75,7 @@ fun DiscModeHost(playerConnection: PlayerConnection?) {
 }
 
 private enum class DiscTouchMode(val label: String) {
-    SCRUB("Scrub"),
+    SCRUB("Silent scrub"),
     SCRATCH("Scratch"),
 }
 
@@ -176,13 +177,18 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
                             val center = Offset(size.width / 2f, size.height / 2f)
                             val exo = pc.exo()
                             val wasPlaying = exo?.playWhenReady == true
+                            val originalParams = exo?.playbackParameters ?: PlaybackParameters.DEFAULT
+                            val scratch = touchMode == DiscTouchMode.SCRATCH
                             touching = true
                             // A hand on the record stops it, as on a real deck.
                             exo?.pause()
                             var previous = atan2(down.position.y - center.y, down.position.x - center.x)
+                            var lastTime = down.uptimeMillis
+                            var velocity = 0f
                             var pendingMs = 0f
                             var lastSeek = 0L
-                            var burst: Job? = null
+                            var idle: Job? = null
+                            var lastSpeed = 1f
                             do {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull() ?: break
@@ -193,29 +199,60 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
                                     if (delta < -180f) delta += 360f
                                     previous = current
                                     angle += delta
+                                    val dt = (change.uptimeMillis - lastTime).coerceAtLeast(1L)
+                                    lastTime = change.uptimeMillis
+                                    velocity = velocity * 0.6f + (delta / dt * 1000f) * 0.4f
                                     pendingMs += delta / 360f * MS_PER_REVOLUTION
-                                    val now = SystemClock.uptimeMillis()
-                                    if (now - lastSeek >= SEEK_INTERVAL_MS && pendingMs != 0f) {
-                                        val target = ((pc.exo()?.currentPosition ?: 0L) + pendingMs.toLong())
-                                            .coerceIn(0L, if (durationMs > 0) durationMs else Long.MAX_VALUE)
-                                        pc.seekTo(target)
-                                        pendingMs = 0f
-                                        lastSeek = now
-                                        if (touchMode == DiscTouchMode.SCRATCH) {
-                                            // A short burst of sound per movement is what makes it a scratch.
-                                            pc.exo()?.play()
-                                            burst?.cancel()
-                                            burst = scope.launch {
-                                                delay(SCRATCH_BURST_MS)
-                                                pc.exo()?.pause()
+                                    val e = pc.exo()
+                                    if (scratch && e != null) {
+                                        if (velocity > 20f) {
+                                            // Forward: the song runs faster and higher-pitched, like a pushed record.
+                                            val speed = (velocity / IDLE_DEGREES_PER_SECOND).coerceIn(0.25f, 4f)
+                                            if (kotlin.math.abs(speed - lastSpeed) > 0.08f) {
+                                                e.playbackParameters = PlaybackParameters(speed, speed)
+                                                lastSpeed = speed
                                             }
+                                            e.play()
+                                            pendingMs = 0f
+                                        } else if (velocity < -20f) {
+                                            // Backward: hop back in small steps while playing, so it replays chunks.
+                                            if (lastSpeed != 1f) {
+                                                e.playbackParameters = PlaybackParameters(1f, 1f)
+                                                lastSpeed = 1f
+                                            }
+                                            val now = SystemClock.uptimeMillis()
+                                            if (now - lastSeek >= 110L) {
+                                                pc.seekTo((e.currentPosition + pendingMs.toLong()).coerceAtLeast(0L))
+                                                pendingMs = 0f
+                                                lastSeek = now
+                                            }
+                                            e.play()
+                                        } else {
+                                            e.pause()
                                         }
+                                    } else if (e != null) {
+                                        // Silent scrub: just move the playhead.
+                                        val now = SystemClock.uptimeMillis()
+                                        if (now - lastSeek >= SEEK_INTERVAL_MS && pendingMs != 0f) {
+                                            val target = (e.currentPosition + pendingMs.toLong())
+                                                .coerceIn(0L, if (durationMs > 0) durationMs else Long.MAX_VALUE)
+                                            pc.seekTo(target)
+                                            pendingMs = 0f
+                                            lastSeek = now
+                                        }
+                                    }
+                                    // Holding the record still stops the sound.
+                                    idle?.cancel()
+                                    idle = scope.launch {
+                                        delay(120)
+                                        pc.exo()?.pause()
                                     }
                                     change.consume()
                                 }
                             } while (change.pressed)
-                            burst?.cancel()
+                            idle?.cancel()
                             touching = false
+                            pc.exo()?.playbackParameters = originalParams
                             if (wasPlaying) pc.exo()?.play() else pc.exo()?.pause()
                         }
                     },
