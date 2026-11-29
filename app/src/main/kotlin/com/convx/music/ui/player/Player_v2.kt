@@ -2225,6 +2225,8 @@ private fun rememberSwipeCardModifier(
     travelPx * swipeDistancePercent.coerceIn(10, 100) / 100f
     }
     val currentOnCommit by rememberUpdatedState(onCommit)
+    val swipeHapticContext = androidx.compose.ui.platform.LocalContext.current
+    val swipeHaptic = remember { com.convx.music.playback.haptics.SwipeProgressHaptic(swipeHapticContext) }
 
     return Modifier
         .graphicsLayer { carouselCard(offsetXAnimatable.value, travelPx) }
@@ -2237,8 +2239,10 @@ private fun rememberSwipeCardModifier(
                         onDragStart = {
                             velocityTracker.resetTracking()
                             rawX = offsetXAnimatable.value
+                            swipeHaptic.reset()
                         },
                         onDragCancel = {
+                            swipeHaptic.reset()
                             coroutineScope.launch { offsetXAnimatable.animateTo(0f, SwipeHomeSpring) }
                         },
                         onHorizontalDrag = { change, dragAmount ->
@@ -2250,6 +2254,7 @@ private fun rememberSwipeCardModifier(
                             // Nothing that way: follow at a third, like pulling on elastic.
                             val blocked = (rawX > 0f && !canSkipPrevious) || (rawX < 0f && !canSkipNext)
                             val shown = if (blocked) rawX * 0.3f else rubberBand(rawX, travelPx)
+                            swipeHaptic.update(if (blocked) 0f else shown / autoSwipeThreshold)
                             coroutineScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                                 offsetXAnimatable.animateTo(shown, SwipeFollowSpring)
                             }
@@ -2264,6 +2269,7 @@ private fun rememberSwipeCardModifier(
                             val flung = kotlin.math.abs(velocityX) > SwipeFlingDpPerSecond * density &&
                                 kotlin.math.sign(velocityX) == kotlin.math.sign(current)
                             val far = kotlin.math.abs(current) > autoSwipeThreshold
+                            swipeHaptic.reset()
                             val forward = current < 0f
                             val allowed = if (forward) canSkipNext else canSkipPrevious
                             coroutineScope.launch {

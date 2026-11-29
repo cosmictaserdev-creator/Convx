@@ -14,23 +14,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,13 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.media3.common.PlaybackParameters
+import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.convx.music.playback.PlayerConnection
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 
@@ -74,16 +74,8 @@ fun DiscModeHost(playerConnection: PlayerConnection?) {
     }
 }
 
-private enum class DiscTouchMode(val label: String) {
-    SCRUB("Silent scrub"),
-    SCRATCH("Scratch"),
-}
-
-/** One full turn of the platter moves the song by this much, like a 33 rpm record. */
-private const val MS_PER_REVOLUTION = 1800f
+/** The disc turns this many degrees a second at normal speed, like a 33 rpm record. */
 private const val IDLE_DEGREES_PER_SECOND = 200f
-private const val SEEK_INTERVAL_MS = 45L
-private const val SCRATCH_BURST_MS = 90L
 
 private fun PlayerConnection.exo() = runCatching { player }.getOrNull()
 
@@ -92,40 +84,87 @@ private fun formatTime(ms: Long): String {
     return "%d:%02d".format(total / 60, total % 60)
 }
 
+/** Gives the song back to the normal player at the spot the disc left it. */
+private fun handBack(pc: PlayerConnection, engine: DiscEngine) {
+    val position = engine.positionMs
+    val wasPlaying = engine.playing
+    engine.stop()
+    val exo = pc.exo() ?: return
+    exo.seekTo(position)
+    if (wasPlaying) exo.play() else exo.pause()
+}
+
 @Composable
 private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
+    val context = LocalContext.current
     val meta by pc.mediaMetadata.collectAsState()
-    val playing by pc.isPlaying.collectAsState()
     val scope = rememberCoroutineScope()
 
-    var touchMode by remember { mutableStateOf(DiscTouchMode.SCRATCH) }
+    var engine by remember { mutableStateOf<DiscEngine?>(null) }
+    var status by remember { mutableStateOf("Loading song…") }
+    var wantPlay by remember { mutableStateOf(pc.exo()?.playWhenReady == true) }
+    var enginePlaying by remember { mutableStateOf(wantPlay) }
     var angle by remember { mutableFloatStateOf(0f) }
     var touching by remember { mutableStateOf(false) }
     var repeating by remember { mutableStateOf<Int?>(null) }
     var position by remember { mutableLongStateOf(0L) }
+    var shownRate by remember { mutableFloatStateOf(0f) }
     var bpm by remember { mutableFloatStateOf(120f) }
     val taps = remember { mutableListOf<Long>() }
+    val latestEngine = rememberUpdatedState(engine)
 
-    LaunchedEffect(Unit) {
+    // Load the song into the disc's own player whenever the song changes.
+    val mediaId = meta?.id
+    LaunchedEffect(mediaId) {
+        engine?.stop()
+        engine = null
+        val id = mediaId ?: return@LaunchedEffect
+        if (!(id.startsWith("content://") || id.startsWith("file://"))) {
+            status = "Disc Mode needs a song stored on this device"
+            return@LaunchedEffect
+        }
+        status = "Loading song…"
+        val pcm = decodeDiscPcm(context, id.toUri())
+        if (pcm == null) {
+            status = "Couldn't read this song"
+            return@LaunchedEffect
+        }
+        val exo = pc.exo() ?: return@LaunchedEffect
+        val startMs = exo.currentPosition
+        // From here the disc's player is the one you hear; the normal player waits paused.
+        exo.pause()
+        val created = DiscEngine(pcm)
+        created.start(startMs, wantPlay)
+        engine = created
+        enginePlaying = wantPlay
+        status = ""
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { latestEngine.value?.let { handBack(pc, it) } }
+    }
+
+    LaunchedEffect(engine) {
+        val e = engine ?: return@LaunchedEffect
         while (true) {
-            pc.exo()?.let { position = it.currentPosition.coerceAtLeast(0L) }
-            delay(100)
+            position = e.positionMs
+            shownRate = e.currentRate
+            kotlinx.coroutines.delay(50)
         }
     }
 
-    // The record turns by itself while music plays and nobody is holding it.
-    LaunchedEffect(playing, touching) {
-        if (playing && !touching) {
-            var last = androidx.compose.runtime.withFrameNanos { it }
-            while (true) {
-                val now = androidx.compose.runtime.withFrameNanos { it }
-                angle = (angle + (now - last) / 1e9f * IDLE_DEGREES_PER_SECOND) % 360f
-                last = now
-            }
+    // The disc turns with the song when nobody is holding it.
+    LaunchedEffect(engine) {
+        val e = engine ?: return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            if (!touching) angle = (angle + e.currentRate * IDLE_DEGREES_PER_SECOND * (now - last) / 1e9f) % 360f
+            last = now
         }
     }
 
-    val durationMs = (meta?.duration ?: 0) * 1000L
+    val durationMs = engine?.durationMs ?: ((meta?.duration ?: 0) * 1000L)
 
     Column(
         Modifier
@@ -171,24 +210,19 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
                     .aspectRatio(1f)
-                    .pointerInput(touchMode) {
+                    .pointerInput(engine) {
+                        val e = engine ?: return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown()
                             val center = Offset(size.width / 2f, size.height / 2f)
-                            val exo = pc.exo()
-                            val wasPlaying = exo?.playWhenReady == true
-                            val originalParams = exo?.playbackParameters ?: PlaybackParameters.DEFAULT
-                            val scratch = touchMode == DiscTouchMode.SCRATCH
-                            touching = true
                             // A hand on the record stops it, as on a real deck.
-                            exo?.pause()
+                            touching = true
+                            e.touchRate = 0f
+                            e.touchStamp = SystemClock.uptimeMillis()
+                            e.touching = true
                             var previous = atan2(down.position.y - center.y, down.position.x - center.x)
                             var lastTime = down.uptimeMillis
                             var velocity = 0f
-                            var pendingMs = 0f
-                            var lastSeek = 0L
-                            var idle: Job? = null
-                            var lastSpeed = 1f
                             do {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull() ?: break
@@ -201,83 +235,45 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
                                     angle += delta
                                     val dt = (change.uptimeMillis - lastTime).coerceAtLeast(1L)
                                     lastTime = change.uptimeMillis
-                                    velocity = velocity * 0.6f + (delta / dt * 1000f) * 0.4f
-                                    pendingMs += delta / 360f * MS_PER_REVOLUTION
-                                    val e = pc.exo()
-                                    if (scratch && e != null) {
-                                        if (velocity > 20f) {
-                                            // Forward: the song runs faster and higher-pitched, like a pushed record.
-                                            val speed = (velocity / IDLE_DEGREES_PER_SECOND).coerceIn(0.25f, 4f)
-                                            if (kotlin.math.abs(speed - lastSpeed) > 0.08f) {
-                                                e.playbackParameters = PlaybackParameters(speed, speed)
-                                                lastSpeed = speed
-                                            }
-                                            e.play()
-                                            pendingMs = 0f
-                                        } else if (velocity < -20f) {
-                                            // Backward: hop back in small steps while playing, so it replays chunks.
-                                            if (lastSpeed != 1f) {
-                                                e.playbackParameters = PlaybackParameters(1f, 1f)
-                                                lastSpeed = 1f
-                                            }
-                                            val now = SystemClock.uptimeMillis()
-                                            if (now - lastSeek >= 110L) {
-                                                pc.seekTo((e.currentPosition + pendingMs.toLong()).coerceAtLeast(0L))
-                                                pendingMs = 0f
-                                                lastSeek = now
-                                            }
-                                            e.play()
-                                        } else {
-                                            e.pause()
-                                        }
-                                    } else if (e != null) {
-                                        // Silent scrub: just move the playhead.
-                                        val now = SystemClock.uptimeMillis()
-                                        if (now - lastSeek >= SEEK_INTERVAL_MS && pendingMs != 0f) {
-                                            val target = (e.currentPosition + pendingMs.toLong())
-                                                .coerceIn(0L, if (durationMs > 0) durationMs else Long.MAX_VALUE)
-                                            pc.seekTo(target)
-                                            pendingMs = 0f
-                                            lastSeek = now
-                                        }
-                                    }
-                                    // Holding the record still stops the sound.
-                                    idle?.cancel()
-                                    idle = scope.launch {
-                                        delay(120)
-                                        pc.exo()?.pause()
-                                    }
+                                    velocity = velocity * 0.5f + (delta / dt * 1000f) * 0.5f
+                                    // The song moves exactly as fast and as far as your finger turns the disc.
+                                    e.touchRate = (velocity / IDLE_DEGREES_PER_SECOND).coerceIn(-8f, 8f)
+                                    e.touchStamp = SystemClock.uptimeMillis()
                                     change.consume()
                                 }
                             } while (change.pressed)
-                            idle?.cancel()
+                            e.touching = false
                             touching = false
-                            pc.exo()?.playbackParameters = originalParams
-                            if (wasPlaying) pc.exo()?.play() else pc.exo()?.pause()
                         }
                     },
             )
+            if (status.isNotEmpty()) {
+                Text(
+                    status,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xCC000000))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
         }
 
         Text(
-            "${formatTime(position)}  /  ${formatTime(durationMs)}",
+            "${formatTime(position)}  /  ${formatTime(durationMs)}    ×${"%.2f".format(shownRate)}",
             color = Color(0xFFAAAAAA),
             fontSize = 13.sp,
-            modifier = Modifier.padding(bottom = 10.dp),
+            modifier = Modifier.padding(bottom = 6.dp),
         )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DiscTouchMode.entries.forEach { m ->
-                Chip(m.label, selected = touchMode == m) { touchMode = m }
-            }
-        }
 
         Text(
             "BEAT REPEAT  ·  hold a pad",
             color = Color(0xFF888888),
             fontSize = 11.sp,
             letterSpacing = 1.5.sp,
-            modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+            modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(4, 8, 16).forEach { denominator ->
@@ -286,23 +282,16 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     active = repeating == denominator,
                     modifier = Modifier
                         .weight(1f)
-                        .pointerInput(denominator, bpm) {
+                        .pointerInput(denominator, bpm, engine) {
                             detectTapGestures(
                                 onPress = {
-                                    val exo = pc.exo() ?: return@detectTapGestures
+                                    val e = engine ?: return@detectTapGestures
                                     // 1/4 note = one beat, 1/8 = half a beat, 1/16 = a quarter of a beat.
-                                    val lengthMs = (60000f / bpm * 4f / denominator).coerceAtLeast(40f)
-                                    val start = (exo.currentPosition - lengthMs.toLong()).coerceAtLeast(0L)
-                                    exo.play()
+                                    val seconds = 60f / bpm * 4f / denominator
+                                    e.beginLoop((seconds * e.sampleRate).toInt().coerceAtLeast(200))
                                     repeating = denominator
-                                    val job = scope.launch {
-                                        while (isActive) {
-                                            pc.seekTo(start)
-                                            delay(lengthMs.toLong())
-                                        }
-                                    }
                                     tryAwaitRelease()
-                                    job.cancel()
+                                    e.endLoop()
                                     repeating = null
                                 },
                             )
@@ -315,10 +304,10 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Chip("−", selected = false) { bpm = (bpm - 1f).coerceAtLeast(60f) }
+            Chip("−") { bpm = (bpm - 1f).coerceAtLeast(60f) }
             Text("${bpm.roundToInt()} BPM", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Chip("+", selected = false) { bpm = (bpm + 1f).coerceAtMost(200f) }
-            Chip("TAP", selected = false) {
+            Chip("+") { bpm = (bpm + 1f).coerceAtMost(200f) }
+            Chip("TAP") {
                 val now = SystemClock.uptimeMillis()
                 if (taps.isNotEmpty() && now - taps.last() > 2000) taps.clear()
                 taps.add(now)
@@ -337,10 +326,20 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
         ) {
             Text("⏮", color = Color.White, fontSize = 30.sp, modifier = Modifier.clip(CircleShape).clickable { pc.seekToPrevious() }.padding(10.dp))
             Box(
-                Modifier.size(64.dp).clip(CircleShape).background(Color.White).clickable { pc.togglePlayPause() },
+                Modifier.size(64.dp).clip(CircleShape).background(Color.White).clickable {
+                    val e = engine
+                    if (e != null) {
+                        e.playing = !e.playing
+                        wantPlay = e.playing
+                        enginePlaying = e.playing
+                    } else {
+                        wantPlay = !wantPlay
+                        enginePlaying = wantPlay
+                    }
+                },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (playing) "❚❚" else "▶", color = Color.Black, fontSize = 22.sp)
+                Text(if (enginePlaying) "❚❚" else "▶", color = Color.Black, fontSize = 22.sp)
             }
             Text("⏭", color = Color.White, fontSize = 30.sp, modifier = Modifier.clip(CircleShape).clickable { pc.seekToNext() }.padding(10.dp))
         }
@@ -348,15 +347,15 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
 }
 
 @Composable
-private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun Chip(label: String, onClick: () -> Unit) {
     Text(
         label,
-        color = if (selected) Color.Black else Color.White,
+        color = Color.White,
         fontSize = 14.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) Color(0xFFFF6A3D) else Color(0xFF26262B))
+            .background(Color(0xFF26262B))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     )

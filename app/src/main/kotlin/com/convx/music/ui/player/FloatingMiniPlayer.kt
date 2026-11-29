@@ -279,6 +279,8 @@ fun FloatingMiniPlayer(
     }
     // Express the commit distance as a screen-width fraction so sensitivity scales predictably.
     val configuration = LocalConfiguration.current
+    val swipeHapticContext = androidx.compose.ui.platform.LocalContext.current
+    val swipeHaptic = remember { com.convx.music.playback.haptics.SwipeProgressHaptic(swipeHapticContext) }
     val autoSwipeThreshold = remember(swipeSensitivity, configuration.screenWidthDp, densityScale) {
         val screenWidthPx = configuration.screenWidthDp * densityScale
         (screenWidthPx * (0.45f - 0.33f * swipeSensitivity.coerceIn(0f, 1f))).roundToInt()
@@ -359,6 +361,7 @@ fun FloatingMiniPlayer(
                     val allowSwipe = swipeEnabled && isEdgeZone
                     dragStartTime = System.currentTimeMillis()
                     totalDragDistance = 0f
+                    swipeHaptic.reset()
                     var lastAdjustedX = 0f
                     var maxAbsY = 0f
                     // Track drag distance locally; the animation updates asynchronously.
@@ -408,6 +411,7 @@ fun FloatingMiniPlayer(
                                     change.consume()
                                 }
                                 slideX += delta
+                                swipeHaptic.update(slideX / autoSwipeThreshold)
                                 coroutineScope.launch { offsetXAnimatable.snapTo(slideX) }
                             }
                         } else if (totalDragDistance > viewConfig.touchSlop) {
@@ -447,6 +451,7 @@ fun FloatingMiniPlayer(
                             playerConnection.seekToNext()
                         }
                     }
+                    swipeHaptic.reset()
                     if (totalDragDistance > viewConfig.touchSlop) onSnapRelease()
                     coroutineScope.launch {
                         offsetXAnimatable.animateTo(0f, animationSpec)
