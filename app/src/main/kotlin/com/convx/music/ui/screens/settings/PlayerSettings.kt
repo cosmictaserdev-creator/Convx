@@ -148,7 +148,7 @@ fun PlayerSettings(
     )
     val (hapticLead, onHapticLeadChange) = rememberPreference(
         MusicHapticsLeadKey,
-        defaultValue = 30f
+        defaultValue = 0f
     )
     val (liveVisualizer, onLiveVisualizerChange) = rememberPreference(
         VisualizerEnabledKey,

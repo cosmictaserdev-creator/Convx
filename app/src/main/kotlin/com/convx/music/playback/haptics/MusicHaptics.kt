@@ -303,7 +303,7 @@ class MusicHaptics(
         const val LEAD_MS = 12L
 
         /** The user's extra lead before they change it, in milliseconds. */
-        const val DEFAULT_LEAD_MS = 30L
+        const val DEFAULT_LEAD_MS = 0L
 
         /** A pulse more than this late is dropped instead of firing off the beat. */
         const val STALE_MS = 40L
