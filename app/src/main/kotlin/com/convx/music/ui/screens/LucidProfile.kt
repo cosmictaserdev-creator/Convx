@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +51,7 @@ import com.convx.music.LocalDatabase
 import com.convx.music.constants.LucidAvatarPathKey
 import com.convx.music.constants.LucidNameKey
 import com.convx.music.ui.component.AccountAvatar
+import com.convx.music.ui.component.LucidField
 import com.convx.music.ui.theme.LucidFontFamily
 import com.convx.music.utils.dataStore
 import com.convx.music.utils.rememberPreference
@@ -170,15 +170,7 @@ fun LucidProfileScreen(navController: NavController) {
             color = Cream,
         )
         Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
-            value = draft,
-            onValueChange = { if (it.length <= 32) draft = it },
-            singleLine = true,
-            label = { Text("Your name") },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        LucidField(value = draft, onValueChange = { if (it.length <= 32) draft = it }, placeholder = "Your name")
         if (draft.trim() != name) {
             Spacer(Modifier.height(10.dp))
             Box(

@@ -26,8 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -139,22 +137,7 @@ fun LucidWelcome() {
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(24.dp))
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { if (it.length <= 32) name = it },
-                        singleLine = true,
-                        placeholder = { Text("Your name", color = Dim) },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Cream,
-                            unfocusedBorderColor = Dim,
-                            cursorColor = Cream,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    LucidField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Your name")
                 }
             }
         }
