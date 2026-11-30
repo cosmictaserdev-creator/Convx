@@ -150,14 +150,7 @@ class WelcomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (intent.getBooleanExtra("FORCE_SHOW", false)) {
-            lifecycleScope.launch {
-                dataStore.edit { it[com.convx.music.constants.OnboardingCompleteKey] = false }
-                finishOnboarding()
-            }
-        } else {
-            finishOnboarding()
-        }
+        finishOnboarding()
     }
 
     private fun finishOnboarding() {

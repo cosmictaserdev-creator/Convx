@@ -56,3 +56,5 @@ blur-widget-demo (MIT License)
   Used for: the approach of opting widgets into Samsung One UI's native wallpaper blur (the two provider attributes
   plus a translucent @android:id/background root). Implemented in
   app/src/main/kotlin/com/convx/music/widget/OneUiBlur.kt and ConvxWidgetManager.kt.
+
+Lucid is a fork of Convx (https://github.com/cosmictaserdev-creator/Convx), GPL-3.0.

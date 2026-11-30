@@ -67,7 +67,7 @@ private val PageSeeds = intArrayOf(
 fun AndroidOnboardingHost(navController: NavController, onYouTubeLoginRequest: () -> Unit) {
     val context = LocalContext.current
     val dataStore = context.dataStore
-    val shown = remember { MutableTransitionState(!(dataStore[OnboardingCompleteKey] ?: (dataStore[com.convx.music.constants.IsFirstRunKey] == false))) }
+    val shown = remember { MutableTransitionState(false) }
     if (!shown.currentState && !shown.targetState) return
 
     val scope = rememberCoroutineScope()

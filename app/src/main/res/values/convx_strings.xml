@@ -59,7 +59,7 @@
     <string name="excluded_folders">Excluded folders</string>
     <string name="excluded_folders_desc">Choose which on-device folders local-only mode scans</string>
     <string name="excluded_folders_empty">No folders with music found yet. Tap Scan device to look again.</string>
-    <string name="excluded_folders_permission">Convx needs permission to read audio on this device before it can list your folders.</string>
+    <string name="excluded_folders_permission">Lucid needs permission to read audio on this device before it can list your folders.</string>
     <string name="excluded_folders_custom">Excluded by hand</string>
     <string name="exclude_folder_add">Add folder</string>
     <string name="v2_menu_add">Add</string>
@@ -75,7 +75,7 @@
     <string name="v2_route_more">Audio options…</string>
     <string name="v2_menu_more">More…</string>
     <string name="save_downloads_to_music">Save downloads to Music folder</string>
-    <string name="save_downloads_to_music_desc">Also keep each download as an M4A file in Music/Convx, playable in any app</string>
+    <string name="save_downloads_to_music_desc">Also keep each download as an M4A file in Music/Lucid, playable in any app</string>
     <string name="audio_quality_settings">Audio Quality Settings</string>
     <string name="queue_playing_next">Playing Next</string>
     <string name="queue_playing_from">From %1$s</string>
@@ -157,11 +157,11 @@
     <string name="convx_canvas_desc">Replaces the static album artwork in the player with a looping animated video when one is available for the current song</string>
     <string name="canvas_source">Canvas source</string>
     <string name="canvas_source_auto">Auto</string>
-    <string name="canvas_source_auto_desc">Tries Spotify first, then Apple Music, Convx and Tidal. Picks the best match for the current song automatically</string>
+    <string name="canvas_source_auto_desc">Tries Spotify first, then Apple Music, Lucid and Tidal. Picks the best match for the current song automatically</string>
     <string name="canvas_source_apple_music">Apple Music</string>
     <string name="canvas_source_apple_music_desc">Uses Apple Music&#8217;s animated visuals exclusively. Only shows a canvas if Apple Music has one for the playing song</string>
-    <string name="canvas_source_convx">Convx</string>
-    <string name="canvas_source_convx_desc">Uses the Convx curated canvas library exclusively. Only shows a canvas if one has been added for the playing song</string>
+    <string name="canvas_source_convx">Lucid</string>
+    <string name="canvas_source_convx_desc">Uses the Lucid curated canvas library exclusively. Only shows a canvas if one has been added for the playing song</string>
     <string name="canvas_source_tidal">Tidal</string>
     <string name="canvas_source_tidal_desc">Uses Tidal&#8217;s animated visuals exclusively. Only shows a canvas if Tidal has one for the playing song</string>
     <string name="canvas_source_spotify">Spotify</string>
@@ -490,7 +490,7 @@
     <string name="enable_scrobbling">Enable scrobbling</string>
     <string name="lastfm_now_playing">Send Now Playing</string>
     <string name="last_fm_send_likes">Send Likes/Unlikes</string>
-    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in Convx</string>
+    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in Lucid</string>
     <string name="logging_in">Logging in…</string>
 
     <string name="scrobbling_configuration">Scrobbling Configuration</string>
@@ -559,7 +559,7 @@
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (Letter by Letter)</string>
     <string name="lyrics_animation_bitchord">Chord Sync</string>
-    <string name="convx_1">Convx (Fluid)</string>
+    <string name="convx_1">Lucid (Fluid)</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
@@ -589,19 +589,19 @@
     <string name="wrapped_total_artists_subtitle">unique artists</string>
     <string name="wrapped_total_songs_title">You listened to</string>
     <string name="wrapped_total_songs_subtitle">unique songs</string>
-    <string name="wrapped_intro_title">Convx</string>
+    <string name="wrapped_intro_title">Lucid</string>
     <string name="wrapped_intro_subtitle">it\'s time to see what you\'ve been listening to</string>
     <string name="wrapped_intro_button">let\'s go!</string>
-    <string name="wrapped_end_thanks">Thanks for listening with Convx!</string>
+    <string name="wrapped_end_thanks">Thanks for listening with Lucid!</string>
     <string name="wrapped_end_create_playlist">Create Your Wrapped Playlist</string>
     <string name="wrapped_end_creating_playlist">Creating...</string>
     <string name="wrapped_end_playlist_saved">Playlist Saved</string>
-    <string name="wrapped_logo_content_description">Convx Logo</string>
+    <string name="wrapped_logo_content_description">Lucid Logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">YOUR WRAPPED IS READY!</string>
     <string name="wrapped_ready_subtitle">Time to see what you loved this year.</string>
     <string name="wrapped_thank_you">Thank you for listening</string>
-    <string name="wrapped_special_thanks">Special thanks to the open-source community whose work Convx is built on</string>
+    <string name="wrapped_special_thanks">Special thanks to the open-source community whose work Lucid is built on</string>
     <string name="wrapped_close">Close wrapped</string>
     <string name="wrapped_playlist_title">Your %s Wrapped</string>
     <string name="wrapped_create_playlist">Create playlist</string>
@@ -632,7 +632,7 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- Convx Equalizer Strings -->
-    <string name="convx_equalizer">Convx Equalizer</string>
+    <string name="convx_equalizer">Lucid Equalizer</string>
     <string name="convx_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
@@ -640,7 +640,7 @@
     <string name="eq_label_mid">Mids</string>
     <string name="eq_label_treble">Treble</string>
     <string name="eq_preset_flat">Flat</string>
-    <string name="eq_preset_convx_signature">Convx Signature</string>
+    <string name="eq_preset_convx_signature">Lucid Signature</string>
     <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_spatial">3D Stage</string>
     <string name="eq_preset_bass_boost">Bass Boost</string>
@@ -657,9 +657,9 @@
     <string name="eq_preset_dirac_music">Dirac Music</string>
     <string name="eq_preset_dirac_movie">Dirac Movie</string>
     <string name="eq_preset_dirac_game">Dirac Game</string>
-    <string name="eq_enable_title">Convx Equalizer</string>
+    <string name="eq_enable_title">Lucid Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_convx">Convx Signature</string>
+    <string name="eq_label_convx">Lucid Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -677,9 +677,9 @@
     <string name="plays">plays</string>
     <string name="casting_to">Casting to %s</string>
     <string name="progress_percent">Progress %s%%</string>
-    <string name="listening_to_convx">Listening to Convx</string>
+    <string name="listening_to_convx">Listening to Lucid</string>
     <string name="listen_on_youtube_music">Listen on YouTube Music</string>
-    <string name="visit_convx">Visit Convx</string>
+    <string name="visit_convx">Visit Lucid</string>
     <string name="open">Open</string>
     <string name="failed_to_create_image">Failed to create image: %s</string>
     <string name="copied_title">Copied Title</string>
@@ -696,13 +696,13 @@
     <!-- Widget strings -->
     <string name="album_art">Album art</string>
     <string name="no_song_playing">No song playing</string>
-    <string name="tap_to_open">Tap to open Convx</string>
+    <string name="tap_to_open">Tap to open Lucid</string>
     <string name="previous">Previous</string>
     <string name="play_pause">Play/Pause</string>
     <string name="next">Next</string>
     <string name="like">Like</string>
     <string name="not_playing">No song playing</string>
-    <string name="tap_to_play">Tap to open Convx</string>
+    <string name="tap_to_play">Tap to open Lucid</string>
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="queue_widget_description">Music player with queue preview</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
@@ -935,7 +935,7 @@
     <string name="crash_share_logs">Share Logs</string>
     <string name="copy_logs">Copy Logs</string>
     <string name="crash_share_title">Share crash report</string>
-    <string name="crash_report_subject">Convx Crash Report</string>
+    <string name="crash_report_subject">Lucid Crash Report</string>
     <string name="crash_close">Close</string>
     <string name="crash_no_log">No crash log available</string>
 
@@ -989,7 +989,7 @@
     <string name="delete_from_history">Delete from history</string>
     <string name="re_listen">Re-listen</string>
     <string name="hold_to_recognize">Hold search icon to recognize music</string>
-    <string name="play_on_app">Play on Convx</string>
+    <string name="play_on_app">Play on Lucid</string>
     <string name="recognized_track">Recognized Track</string>
 
     <!-- CSV Import Strings -->
@@ -1028,9 +1028,9 @@
     <string name="discord_rpc_preview">Rich Presence Preview</string>
     <string name="discord_presence">Presence</string>
     <string name="discord_connect_description">Sign in with Discord to share what you\'re listening to</string>
-    <string name="discord_playing_convx">Playing Convx</string>
-    <string name="discord_watching_convx">Watching Convx</string>
-    <string name="discord_competing_convx">Competing in Convx</string>
+    <string name="discord_playing_convx">Playing Lucid</string>
+    <string name="discord_watching_convx">Watching Lucid</string>
+    <string name="discord_competing_convx">Competing in Lucid</string>
     <string name="discord_activity_name">Activity name</string>
     <string name="discord_activity_name_description">Custom name for the activity (leave empty for default)</string>
     <string name="discord_advanced_mode">Advanced mode</string>
@@ -1090,7 +1090,7 @@
 
     <string name="perm_required">Required</string>
     <string name="perm_permissions">Permissions</string>
-    <string name="perm_intro_text">These permissions are required for Convx to function correctly. Please grant them to proceed.</string>
+    <string name="perm_intro_text">These permissions are required for Lucid to function correctly. Please grant them to proceed.</string>
 
     <string name="perm_notif_title">Notifications</string>
     <string name="perm_notif_desc">Know immediately when your music is playing and control it from the notification bar.</string>
@@ -1100,7 +1100,7 @@
 
     <string name="feat_discover">Discover</string>
     <string name="feat_features">Features</string>
-    <string name="feat_intro">Explore everything Convx has to offer for your music journey.</string>
+    <string name="feat_intro">Explore everything Lucid has to offer for your music journey.</string>
 
     <string name="feat_lyrics_title">Smart Lyrics</string>
     <string name="feat_lyrics_desc">Enjoy synchronized, word-by-word lyrics for millions of songs.</string>
@@ -1130,7 +1130,7 @@
     <string name="welcome_update_status">Updated</string>
     <string name="welcome_update_intro">Ensuring you have the latest features and security improvements.</string>
     <string name="welcome_checking_updates">Checking for updates…</string>
-    <string name="welcome_up_to_date">Convx is up to date!</string>
+    <string name="welcome_up_to_date">Lucid is up to date!</string>
     <string name="welcome_update_available">New version is available: %s</string>
     <string name="welcome_everything_ready">Everything is now up to date</string>
     <string name="commits_title">Commits</string>
@@ -1310,8 +1310,8 @@
     <string name="support_upi">UPI</string>
     <string name="support_kofi">Ko-fi</string>
     <string name="support_kofi_desc">Buy the developer a coffee</string>
-    <string name="donation_prompt_title">Enjoying Convx?</string>
-    <string name="donation_prompt_message">If Convx has been useful to you, consider chipping in a little to help keep it going. Totally optional, never required.</string>
+    <string name="donation_prompt_title">Enjoying Lucid?</string>
+    <string name="donation_prompt_message">If Lucid has been useful to you, consider chipping in a little to help keep it going. Totally optional, never required.</string>
     <string name="donation_prompt_upi">Support via UPI</string>
     <string name="donation_prompt_kofi">Support via Ko-fi</string>
     <string name="donation_prompt_later">Maybe later</string>
@@ -1412,7 +1412,7 @@
     <string name="keep_downloads_in_app">Keep downloads in the app too</string>
     <string name="keep_downloads_in_app_desc">Turn off to keep downloads only in Download/Convx. They then play from Local, and the app\'s own copy is removed to save space.</string>
     <string name="show_downloads_in_local">Show downloads in Local</string>
-    <string name="show_downloads_in_local_desc">List the files saved in Download/Convx under Local music as well as under Downloaded.</string>
+    <string name="show_downloads_in_local_desc">List the files saved in Download/Lucid under Local music as well as under Downloaded.</string>
     <string name="tag_editor_title">Edit tags</string>
     <string name="tag_editor_desc">Change the title, artist, album and more inside the file</string>
     <string name="edit_tags_external">Edit with another app</string>
@@ -1425,7 +1425,7 @@
     <string name="tag_editor_save">Save</string>
     <string name="tag_editor_saved">Tags saved</string>
     <string name="tag_editor_failed">Couldn\'t save the tags. The file was left unchanged.</string>
-    <string name="tag_editor_permission">Allow Convx to edit this file to save the tags</string>
+    <string name="tag_editor_permission">Allow Lucid to edit this file to save the tags</string>
     <string name="hide_status_bar">Hide status bar</string>
     <string name="hide_status_bar_desc">Hide the clock and battery icons for a cleaner, more immersive screen. Swipe down from the top to peek at them.</string>
     <string name="network_storage_reading_tags">Reading tags… %1$d of %2$d</string>
@@ -1448,7 +1448,7 @@
     <string name="jam_reconnecting">Reconnecting…</string>
     <string name="jam_copy">Copy</string>
     <string name="jam_share">Share</string>
-    <string name="jam_share_text">Join my Convx party: %2$s (code %1$s)</string>
+    <string name="jam_share_text">Join my Lucid party: %2$s (code %1$s)</string>
     <string name="jam_now_playing">Now playing</string>
     <string name="jam_members">Members (%1$d of %2$d)</string>
     <string name="jam_you">(you)</string>

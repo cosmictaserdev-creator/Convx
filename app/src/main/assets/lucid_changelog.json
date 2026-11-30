@@ -1,0 +1,118 @@
+{
+  "versions": [
+    {
+      "tag": "v0.0.61",
+      "description": "Lucid 0.0.61 — Convx gets a new name, a new look, and Disc Mode.",
+      "changelog": [
+        {
+          "title": "Disc Mode (New)",
+          "items": [
+            "Player menu → Disc Mode puts the song on a record. Drag it to scratch, rewind or fast-forward; the sound follows your hand, forwards and backwards.",
+            "Beat-repeat pads, BPM readout and tap tempo are built in. Disc Mode plays through its own audio engine and hands the song back to the normal player when you close it."
+          ]
+        },
+        {
+          "title": "Lucid",
+          "items": [
+            "Convx is now Lucid, with a new icon and its own package (com.prxjs.lucid), so it installs next to Convx rather than over it.",
+            "About shows the Lucid wordmark, the version, and a link back to Convx, which this app is forked from.",
+            "The Convx welcome page is gone; the app opens straight in."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.51",
+      "description": "Haptics get quicker and remember songs; swipes get haptics too.",
+      "changelog": [
+        {
+          "title": "Faster Music Haptics",
+          "items": [
+            "Analysis is much quicker, and each song's result is saved on the device, so a song is only analysed once.",
+            "The next song in the queue is prepared ahead of time, and skipping no longer throws away work that was already done."
+          ]
+        },
+        {
+          "title": "Swipe Haptics",
+          "items": [
+            "A soft tick follows your finger while you drag the player card and the mini player."
+          ]
+        },
+        {
+          "title": "Debug Builds",
+          "items": [
+            "Debug APKs are now signed with one fixed key, so a new build installs over the last one without a clean install."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.41",
+      "description": "Caught up with Convx's latest work.",
+      "changelog": [
+        {
+          "title": "Synced with Convx",
+          "items": [
+            "Merged the newest Convx dev work: Fisheye lyrics, the new onboarding, the new home screen and the new opening intro."
+          ]
+        },
+        {
+          "title": "Haptics Timing",
+          "items": [
+            "Music haptics were landing a little early and felt dull. Timing is reworked so pulses land on the beat, and the lead slider now starts at 0 ms."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.31",
+      "description": "Navidrome and a swipe-distance option.",
+      "changelog": [
+        {
+          "title": "Navidrome",
+          "items": [
+            "Navidrome can now be added as a network source next to WebDAV and SMB."
+          ]
+        },
+        {
+          "title": "Swipes",
+          "items": [
+            "New swipe-distance setting: choose how far you have to swipe the player before it skips."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.21",
+      "description": "Music haptics arrive.",
+      "changelog": [
+        {
+          "title": "Music Haptics (New)",
+          "items": [
+            "Settings → Player → Music haptics: the phone vibrates with the bass and treble of the song you are playing.",
+            "A timing slider lets you shift the vibration earlier if your phone lags behind the sound."
+          ]
+        },
+        {
+          "title": "Live Visualizer",
+          "items": [
+            "A live audio visualizer was added."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.11",
+      "description": "The first change.",
+      "changelog": [
+        {
+          "title": "Artist Splitting",
+          "items": [
+            "Songs credited to several artists are now split into separate artists instead of one long name.",
+            "Tapping the artist on such a song opens a picker so you can choose which one to open."
+          ]
+        }
+      ]
+    }
+  ]
+}
