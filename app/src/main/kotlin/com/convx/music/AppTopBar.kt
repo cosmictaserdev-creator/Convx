@@ -130,15 +130,15 @@ fun AppTopBar(
                     leading = {
                         // SF Pro Text is wider than Apple's Display face at this size.
                         Text(
-                            text = titleRes?.let { stringResource(it) } ?: "",
+                            text = if (effectiveRoute == Screens.Home.route) "Lucid" else titleRes?.let { stringResource(it) } ?: "",
                             style = AppTheme.typography.titleLarge.copy(
-                                fontFamily = SfProFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 34.sp,
+                                fontFamily = if (effectiveRoute == Screens.Home.route) com.convx.music.ui.theme.LucidFontFamily else SfProFontFamily,
+                                fontWeight = if (effectiveRoute == Screens.Home.route) FontWeight.Normal else FontWeight.Bold,
+                                fontSize = if (effectiveRoute == Screens.Home.route) 40.sp else 34.sp,
                                 lineHeight = 41.sp,
-                                letterSpacing = (-0.6).sp,
+                                letterSpacing = if (effectiveRoute == Screens.Home.route) 0.sp else (-0.6).sp,
                             ),
-                            color = topBarTitleColor,
+                            color = if (effectiveRoute == Screens.Home.route) androidx.compose.ui.graphics.Color(0xFFF2EADF) else topBarTitleColor,
                             maxLines = 1,
                             modifier = if (showRail) Modifier else Modifier.height(41.dp),
                         )

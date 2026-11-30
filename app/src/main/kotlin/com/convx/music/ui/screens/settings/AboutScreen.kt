@@ -125,11 +125,11 @@ fun AboutScreen(
                 text = "Lucid",
                 fontFamily = LucidFont,
                 style = AppTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 48.sp,
-                    letterSpacing = 2.sp
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 60.sp,
+                    letterSpacing = 0.sp
                 ),
-                color = AppTheme.colorScheme.onSurface
+                color = Color(0xFFF2EADF)
             )
 
             Spacer(modifier = Modifier.height(16.dp))

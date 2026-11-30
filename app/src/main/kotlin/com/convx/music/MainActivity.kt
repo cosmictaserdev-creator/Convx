@@ -218,7 +218,7 @@ class MainActivity : ComponentActivity() {
                     listenHistorySettingsRepository = ValueProvider { listenHistorySettingsRepository },
                     observePlaylists = observePlaylists,
                 )
-                if (showIntro) com.convx.music.ui.component.ConvxIntro(onFinished = { showIntro = false })
+                if (showIntro) com.convx.music.ui.component.LucidIntro(onFinished = { showIntro = false })
                 com.convx.music.ui.player.DiscModeHost(playerConnection)
             }
         }
