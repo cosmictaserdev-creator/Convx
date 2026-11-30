@@ -1133,3 +1133,7 @@ val PlayerInlineLyricsKey = booleanPreferencesKey("playerInlineLyrics")
 val FisheyeZoomKey = floatPreferencesKey("fisheyeZoom")
 val FisheyeRadiusKey = floatPreferencesKey("fisheyeRadius")
 val FisheyeTextSizeKey = floatPreferencesKey("fisheyeTextSize")
+
+val LucidNameKey = stringPreferencesKey("lucidName")
+val LucidAvatarPathKey = stringPreferencesKey("lucidAvatarPath")
+val LucidWelcomeDoneKey = booleanPreferencesKey("lucidWelcomeDone")

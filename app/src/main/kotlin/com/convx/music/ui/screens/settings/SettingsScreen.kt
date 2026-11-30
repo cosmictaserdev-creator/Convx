@@ -140,7 +140,7 @@ fun SettingsScreen(
                 listState = rememberLazyListState(),
             ) {
                 item("profile") {
-                    ProfileCard(accountName, accountImageUrl) { navController.navigate("settings/account") }
+                    ProfileCard { navController.navigate("profile") }
                 }
                 if (query.isBlank()) item("localOnly") {
                     Spacer(Modifier.height(20.dp))
@@ -299,8 +299,10 @@ private fun LocalOnlyRow() {
 }
 
 @Composable
-private fun ProfileCard(accountName: String, accountImageUrl: String?, onClick: () -> Unit) {
-    val signedIn = accountName.isNotBlank() && !accountName.equals("Guest", ignoreCase = true)
+private fun ProfileCard(onClick: () -> Unit) {
+    val (profileName) = rememberPreference(com.convx.music.constants.LucidNameKey, defaultValue = "")
+    val (profileAvatar) = rememberPreference(com.convx.music.constants.LucidAvatarPathKey, defaultValue = "")
+    val named = profileName.isNotBlank()
     Row(
         Modifier
             .fillMaxWidth()
@@ -311,20 +313,20 @@ private fun ProfileCard(accountName: String, accountImageUrl: String?, onClick: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AccountAvatar(
-            imageUrl = accountImageUrl.takeIf { signedIn },
-            name = accountName.takeIf { signedIn }.orEmpty(),
+            imageUrl = profileAvatar.takeIf { it.isNotBlank() }?.let { "file://$it" },
+            name = profileName,
             size = 60.dp,
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(
-                if (signedIn) accountName else "Sign in",
+                if (named) profileName else "Set up your profile",
                 style = IosTheme.typography.title3,
                 fontWeight = FontWeight.SemiBold,
                 color = IosTheme.colors.label,
                 maxLines = 1,
             )
             Text(
-                if (signedIn) "YouTube Music, sync and more" else "YouTube Music, Spotify and more",
+                "Profile, listening time and accounts",
                 style = IosTheme.typography.footnote,
                 color = IosTheme.colors.secondaryLabel,
                 maxLines = 1,

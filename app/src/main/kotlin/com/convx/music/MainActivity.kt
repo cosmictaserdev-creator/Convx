@@ -219,6 +219,7 @@ class MainActivity : ComponentActivity() {
                     observePlaylists = observePlaylists,
                 )
                 if (showIntro) com.convx.music.ui.component.LucidIntro(onFinished = { showIntro = false })
+                if (!showIntro) com.convx.music.ui.component.LucidWelcome()
                 com.convx.music.ui.player.DiscModeHost(playerConnection)
             }
         }

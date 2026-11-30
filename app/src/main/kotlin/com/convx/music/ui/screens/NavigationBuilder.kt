@@ -203,6 +203,10 @@ fun NavGraphBuilder.navigationBuilder(
         StatsScreen(navController)
     }
 
+    sharedComposable("profile") {
+        LucidProfileScreen(navController)
+    }
+
     sharedComposable("mood_and_genres") {
         MoodAndGenresScreen(navController, scrollBehavior)
     }
