@@ -5,6 +5,11 @@ import com.convx.music.ui.component.SymbolIcon
 import com.convx.music.ui.ios.compat.AppTheme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
+import com.convx.music.ui.component.PresentingSheetEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -81,12 +86,27 @@ fun SpotifyPlaylistBottomSheet(
         }
     }
 
-    ModalBottomSheet(
+    // A plain dialog instead of the swipeable sheet: that one could settle on "hidden" by itself
+    // a moment after opening and close the picker without a tap.
+    PresentingSheetEffect()
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        sheetState = rememberIosModalSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = AppTheme.colorScheme.surface,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.12f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
+        ) {
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(AppTheme.colorScheme.surface)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -236,6 +256,8 @@ fun SpotifyPlaylistBottomSheet(
                     enabled = selectedIds.isNotEmpty() && !state.isLoading
                 )
             }
+        }
+        }
         }
     }
 }
