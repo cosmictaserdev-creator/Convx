@@ -2658,6 +2658,11 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        if (mediaItem?.mediaId?.startsWith("SPOTIFY_MISSING_") == true) {
+            Toast.makeText(this, "Not downloaded", Toast.LENGTH_SHORT).show()
+            if (player.hasNextMediaItem()) player.seekToNextMediaItem() else player.pause()
+            return
+        }
         val quality = trackQuality
         val advanceQuality = mediaItem != null && mediaItem.mediaId != quality.mediaId
         trackQuality = quality.transition(mediaItem?.mediaId, advanceQuality)

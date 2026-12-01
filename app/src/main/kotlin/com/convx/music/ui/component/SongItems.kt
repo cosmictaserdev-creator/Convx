@@ -49,6 +49,7 @@ import com.convx.music.ui.utils.additiveChrome
 import com.convx.music.utils.joinByBullet
 import com.convx.music.utils.makeTimeString
 import kotlinx.coroutines.flow.first
+import androidx.compose.ui.draw.alpha
 
 @Composable
 fun SongListItem(
@@ -100,6 +101,7 @@ fun SongListItem(
     thumbnailStartInset: Dp = 12.dp,
 ) {
     val swipeEnabled = LocalItemPrefs.current.swipeToSong
+    val missing = song.song.id.startsWith("SPOTIFY_MISSING_")
 
     val content: @Composable () -> Unit = {
         ListItem(
@@ -109,7 +111,7 @@ fun SongListItem(
             titleLetterSpacing = (-0.23).sp,
             subtitle = if (!showSubtitle) null else queueDetailsLine(
                 song.artists.joinToString { it.name },
-                makeTimeString(song.song.duration * 1000L),
+                if (missing) "Not downloaded" else makeTimeString(song.song.duration * 1000L),
                 subtitleColor,
             ),
             badges = badges,
@@ -139,7 +141,7 @@ fun SongListItem(
                 }
             },
             trailingContent = trailingContent,
-            modifier = modifier,
+            modifier = if (missing) modifier.alpha(0.45f) else modifier,
             isSelected = isSelected,
             isActive = isActive,
             shape = shape,
@@ -153,7 +155,7 @@ fun SongListItem(
         )
     }
 
-    if (isSwipeable && swipeEnabled) {
+    if (isSwipeable && swipeEnabled && !missing) {
         val mediaItem = remember(song.song.id) { song.toMediaItem() }
         SwipeToSongBox(
             mediaItem = mediaItem,

@@ -1197,7 +1197,7 @@
     <string name="spotify_home_error">Could not load Spotify recommendations.</string>
     <string name="spotify_home_retry">Try again</string>
     <string name="spotify_home_import_hint">Tap to import and match songs</string>
-    <string name="spotify_import_desc">Easily import your Spotify playlists and Liked Songs into your library. The app will automatically search YouTube for the best matched tracks and mirror them to local playlists, allowing you to access all your music in one place.</string>
+    <string name="spotify_import_desc">Import your Spotify playlists and Liked Songs. Each track is matched with a song already on this device; tracks you do not have show as Not downloaded and are skipped when playing.</string>
     <string name="spotify_liked_songs">Liked Songs</string>
     <string name="spotify_track_count">%d songs</string>
     <string name="spotify_login_title">Spotify Login</string>

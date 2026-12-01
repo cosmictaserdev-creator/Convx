@@ -460,56 +460,76 @@ class SpotifyImportViewModel(
         )
     }
 
+    private fun normTitle(s: String): String =
+        s.lowercase()
+            .replace(Regex("\\(.*?\\)|\\[.*?]"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .trim()
+
+    /**
+     * Matches every Spotify track with a song already on this device (files or downloads).
+     * A track with no match becomes a "not downloaded" placeholder that keeps its place in the
+     * playlist but never plays or streams.
+     */
     private suspend fun matchSongs(
         importData: PlaylistImportData,
         totalSongs: Int,
-    ): List<MediaMetadata> = coroutineScope {
-        val completedCount = AtomicInteger(0)
-        val semaphore = Semaphore(4)
-
-        importData.songs.map { song ->
-            async {
-                semaphore.withPermit {
-                    var matchedSong: MediaMetadata? = null
-                    try {
-                        val artist = song.artists.firstOrNull()?.name.orEmpty()
-                        val query = if (artist.isEmpty()) song.title else "$artist ${song.title}"
-                        val searchResult = YouTube.search(
-                            query = query,
-                            filter = SearchFilter.FILTER_SONG,
-                        ).getOrNull()
-                        val candidates = searchResult?.items
-                            ?.filterIsInstance<SongItem>()
-                            ?.distinctBy { it.id }
-                            .orEmpty()
-                        val bestMatch = candidates.maxByOrNull { candidate ->
-                            SpotifyMapper.matchScore(
-                                spotifyTitle = song.title,
-                                spotifyArtist = song.artists.joinToString(" ") { it.name },
-                                spotifyDurationMs = song.song.duration * 1000,
-                                candidateTitle = candidate.title,
-                                candidateArtist = candidate.artists.joinToString(" ") { it.name },
-                                candidateDurationSec = candidate.duration,
-                            )
-                        }
-                        matchedSong = bestMatch?.toMediaMetadata()
-                    } catch (e: Exception) {
-                        reportException(e)
-                    } finally {
-                        val completed = completedCount.incrementAndGet()
-                        _importProgress.update {
-                            SpotifyImportProgress(
-                                playlistName = importData.title,
-                                currentSongIndex = completed,
-                                totalSongs = totalSongs,
-                                percent = completed.toFloat() / totalSongs,
-                            )
-                        }
-                    }
-                    matchedSong
+    ): List<MediaMetadata> {
+        val local = database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded }
+        val byFirstWord = HashMap<String, MutableList<Song>>()
+        for (candidate in local) {
+            val first = normTitle(candidate.song.title).substringBefore(' ')
+            if (first.isNotEmpty()) byFirstWord.getOrPut(first) { mutableListOf() }.add(candidate)
+        }
+        val out = ArrayList<MediaMetadata>(importData.songs.size)
+        importData.songs.forEachIndexed { index, song ->
+            val title = normTitle(song.title)
+            val artistText = song.artists.joinToString(" ") { it.name }
+            val candidates = byFirstWord[title.substringBefore(' ')].orEmpty()
+            var best: Song? = null
+            var bestScore = 0.0
+            for (c in candidates) {
+                val score = SpotifyMapper.matchScore(
+                    spotifyTitle = song.title,
+                    spotifyArtist = artistText,
+                    spotifyDurationMs = song.song.duration * 1000,
+                    candidateTitle = c.song.title,
+                    candidateArtist = c.artists.joinToString(" ") { it.name },
+                    candidateDurationSec = c.song.duration.takeIf { it > 0 },
+                )
+                val sameTitle = normTitle(c.song.title) == title
+                val closeLength = c.song.duration > 0 && song.song.duration > 0 &&
+                    kotlin.math.abs(c.song.duration - song.song.duration) <= 5
+                if ((score >= 0.72 || (sameTitle && closeLength)) && score >= bestScore) {
+                    best = c
+                    bestScore = score
                 }
             }
-        }.awaitAll().filterNotNull()
+            val chosen = best
+            out.add(
+                if (chosen != null) {
+                    chosen.toMediaMetadata()
+                } else {
+                    MediaMetadata(
+                        id = "SPOTIFY_MISSING_" + Integer.toHexString((title + "|" + normTitle(artistText)).hashCode()),
+                        title = song.title,
+                        artists = song.artists.map { MediaMetadata.Artist(id = null, name = it.name) },
+                        duration = song.song.duration,
+                        thumbnailUrl = song.song.thumbnailUrl,
+                    )
+                },
+            )
+            val completed = index + 1
+            _importProgress.update {
+                SpotifyImportProgress(
+                    playlistName = importData.title,
+                    currentSongIndex = completed,
+                    totalSongs = totalSongs,
+                    percent = completed.toFloat() / totalSongs,
+                )
+            }
+        }
+        return out
     }
 
     fun startImport(selectedIds: List<String>) {
@@ -575,9 +595,7 @@ class SpotifyImportViewModel(
                         hasRemoteCopy = entity.browseId != null
                     }
                     // A playlist that already has a remote copy is left alone so re-importing does not duplicate its songs there.
-                    if (!hasRemoteCopy) {
-                        syncUtils.uploadPlaylistInBackground(importData.localPlaylistId, matchedMedia.map { it.id })
-                    }
+                    // Nothing is uploaded: the playlist points at files on this device.
                 }
                 _importProgress.update { old ->
                     old?.copy(isFinished = true) ?: SpotifyImportProgress(
