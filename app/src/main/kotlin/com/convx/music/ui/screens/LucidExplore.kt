@@ -97,13 +97,6 @@ fun LucidExploreScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Explore",
-                        fontFamily = LucidFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 40.sp,
-                        color = Cream,
-                    )
-                    Text(
                         "Made for you on Spotify",
                         fontSize = 14.sp,
                         color = AppTheme.colorScheme.onSurfaceVariant,

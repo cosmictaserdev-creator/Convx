@@ -8,6 +8,8 @@ package com.convx.music.ui.component
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
@@ -109,41 +111,61 @@ fun LucidIntro(onFinished: () -> Unit) {
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
     ) {
         val screenHeight = maxHeight
+        val fullDp = minOf(maxWidth, maxHeight) * 0.58f
+        val heightPx = constraints.maxHeight.toFloat()
+
+        // Soft glow under the record while it is on stage.
         Canvas(Modifier.fillMaxSize()) {
             val t = clock.floatValue
             val land = lucidOutBack(lucidPhase(t, 0f, 750f))
             val lift = lucidInOutCubic(lucidPhase(t, 950f, 1700f))
             val fade = lucidPhase(t, 0f, 260f)
             val full = min(size.width, size.height) * 0.58f
-            val d = full * land * (1f - 0.4f * lift)
-            val cx = size.width / 2f
-            val cy = size.height * (0.5f - 0.1f * lift)
-            val spin = -540f * (1f - lucidOutCubic(lucidPhase(t, 0f, 900f))) + t * 0.025f
-            val r = d / 2f
-
-            // Soft glow under the record while it is on stage.
+            val r = full * land * (1f - 0.4f * lift) / 2f
             if (r > 1f) {
+                val c = Offset(size.width / 2f, size.height * (0.5f - 0.1f * lift))
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Cream.copy(alpha = 0.10f * fade), Color.Transparent),
-                        center = Offset(cx, cy),
+                        center = c,
                         radius = r * 1.9f,
                     ),
                     radius = r * 1.9f,
-                    center = Offset(cx, cy),
+                    center = c,
                 )
-                rotate(spin, pivot = Offset(cx, cy)) {
-                    drawImage(
-                        image = disc,
-                        dstOffset = IntOffset((cx - r).toInt(), (cy - r).toInt()),
-                        dstSize = IntSize(d.toInt(), d.toInt()),
-                        alpha = fade,
-                        filterQuality = FilterQuality.High,
-                    )
-                }
             }
+        }
 
-            // The star on the record's edge: pops in, then twinkles.
+        // The record is a GPU layer: spinning and scaling it costs no redraw.
+        Image(
+            bitmap = disc,
+            contentDescription = null,
+            filterQuality = FilterQuality.Medium,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(fullDp)
+                .graphicsLayer {
+                    val t = clock.floatValue
+                    val land = lucidOutBack(lucidPhase(t, 0f, 750f))
+                    val lift = lucidInOutCubic(lucidPhase(t, 950f, 1700f))
+                    val scale = land * (1f - 0.4f * lift)
+                    scaleX = scale
+                    scaleY = scale
+                    translationY = -heightPx * 0.1f * lift
+                    rotationZ = -540f * (1f - lucidOutCubic(lucidPhase(t, 0f, 900f))) + t * 0.025f
+                    alpha = lucidPhase(t, 0f, 260f)
+                },
+        )
+
+        // The star on the record's edge: pops in, then twinkles.
+        Canvas(Modifier.fillMaxSize()) {
+            val t = clock.floatValue
+            val land = lucidOutBack(lucidPhase(t, 0f, 750f))
+            val lift = lucidInOutCubic(lucidPhase(t, 950f, 1700f))
+            val full = min(size.width, size.height) * 0.58f
+            val r = full * land * (1f - 0.4f * lift) / 2f
+            val cx = size.width / 2f
+            val cy = size.height * (0.5f - 0.1f * lift)
             val pop = lucidOutBack(lucidPhase(t, 800f, 1200f))
             if (pop > 0f) {
                 val twinkle = 1f + 0.12f * sin(t / 220f * PI.toFloat())
@@ -174,7 +196,11 @@ fun LucidIntro(onFinished: () -> Unit) {
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = screenHeight * 0.1f)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    // The glint needs an offscreen buffer; the rest of the time the word draws directly.
+                    val g = lucidPhase(clock.floatValue, 1550f, 2250f)
+                    compositingStrategy = if (g > 0f && g < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                }
                 .drawWithContent {
                     drawContent()
                     val p = lucidPhase(clock.floatValue, 1550f, 2250f)

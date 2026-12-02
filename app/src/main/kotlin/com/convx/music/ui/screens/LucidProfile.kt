@@ -163,25 +163,49 @@ fun LucidProfileScreen(navController: NavController) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        Text(
-            text = if (name.isBlank()) "LUCID" else name.uppercase(),
-            fontFamily = LucidFontFamily,
-            fontSize = 44.sp,
-            color = Cream,
-        )
-        Spacer(Modifier.height(16.dp))
-        LucidField(value = draft, onValueChange = { if (it.length <= 32) draft = it }, placeholder = "Your name")
-        if (draft.trim() != name) {
-            Spacer(Modifier.height(10.dp))
-            Box(
+        var editing by remember { mutableStateOf(false) }
+        if (!editing) {
+            Column(
                 Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Cream)
-                    .clickable { scope.launch { context.dataStore.edit { it[LucidNameKey] = draft.trim() } } },
-                contentAlignment = Alignment.Center,
-            ) { Text("Save name", color = Color.Black, fontWeight = FontWeight.SemiBold) }
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { draft = name; editing = true }
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = if (name.isBlank()) "LUCID" else name.uppercase(),
+                    fontFamily = LucidFontFamily,
+                    fontSize = 44.sp,
+                    color = Cream,
+                )
+                Text("Tap to edit name", color = Dim, fontSize = 12.sp)
+            }
+        } else {
+            LucidField(value = draft, onValueChange = { if (it.length <= 32) draft = it }, placeholder = "Your name")
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Card)
+                        .clickable { editing = false }
+                        .padding(horizontal = 26.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Cancel", color = Cream) }
+                Box(
+                    Modifier
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Cream)
+                        .clickable {
+                            scope.launch { context.dataStore.edit { it[LucidNameKey] = draft.trim() } }
+                            editing = false
+                        }
+                        .padding(horizontal = 26.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Save", color = Color.Black, fontWeight = FontWeight.SemiBold) }
+            }
         }
 
         Spacer(Modifier.height(28.dp))
