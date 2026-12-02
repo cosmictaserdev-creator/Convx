@@ -111,6 +111,20 @@ fun ScanMusicScreen(
         } else if (!permission.granted) folders = emptyList()
     }
 
+    val shownFolders = remember(folders, included) {
+        folders
+            .filter { f -> included.isEmpty() || included.any { f.path == it || f.path.startsWith("$it/") } }
+            .groupBy { f -> f.path.split('/').filter { it.isNotEmpty() }.take(2).joinToString("/") }
+            .map { (key, group) ->
+                LocalFolderIndex.Folder(
+                    path = key,
+                    name = key.substringAfterLast('/'),
+                    songIds = group.flatMap { it.songIds },
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }
+
     SettingsLazyPage(
         navController = navController,
         title = stringResource(R.string.scan_device),
@@ -219,19 +233,6 @@ fun ScanMusicScreen(
             }
         }
 
-        val shownFolders = remember(folders, included) {
-            folders
-                .filter { f -> included.isEmpty() || included.any { f.path == it || f.path.startsWith("$it/") } }
-                .groupBy { f -> f.path.split('/').filter { it.isNotEmpty() }.take(2).joinToString("/") }
-                .map { (key, group) ->
-                    LocalFolderIndex.Folder(
-                        path = key,
-                        name = key.substringAfterLast('/'),
-                        songIds = group.flatMap { it.songIds },
-                    )
-                }
-                .sortedBy { it.name.lowercase() }
-        }
         if (shownFolders.isNotEmpty()) {
             item(key = "folders_title") {
                 NavigationTitle(title = stringResource(R.string.folders))
