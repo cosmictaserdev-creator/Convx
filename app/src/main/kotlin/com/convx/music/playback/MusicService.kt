@@ -2348,7 +2348,7 @@ class MusicService :
         val insertIndex = player.currentMediaItemIndex + 1
         val shuffleEnabled = player.shuffleModeEnabled
 
-        player.addMediaItems(insertIndex, items)
+        player.addMediaItems(insertIndex, items.map { it.asUserQueued() })
         player.prepare()
 
         if (shuffleEnabled) {

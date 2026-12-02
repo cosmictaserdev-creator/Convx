@@ -281,9 +281,10 @@ fun FloatingMiniPlayer(
     val configuration = LocalConfiguration.current
     val swipeHapticContext = androidx.compose.ui.platform.LocalContext.current
     val swipeHaptic = remember { com.convx.music.playback.haptics.SwipeProgressHaptic(swipeHapticContext) }
-    val autoSwipeThreshold = remember(swipeSensitivity, configuration.screenWidthDp, densityScale) {
+    val swipeDistancePercent by rememberPreference(com.convx.music.constants.SwipeDistanceKey, 30)
+    val autoSwipeThreshold = remember(swipeDistancePercent, configuration.screenWidthDp, densityScale) {
         val screenWidthPx = configuration.screenWidthDp * densityScale
-        (screenWidthPx * (0.45f - 0.33f * swipeSensitivity.coerceIn(0f, 1f))).roundToInt()
+        (screenWidthPx * swipeDistancePercent.coerceIn(10, 100) / 100f).roundToInt()
     }
 
     // Use Box because the parent relies on intrinsic sizing; BoxWithConstraints uses
@@ -358,7 +359,7 @@ fun FloatingMiniPlayer(
                     val edgePx = with(density) { 64.dp.toPx() }
                     val verticalCapPx = with(density) { 36.dp.toPx() }
                     val isEdgeZone = start.x < edgePx || start.x > size.width - edgePx
-                    val allowSwipe = swipeEnabled && isEdgeZone
+                    val allowSwipe = swipeEnabled
                     dragStartTime = System.currentTimeMillis()
                     totalDragDistance = 0f
                     swipeHaptic.reset()
