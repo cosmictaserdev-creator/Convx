@@ -420,6 +420,59 @@ class SpotifyImportViewModel(
         }
     }
 
+    /** Every track of a playlist, each marked with the matching song on this device if there is one. */
+    suspend fun previewPlaylist(playlistId: String): List<SpotifyExploreSong> = withContext(Dispatchers.IO) {
+        val tracks = fetchPlaylistTracks(playlistId)
+        val local = database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded }
+        val byFirstWord = HashMap<String, MutableList<Song>>()
+        for (candidate in local) {
+            val first = normTitle(candidate.song.title).substringBefore(' ')
+            if (first.isNotEmpty()) byFirstWord.getOrPut(first) { mutableListOf() }.add(candidate)
+        }
+        tracks.map { song ->
+            val title = normTitle(song.title)
+            val artistText = song.artists.joinToString(" ") { it.name }
+            var best: Song? = null
+            var bestScore = 0.0
+            for (c in byFirstWord[title.substringBefore(' ')].orEmpty()) {
+                val score = SpotifyMapper.matchScore(
+                    spotifyTitle = song.title,
+                    spotifyArtist = artistText,
+                    spotifyDurationMs = song.song.duration * 1000,
+                    candidateTitle = c.song.title,
+                    candidateArtist = c.artists.joinToString(" ") { it.name },
+                    candidateDurationSec = c.song.duration.takeIf { it > 0 },
+                )
+                val sameTitle = normTitle(c.song.title) == title
+                val closeLength = c.song.duration > 0 && song.song.duration > 0 &&
+                    kotlin.math.abs(c.song.duration - song.song.duration) <= 5
+                if ((score >= 0.72 || (sameTitle && closeLength)) && score >= bestScore) {
+                    best = c
+                    bestScore = score
+                }
+            }
+            SpotifyExploreSong(
+                title = song.title,
+                artist = song.artists.joinToString { it.name },
+                thumbnailUrl = song.song.thumbnailUrl,
+                durationSec = song.song.duration,
+                local = best,
+            )
+        }
+    }
+
+    /** Adds a playlist opened from Explore to the library (local songs only, like every import). */
+    fun importPlaylistDirect(playlistId: String, title: String, artworkUrl: String) {
+        val item = SpotifyHomeItem(
+            uri = "spotify:playlist:" + playlistId,
+            type = SpotifyHomeItemType.PLAYLIST,
+            title = title,
+            artworkUrl = artworkUrl.takeIf { it.isNotBlank() },
+        )
+        _uiState.update { it.copy(homeShelves = it.homeShelves + SpotifyHomeShelf(title = "", items = listOf(item))) }
+        startImport(listOf(playlistId))
+    }
+
     fun importHomePlaylist(item: SpotifyHomeItem) {
         val playlistId = item.playlistId ?: return
         startImport(listOf(playlistId))

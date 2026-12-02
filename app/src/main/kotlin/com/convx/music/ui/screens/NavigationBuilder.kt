@@ -164,6 +164,22 @@ fun NavGraphBuilder.navigationBuilder(
         }
     }
 
+    composable(
+        route = "lucid_playlist/{id}?title={title}&art={art}",
+        arguments = listOf(
+            navArgument("id") { type = NavType.StringType },
+            navArgument("title") { type = NavType.StringType; defaultValue = "" },
+            navArgument("art") { type = NavType.StringType; defaultValue = "" },
+        ),
+    ) { entry ->
+        LucidSpotifyPlaylistScreen(
+            navController = navController,
+            playlistId = entry.arguments?.getString("id").orEmpty(),
+            title = entry.arguments?.getString("title").orEmpty(),
+            artworkUrl = entry.arguments?.getString("art").orEmpty(),
+        )
+    }
+
     sharedComposable(Screens.Radio.route) {
         RadioScreen(navController = navController)
     }

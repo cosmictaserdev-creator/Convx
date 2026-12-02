@@ -53,6 +53,7 @@ import com.convx.music.playback.queues.ListQueue
 import com.convx.music.ui.ios.compat.AppTheme
 import com.convx.music.ui.theme.LucidFontFamily
 import com.convx.music.viewmodels.SpotifyExploreSong
+import com.music.spotify.SpotifyHomeItem
 import com.convx.music.viewmodels.SpotifyImportViewModel
 import org.koin.androidx.compose.koinViewModel
 
@@ -211,7 +212,7 @@ fun LucidExploreScreen(
                         .aspectRatio(1.55f)
                         .clip(RoundedCornerShape(28.dp))
                         .background(AppTheme.colorScheme.surfaceContainerLow)
-                        .clickable { viewModel.importHomePlaylist(hero) },
+                        .clickable { openPlaylist(navController, hero) },
                 ) {
                     AsyncImage(
                         model = hero.artworkUrl,
@@ -249,6 +250,7 @@ fun LucidExploreScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Cream)
+                                .clickable { viewModel.importHomePlaylist(hero) }
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
@@ -292,7 +294,7 @@ fun LucidExploreScreen(
                             Modifier
                                 .width(150.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .clickable { viewModel.importHomePlaylist(item) },
+                                .clickable { openPlaylist(navController, item) },
                         ) {
                             AsyncImage(
                                 model = item.artworkUrl,
@@ -323,6 +325,15 @@ fun LucidExploreScreen(
     }
 }
 
+private fun openPlaylist(nav: NavController, item: SpotifyHomeItem) {
+    val id = item.playlistId ?: return
+    nav.navigate(
+        "lucid_playlist/" + id +
+            "?title=" + android.net.Uri.encode(item.title) +
+            "&art=" + android.net.Uri.encode(item.artworkUrl ?: ""),
+    )
+}
+
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -335,7 +346,24 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun ExploreSongRow(song: SpotifyExploreSong, onClick: () -> Unit) {
+internal fun ExploreSongRow(song: SpotifyExploreSong, onClick: () -> Unit) {
+    val local = song.local
+    val swipeOn = com.convx.music.ui.component.LocalItemPrefs.current.swipeToSong
+    if (local != null && swipeOn) {
+        val mediaItem = androidx.compose.runtime.remember(local.song.id) { local.toMediaItem() }
+        com.convx.music.ui.component.SwipeToSongBox(
+            mediaItem = mediaItem,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            ExploreSongRowBody(song, onClick)
+        }
+    } else {
+        ExploreSongRowBody(song, onClick)
+    }
+}
+
+@Composable
+private fun ExploreSongRowBody(song: SpotifyExploreSong, onClick: () -> Unit) {
     val here = song.local != null
     Row(
         Modifier
