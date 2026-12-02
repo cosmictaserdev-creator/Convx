@@ -14,6 +14,7 @@ import com.convx.player.engine.grid.CellRect
 import com.convx.player.engine.grid.GridSpec
 import com.convx.player.engine.grid.Orientation
 import com.convx.player.engine.look.Edge
+import com.convx.player.engine.look.DesignBounds
 import com.convx.player.engine.look.LookNode
 import com.convx.player.engine.look.Placement
 import com.convx.player.engine.look.PlayerLook
@@ -99,7 +100,8 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
                         dropped += DroppedNode(node.id, DropReason.NoSpace)
                     } else {
                         cells[node.id] = rect
-                        resolved[node.id] = cellToDp(rect) to rect.axis
+                        val precise = placement.designBounds?.takeIf { rect == placement.rect && it.isValid() }
+                        resolved[node.id] = (precise?.let { resolveDesignBounds(it, frame) } ?: cellToDp(rect)) to rect.axis
                     }
                 }
                 Placement.FullBleed -> resolved[node.id] = DpRect(0f, 0f, frame.width, frame.height) to Axis.Horizontal
@@ -138,6 +140,13 @@ class LayoutSolver(private val snapEngine: SnapEngine = SnapEngine()) {
         width = (frame.width - frame.safe.left - frame.safe.right).coerceAtLeast(1f),
         height = (frame.height - frame.safe.top - frame.safe.bottom).coerceAtLeast(1f),
     )
+
+    private fun resolveDesignBounds(bounds: DesignBounds, frame: FrameSpec): DpRect {
+        val scale = min(frame.width / bounds.frameWidth, frame.height / bounds.frameHeight)
+        val insetX = (frame.width - bounds.frameWidth * scale) / 2f
+        val insetY = (frame.height - bounds.frameHeight * scale) / 2f
+        return DpRect(insetX + bounds.x * scale, insetY + bounds.y * scale, bounds.width * scale, bounds.height * scale)
+    }
 
     private fun fitCell(spec: ElementSpec, saved: CellRect, taken: List<CellRect>, grid: GridSpec): CellRect? {
         val valid = grid.contains(saved) && spec.rules.accepts(saved) && taken.none { it.intersects(saved) }

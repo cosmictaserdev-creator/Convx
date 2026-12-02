@@ -43,6 +43,7 @@ object ActionVisuals {
         ActionIds.SHARE to ActionVisual(R.drawable.share, R.string.share),
         ActionIds.ADD_TO_PLAYLIST to ActionVisual(R.drawable.playlist_add, R.string.add_to_an_playlist),
         ActionIds.LIBRARY to ActionVisual(R.drawable.library_add, R.string.add_to_library, activeIcon = R.drawable.library_add_check),
+        ActionIds.OPEN_LIBRARY to ActionVisual(R.drawable.accord_library, R.string.filter_library),
         ActionIds.DOWNLOAD to ActionVisual(R.drawable.download, R.string.download),
         ActionIds.START_RADIO to ActionVisual(R.drawable.radio, R.string.start_an_radio),
         ActionIds.VIEW_ARTIST to ActionVisual(R.drawable.person, R.string.view_artist),

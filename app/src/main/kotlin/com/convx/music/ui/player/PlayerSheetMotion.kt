@@ -61,13 +61,15 @@ fun sharedContainerRect(source: Rect, target: Rect, progress: Float): Rect {
  * Who owns finger input during the flight (the reference app PlayerInputOwner).
  *
  * While dragging, the end the drag started from owns input so a close gesture
- * can reverse from the current frame. At rest the mini owns input only before
- * the handoff; the full player owns it once settled or its layers are ready.
+ * can reverse from the current frame. The mini owns input only once a close has
+ * settled; the full player owns it once settled or its layers are ready.
  * In between, neither does -- taps would fight the settling spring.
  */
 internal enum class PlayerInputOwner { MINI, FULL, NONE }
 
-internal const val PLAYER_INPUT_MINI_END_PROGRESS = 0.2f
+// The mini player takes a touch only once a close has come all the way down, so a swipe of the
+// page behind while it settles can't catch it and open the player again.
+internal const val PLAYER_INPUT_MINI_END_PROGRESS = 0f
 
 internal fun playerSheetInputOwner(
     targetOpen: Boolean,
@@ -146,35 +148,18 @@ fun sharedArtworkRect(source: Rect, target: Rect, progress: Float): Rect {
  * can open into a non-square target (V2's Hero, 0.65 of the screen tall) and land on
  * exactly that rect instead of a square that pops to the real shape on arrival.
  */
-fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float, growLate: Boolean = true): Rect {
+fun sharedArtworkWindow(source: Rect, target: Rect, progress: Float): Rect {
     val fraction = sanitizedProgress(progress)
-    val grow = lateCoverGrowth(fraction, growLate)
-    val travel = lateCoverTravel(fraction, growLate)
-    val centerX = lerp(source.center.x, target.center.x, travel)
-    val centerY = lerp(source.center.y, target.center.y, travel)
-    val halfWidth = lerp(source.width, target.width, grow).coerceAtLeast(1f) / 2f
-    val halfHeight = lerp(source.height, target.height, grow).coerceAtLeast(1f) / 2f
+    val centerX = lerp(source.center.x, target.center.x, easeOutCubic(fraction))
+    val centerY = lerp(
+        source.center.y,
+        target.center.y,
+        lerp(easeInCubic(fraction), fraction, ARTWORK_VERTICAL_LINEAR_WEIGHT),
+    )
+    val halfWidth = lerp(source.width, target.width, fraction).coerceAtLeast(1f) / 2f
+    val halfHeight = lerp(source.height, target.height, fraction).coerceAtLeast(1f) / 2f
     return Rect(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
 }
-
-// A late-growing cover starts growing once the sheet is this far open.
-private const val LATE_GROW_FROM = 0.7f
-
-private fun coverSmoothstep(t: Float): Float {
-    val x = t.coerceIn(0f, 1f)
-    return x * x * (3f - 2f * x)
-}
-
-/**
- * How far the cover has grown at sheet progress [p]. The cover travels at its mini size and only
- * grows once it is nearly in place, except an edge-to-edge (hero) cover, which grows with the sheet.
- */
-internal fun lateCoverGrowth(p: Float, growLate: Boolean): Float =
-    if (growLate) coverSmoothstep((p - LATE_GROW_FROM) / (1f - LATE_GROW_FROM)) else p
-
-/** How far the cover's middle has travelled; a late one eases out, so it is almost there by the time it grows. */
-internal fun lateCoverTravel(p: Float, growLate: Boolean): Float =
-    if (growLate) 1f - (1f - p) * (1f - p) else p
 
 /**
  * Ease-in-out sine: zero velocity at both ends, so a fade or colour change has no

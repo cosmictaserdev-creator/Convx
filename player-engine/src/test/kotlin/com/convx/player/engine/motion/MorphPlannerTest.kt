@@ -112,4 +112,16 @@ class MorphPlannerTest {
         val result = plan(node("bg", ElementTypes.BACKGROUND) to Placement.FullBleed)
         assertEquals(MorphRole.None, result.stepFor("bg")!!.role)
     }
+
+    @Test
+    fun `the cover's hand-off follows its role`() {
+        val card = plan(node("art", ElementTypes.ARTWORK) to cell(1, 1, 6, 6))
+        assertEquals(ArtworkHandoff(travels = true, heroMask = false, fadeOnly = false), MorphPlanner.handoff(card.stepFor("art"), card))
+
+        val hero = plan(node("art", ElementTypes.ARTWORK) to Placement.FullBleed)
+        assertEquals(ArtworkHandoff(travels = true, heroMask = true, fadeOnly = false), MorphPlanner.handoff(hero.stepFor("art"), hero))
+
+        val reels = plan(node("art", ElementTypes.ARTWORK) to cell(1, 1, 6, 6), unmorphable = setOf("art"))
+        assertTrue(MorphPlanner.handoff(reels.stepFor("art"), reels).fadeOnly)
+    }
 }

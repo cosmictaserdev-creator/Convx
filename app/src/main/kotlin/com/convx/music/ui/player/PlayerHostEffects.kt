@@ -29,9 +29,10 @@ fun PlayerWindowEffects(
     playerBackground: PlayerBackgroundStyle,
     useDarkTheme: Boolean,
     keepScreenOn: Boolean,
+    darkStatusIcons: Boolean = false,
 ) {
     val context = LocalContext.current
-    DisposableEffect(playerBackground, state.isExpanded, useDarkTheme, keepScreenOn, isPreviewOnly) {
+    DisposableEffect(playerBackground, state.isExpanded, useDarkTheme, keepScreenOn, isPreviewOnly, darkStatusIcons) {
         // The editor mounts a second copy; without this guard both would fight over
         // the same real window's status bar icon color / keep-screen-on flag.
         if (isPreviewOnly) return@DisposableEffect onDispose {}
@@ -39,14 +40,8 @@ fun PlayerWindowEffects(
         if (window != null && state.isExpanded) {
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         
-            when (playerBackground) {
-                PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT, PlayerBackgroundStyle.GLOW_ANIMATED, PlayerBackgroundStyle.APPLE_MUSIC, PlayerBackgroundStyle.LIVE_MESH, PlayerBackgroundStyle.FLUID_MESH, PlayerBackgroundStyle.STATIC, PlayerBackgroundStyle.CUSTOM_GRADIENT, PlayerBackgroundStyle.GLASS -> {
-                    insetsController.isAppearanceLightStatusBars = false
-                }
-                PlayerBackgroundStyle.DEFAULT -> {
-                    insetsController.isAppearanceLightStatusBars = !useDarkTheme
-                }
-            }
+            insetsController.isAppearanceLightStatusBars = darkStatusIcons ||
+                (playerBackground == PlayerBackgroundStyle.DEFAULT && !useDarkTheme)
 
             if (keepScreenOn && state.isExpanded)
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

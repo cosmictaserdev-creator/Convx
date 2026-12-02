@@ -122,6 +122,7 @@ fun PlayerMenu(
     playerBottomSheetState: BottomSheetState,
     isQueueTrigger: Boolean? = false,
     onShowDetailsDialog: () -> Unit,
+    onOpenPlayerStudio: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     mediaMetadata ?: return
@@ -561,6 +562,18 @@ fun PlayerMenu(
                     )
 
                     if (isQueueTrigger != true) {
+                        onOpenPlayerStudio?.let { openStudio ->
+                            add(
+                                IosMenuItemData(
+                                    title = { Text(stringResource(R.string.player_studio_title)) },
+                                    icon = { SymbolIcon(symbol = sf("slider.horizontal.3"), contentDescription = null, size = 24.dp) },
+                                    onClick = {
+                                        onDismiss()
+                                        openStudio()
+                                    },
+                                ),
+                            )
+                        }
                         add(
                             IosMenuItemData(
                                 title = { Text(text = stringResource(R.string.equalizer)) },

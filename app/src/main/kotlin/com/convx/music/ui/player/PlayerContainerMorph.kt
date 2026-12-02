@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import com.convx.music.ui.component.shapes.Continuity
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -115,39 +116,62 @@ fun Modifier.registerMiniTitleRect(): Modifier = onGloballyPositioned {
     if (it.isAttached) miniTitleRect.value = it.boundsInRoot()
 }
 
-private fun Modifier.registerFullRect(target: androidx.compose.runtime.MutableState<Rect?>): Modifier =
+private fun Modifier.registerFullRect(target: androidx.compose.runtime.MutableState<Rect?>): Modifier = composed {
+    if (LocalPlayerPreview.current != null) return@composed this
     onGloballyPositioned {
         // Only while the sheet is fully open: mid-slide the sheet carries the player with it.
         if (it.isAttached && PlayerMorph.progressProvider() >= 0.99f && !it.boundsInWindow().isEmpty) {
             target.value = it.boundsInRoot()
         }
     }
+}
+
+private val miniSeekRect = mutableStateOf<Rect?>(null)
+private val fullSeekRect = mutableStateOf<Rect?>(null)
+
+fun Modifier.registerMiniSeekRect(): Modifier = onGloballyPositioned {
+    if (it.isAttached) miniSeekRect.value = it.boundsInRoot()
+}
+
+/** The mini seek bar went away (its setting turned off, another layout): nothing of it is left to fly. */
+internal fun clearMiniSeekRect() {
+    miniSeekRect.value = null
+}
+
+/** A different full player took over: its parts report afresh on the next full open. */
+internal fun clearFullFlightRects() {
+    fullTitleRect.value = null
+    fullPlayRect.value = null
+    fullNextRect.value = null
+    fullSeekRect.value = null
+}
 
 fun Modifier.registerFullTitleRect(): Modifier = registerFullRect(fullTitleRect)
+fun Modifier.registerFullSeekRect(): Modifier = registerFullRect(fullSeekRect)
 fun Modifier.registerFullPlayRect(): Modifier = registerFullRect(fullPlayRect)
 fun Modifier.registerFullNextRect(): Modifier = registerFullRect(fullNextRect)
 
 /** One element's journey: its place in the mini pill and the place it lands in the full player. */
-private class MiniFlightBlock(val from: Rect, val to: Rect, val maxScale: Float)
+private class MiniFlightBlock(val from: Rect, val to: Rect, val maxScale: Float, val stretch: Boolean = false)
 
 private class MiniFlightPlan(val blocks: List<MiniFlightBlock>)
 
+/** Every part that has both ends flies; a part the full player has no place for stays with the card. */
 private fun buildMiniFlightPlan(
-    title: Rect?, play: Rect?, next: Rect?,
+    title: Rect?, play: Rect?, next: Rect?, seek: Rect? = miniSeekRect.value,
 ): MiniFlightPlan? {
-    val titleTo = fullTitleRect.value
-    val playTo = fullPlayRect.value
-    val nextTo = fullNextRect.value
-    if (title == null || play == null || next == null || titleTo == null || playTo == null || nextTo == null) return null
-    val all = listOf(title, play, next, titleTo, playTo, nextTo)
-    if (all.any { it.width <= 1f || it.height <= 1f }) return null
-    return MiniFlightPlan(
-        listOf(
-            MiniFlightBlock(title, titleTo, maxScale = 1.25f),
-            MiniFlightBlock(play, playTo, maxScale = 1.8f),
-            MiniFlightBlock(next, nextTo, maxScale = 1.6f),
-        ),
+    fun block(from: Rect?, to: Rect?, maxScale: Float, stretch: Boolean = false): MiniFlightBlock? {
+        if (from == null || to == null) return null
+        if (from.width <= 1f || from.height <= 1f || to.width <= 1f || to.height <= 1f) return null
+        return MiniFlightBlock(from, to, maxScale, stretch)
+    }
+    val blocks = listOfNotNull(
+        block(title, fullTitleRect.value, maxScale = 1.25f),
+        block(play, fullPlayRect.value, maxScale = 1.8f),
+        block(next, fullNextRect.value, maxScale = 1.6f),
+        block(seek, fullSeekRect.value, maxScale = 1.3f, stretch = true),
     )
+    return if (blocks.isEmpty()) null else MiniFlightPlan(blocks)
 }
 
 /** The travel curve: the middle eases out, so the element is nearly in place before the sheet is. */
@@ -195,6 +219,7 @@ fun PlayerContainerMorphOverlay(
             .fillMaxSize()
             .drawWithCache {
                 val clipPath = Path()
+                val excludePath = Path()
                 val shadowLayer = obtainGraphicsLayer()
                 // Both pill-side rects frozen for the flight, like the artwork's ends: the
                 // pill's own stretch and the bar's inline/expanded resize move the live rect
@@ -279,8 +304,11 @@ fun PlayerContainerMorphOverlay(
                             drawLayer(fullContentLayer)
                         }
                     }
+                    // The pill is a continuous (G2) capsule, so the card is too: a circular corner
+                    // here swapped shape at the hand-off in both directions.
                     clipPath.reset()
-                    clipPath.addRoundRect(RoundRect(rect, CornerRadius(radius, radius)))
+                    val outline = Continuity.Default.createRoundedRectangleOutline(rect.size, radius, radius, radius, radius)
+                    clipPath.addPath((outline as androidx.compose.ui.graphics.Outline.Generic).path, rect.topLeft)
                     clipPath(clipPath) {
                         // No flat plate (the reference app draws no plate either): the mini
                         // recording carries its own live glass for the first
@@ -316,6 +344,13 @@ fun PlayerContainerMorphOverlay(
                                         pivot = Offset.Zero,
                                     ) { drawLayer(miniLayer) }
                                 } else if (plan != null) {
+                                    drawTrackedMiniLayer(
+                                        miniLayer = miniLayer,
+                                        mini = mini,
+                                        container = rect,
+                                        controls = controlsNow,
+                                        exclude = plan.layerPath(mini, excludePath),
+                                    )
                                     drawFlyingMiniLayer(
                                         miniLayer = miniLayer,
                                         mini = mini,
@@ -394,7 +429,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlyingMiniLayer
         val from = block.from
         val to = block.to
         // Layer-space box of the block, a little padded so glyph edges and glow are not cut.
-        val pad = 6f
+        val pad = FLIGHT_BLOCK_PAD
         val layerLeft = from.left - mini.left
         val layerTop = from.top - mini.top
         val centerX = layerLeft + from.width / 2f
@@ -402,11 +437,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlyingMiniLayer
         // Where the block's middle should be right now, in the container's own space.
         val wantX = lerpF(from.center.x, to.center.x, t) - container.left
         val wantY = lerpF(from.center.y, to.center.y, t) - container.top
-        val fullScale = minOf(to.width / from.width, to.height / from.height).coerceIn(1f, block.maxScale)
-        val s = lerpF(1f, fullScale, t)
+        val sx: Float
+        val sy: Float
+        if (block.stretch) {
+            // A seek bar opens out to the full bar's width, keeping roughly its own height.
+            sx = lerpF(1f, to.width / from.width, t)
+            sy = lerpF(1f, (to.height / from.height).coerceIn(0.6f, block.maxScale), t)
+        } else {
+            val fullScale = minOf(to.width / from.width, to.height / from.height).coerceIn(1f, block.maxScale)
+            sx = lerpF(1f, fullScale, t)
+            sy = sx
+        }
         withTransform({
             translate(left = wantX - centerX, top = wantY - centerY)
-            scale(scaleX = s, scaleY = s, pivot = Offset(centerX, centerY))
+            scale(scaleX = sx, scaleY = sy, pivot = Offset(centerX, centerY))
         }) {
             clipRect(
                 left = layerLeft - pad,
@@ -418,6 +462,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlyingMiniLayer
             }
         }
     }
+}
+
+// Same padding the flying blocks clip with, so a cut-out and its block meet without a seam.
+private const val FLIGHT_BLOCK_PAD = 6f
+
+/** The flying blocks' own boxes in the mini recording's space, reusing [into]. */
+private fun MiniFlightPlan.layerPath(mini: Rect, into: Path): Path {
+    into.reset()
+    blocks.forEach { block ->
+        val left = block.from.left - mini.left - FLIGHT_BLOCK_PAD
+        val top = block.from.top - mini.top - FLIGHT_BLOCK_PAD
+        into.addRect(Rect(left, top, left + block.from.width + 2 * FLIGHT_BLOCK_PAD, top + block.from.height + 2 * FLIGHT_BLOCK_PAD))
+    }
+    return into
 }
 
 private fun lerpF(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
@@ -436,9 +494,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrackedMiniLaye
     mini: Rect,
     container: Rect,
     controls: Rect?,
+    exclude: Path? = null,
 ) {
+    // The parts flying on their own are cut out of the copy that rides with the card.
+    fun drawMini() {
+        if (exclude == null) drawLayer(miniLayer) else clipPath(exclude, ClipOp.Difference) { drawLayer(miniLayer) }
+    }
     if (controls == null || controls.width <= 0f || controls.height <= 0f) {
-        drawLayer(miniLayer)
+        drawMini()
         return
     }
     // Layer-space x of the split: controls' left edge relative to the pill.
@@ -456,14 +519,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrackedMiniLaye
         withTransform({
             translate(left = titleShift, top = 0f)
         }) {
-            drawLayer(miniLayer)
+            drawMini()
         }
     }
     clipRect(left = titleShift + split + edgeShift) {
         withTransform({
             translate(left = titleShift + edgeShift, top = 0f)
         }) {
-            drawLayer(miniLayer)
+            drawMini()
         }
     }
 }

@@ -32,11 +32,16 @@ class SnapEngine(
     private val maxNudge: Int = 1,
     private val maxShrink: Int = 1,
 ) {
-    fun snapMove(request: SnapRequest): SnapResult {
+    fun snapMove(request: SnapRequest): SnapResult = snapMove(request, preserveSize = false)
+
+    fun snapTranslation(request: SnapRequest): SnapResult = snapMove(request, preserveSize = true)
+
+    private fun snapMove(request: SnapRequest, preserveSize: Boolean): SnapResult {
         val occupancy = occupancyOf(request)
-        val wanted = normalize(request.rules, request.desired)
+        val wanted = if (preserveSize) request.desired else normalize(request.rules, request.desired)
+        val sizes = if (preserveSize) listOf(SizeCandidate(wanted, 0, false)) else sizeCandidates(request.rules, wanted)
         var best: Candidate? = null
-        for (size in sizeCandidates(request.rules, wanted)) {
+        for (size in sizes) {
             for (dy in -maxNudge..maxNudge) {
                 for (dx in -maxNudge..maxNudge) {
                     val origin = if (size.turned) centredOn(wanted, size.rect) else wanted
@@ -60,6 +65,22 @@ class SnapEngine(
             .filter { request.rules.accepts(it) && fits(request, occupancy, it) }
             .maxByOrNull { it.area }
         return fallback?.let { SnapResult.Fit(it, setOf(Adjustment.Shrunk)) } ?: SnapResult.NoFit
+    }
+
+    /** Resize along the original aspect ratio, keeping the anchored corner and axis. */
+    fun snapProportionalResize(request: SnapRequest, original: CellRect): SnapResult {
+        val occupancy = occupancyOf(request)
+        val wanted = request.desired
+        val closest = (1..request.grid.columns).asSequence().mapNotNull { cols ->
+            val scaledRows = cols * original.rows
+            if (scaledRows % original.cols != 0) return@mapNotNull null
+            wanted.resize(cols, scaledRows / original.cols)
+        }.filter { fits(request, occupancy, it) }.minByOrNull {
+            val dx = wanted.cols - it.cols
+            val dy = wanted.rows - it.rows
+            dx * dx + dy * dy
+        } ?: return SnapResult.NoFit
+        return SnapResult.Fit(closest, if (closest == wanted) emptySet() else setOf(Adjustment.Shrunk))
     }
 
     /** A turned element pivots around the drop's centre, which is where the finger is. */

@@ -111,6 +111,22 @@ class SnapEngineTest {
     }
 
     @Test
+    fun `studio movement does not shrink or turn elements`() {
+        val taken = listOf(CellRect(0, 0, 7, 16), CellRect(7, 0, 1, 4), CellRect(7, 12, 1, 4))
+        assertEquals(SnapResult.NoFit, engine.snapTranslation(SnapRequest(seekBar, CellRect(4, 7, 6, 1), taken, grid)))
+    }
+
+    @Test
+    fun `studio resize preserves a non square ratio when nearest size is blocked`() {
+        val original = CellRect(0, 1, 4, 2)
+        val wanted = original.resize(7, 5)
+        val taken = listOf(CellRect(6, 1, 2, 5))
+        val rules = PlacementRules(2..8, 1..8)
+        val result = engine.snapProportionalResize(SnapRequest(rules, wanted, taken, grid), original) as SnapResult.Fit
+        assertEquals(CellRect(0, 1, 6, 3), result.rect)
+    }
+
+    @Test
     fun `a size from a drag handle is clamped into the element's range`() {
         val result = move(playPause, CellRect(3, 3, 4, 4))
         result as SnapResult.Fit

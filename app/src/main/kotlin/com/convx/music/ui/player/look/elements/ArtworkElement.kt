@@ -8,6 +8,8 @@ package com.convx.music.ui.player.look.elements
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.convx.music.extensions.metadata
+import com.convx.music.ui.player.auxiliaryArtworkMorph
+import com.convx.music.ui.player.auxiliaryArtworkTransitionRunning
+import com.convx.music.ui.player.LocalPageArtworkBitmaps
+import com.convx.music.ui.player.ThumbnailImage
+import com.convx.music.ui.utils.resize
+import com.convx.music.ui.player.look.LocalPageArtwork
 import com.convx.music.ui.player.look.ElementContext
+import com.convx.music.ui.player.look.HardwareShapes
 import com.convx.music.ui.player.look.ElementRenderer
 import com.convx.music.ui.player.look.LocalTrackTransition
 import com.convx.music.ui.player.look.float
@@ -59,24 +68,55 @@ import kotlin.math.abs
 object ArtworkElement : ElementRenderer {
     @Composable
     override fun Render(node: ResolvedNode, context: ElementContext) {
+        if (shapeOf(node) in HardwareShapes.all) {
+            HardwareArtwork(node.node, context)
+            return
+        }
+        if (shapeOf(node) == "hardware_sticker_cover") {
+            HardwarePhoto(context, Modifier.fillMaxSize().graphicsLayer { rotationZ = -5f }
+                .background(androidx.compose.ui.graphics.Color(0xFFF5E8C9), RoundedCornerShape(12.dp)).padding(6.dp), circular = false)
+            return
+        }
+        if (shapeOf(node) == SHAPE_DIAL_RECORD) {
+            DialRecordCover(context)
+            return
+        }
         val connection = context.connection
         val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
         val windows by connection.queueWindows.collectAsStateWithLifecycle()
         val index by connection.currentWindowIndex.collectAsStateWithLifecycle()
         val crossfadeMs by connection.crossfadeDurationMs.collectAsStateWithLifecycle()
         val style = LocalTrackTransition.current
-        if (node.node.string("shape", "rounded") == SHAPE_VIDEO && VideoCover(node, context)) return
+        if (context.interactive && node.node.string("shape", "rounded") == SHAPE_VIDEO && VideoCover(node, context)) return
         if (node.node.string("shape", "rounded") == SHAPE_REELS) {
             val playing by connection.isPlaying.collectAsStateWithLifecycle()
-            val fraction = rememberPlaybackFraction(connection.player, playing)
-            val angle = com.convx.music.ui.player.rememberCoverRotation(com.convx.music.ui.player.VinylCoverStyle, playing)
+            val fraction = rememberPlaybackFraction(connection.player, playing && context.interactive)
+            val angle = com.convx.music.ui.player.rememberCoverRotation(com.convx.music.ui.player.VinylCoverStyle, playing && context.interactive)
             val tones = com.convx.music.ui.player.look.LocalPlayerTones.current
             val ink = tones?.primary ?: androidx.compose.ui.graphics.Color.White
-            ReelsCover({ fraction.value }, angle, ink, ink.copy(alpha = 0.35f))
+            Box(Modifier.fillMaxSize()) {
+                ReelsCover({ fraction.value }, angle, ink, ink.copy(alpha = 0.35f))
+                // The cassette draws no album picture. The header image emerges from its position.
+                if (LocalPageArtwork.current) Box(Modifier.matchParentSize().auxiliaryArtworkMorph())
+            }
             return
         }
         val record = recordStyle(node)
         val shape = record?.shape(0.dp) ?: coverShape(node)
+        val hero = node.band == Band.Stage
+        val pageArtwork = LocalPageArtwork.current
+        val artworkBounds = if (hero) {
+            (if (pageArtwork) Modifier.auxiliaryArtworkMorph() else Modifier).heroSquare()
+        } else {
+            Modifier.fillMaxSize()
+        }
+        if (!context.interactive) {
+            Box(artworkBounds) {
+                Cover(metadata?.thumbnailUrl, shape) { CoverPose() }
+                record?.Decoration(Modifier.fillMaxSize())
+            }
+            return
+        }
         val playing by connection.isPlaying.collectAsStateWithLifecycle()
         val angle = record?.let { com.convx.music.ui.player.rememberCoverRotation(it, playing) }
         val scope = rememberCoroutineScope()
@@ -113,7 +153,7 @@ object ArtworkElement : ElementRenderer {
         val leavingUrl = if (swiping) currentUrl else outgoingUrl
 
         Box(
-            (if (node.band == Band.Stage) Modifier.heroSquare() else Modifier.fillMaxSize())
+            artworkBounds
                 .graphicsLayer { if (angle != null) rotationZ = angle.value }
                 .pointerInput(style) {
                     val tracker = VelocityTracker()
@@ -157,7 +197,11 @@ object ArtworkElement : ElementRenderer {
         ) {
             val frame = { TrackTransitions.frameAt(style.forCanvas(), abs(swipe.value), forward = swipe.value <= 0f) }
             if (leavingUrl != null) Cover(leavingUrl, shape) { frame().outgoing }
-            Cover(incomingUrl, shape) { if (swiping || outgoingUrl != null || swipe.value != 0f) frame().incoming else CoverPose() }
+            Cover(
+                incomingUrl,
+                shape,
+                modifier = if (pageArtwork && !hero) Modifier.auxiliaryArtworkMorph() else Modifier,
+            ) { if (swiping || outgoingUrl != null || swipe.value != 0f) frame().incoming else CoverPose() }
             record?.Decoration(Modifier.fillMaxSize())
         }
     }
@@ -175,8 +219,18 @@ object ArtworkElement : ElementRenderer {
     const val SHAPE_REELS = "reels"
     const val SHAPE_VIDEO = "video"
     const val SHAPE_CUTOUT = "cutout"
+    const val SHAPE_DIAL_RECORD = "dial_record"
 
     internal fun coverShapeFor(node: ResolvedNode): Shape = coverShape(node)
+
+    private fun shapeOf(node: ResolvedNode) = node.node.string("shape", "rounded")
+
+    /** Tape reels and a cut-out cover aren't a picture a thumbnail can grow into. */
+    internal fun canFly(node: ResolvedNode): Boolean = shapeOf(node) != SHAPE_REELS && shapeOf(node) != SHAPE_CUTOUT
+
+    /** Just the picture in a plain frame, so the flying cover is exactly what it lands on. */
+    internal fun isPlainCover(node: ResolvedNode): Boolean =
+        node.band != Band.Stage && shapeOf(node) in setOf("rounded", "circle", "square")
 
     private fun coverShape(node: ResolvedNode): Shape = when {
         node.band == Band.Stage -> RectangleShape
@@ -194,13 +248,8 @@ private fun TrackTransitionStyle.forCanvas(): TrackTransitionStyle =
     if (this == TrackTransitionStyle.Automix) TrackTransitionStyle.Crossfade else this
 
 @Composable
-private fun Cover(url: String?, shape: Shape, pose: () -> CoverPose) {
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .fillMaxSize()
+private fun Cover(url: String?, shape: Shape, modifier: Modifier = Modifier, pose: () -> CoverPose) {
+    val bounds = modifier.fillMaxSize()
             .graphicsLayer {
                 val p = pose()
                 translationX = p.dx * size.width
@@ -209,8 +258,13 @@ private fun Cover(url: String?, shape: Shape, pose: () -> CoverPose) {
                 alpha = p.alpha
                 rotationZ = p.rotation
             }
-            .clip(shape),
-    )
+            .clip(shape)
+    val bitmaps = LocalPageArtworkBitmaps.current
+    if (bitmaps != null && LocalPageArtwork.current) {
+        ThumbnailImage(url?.resize(1200, 1200), true, bounds, morphOnChange = false, bitmapStore = bitmaps)
+    } else {
+        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = bounds)
+    }
 }
 
 /**
@@ -261,6 +315,14 @@ private fun VideoCover(node: ResolvedNode, context: ElementContext): Boolean {
             visible = !collapsed,
             onClose = { video.select(false) },
         )
+        if (LocalPageArtwork.current) {
+            Box(Modifier.matchParentSize().auxiliaryArtworkMorph()) {
+                if (auxiliaryArtworkTransitionRunning()) ThumbnailImage(
+                    metadata?.thumbnailUrl?.resize(1200, 1200), true, Modifier.fillMaxSize(),
+                    bitmapStore = LocalPageArtworkBitmaps.current,
+                )
+            }
+        }
     }
     return true
 }

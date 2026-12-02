@@ -219,6 +219,8 @@ import com.convx.music.constants.SwipeLyricsKey
 import com.convx.music.constants.ThumbnailCornerRadius
 import com.convx.music.constants.ThumbnailRoundedShape
 import com.convx.music.constants.UseAppleMusicPlayerKey
+import com.convx.music.constants.PlayerArtworkStyle
+import com.convx.music.constants.PlayerArtworkStyleKey
 import com.convx.music.constants.UseNewPlayerDesignKey
 import com.convx.music.constants.ShowAudioQualityBadgeKey
 import com.convx.music.db.entities.LyricsEntity
@@ -243,6 +245,11 @@ import com.convx.music.ui.component.PlayerSliderTrack
 import com.convx.music.ui.component.ResizableIconButton
 import com.convx.music.ui.utils.resize
 import com.convx.music.ui.utils.Motion
+import com.convx.music.ui.player.look.holdToOpenStudio
+import com.convx.music.ui.player.studio.PlayerStudioContent
+import com.convx.music.ui.player.studio.StudioPickerPosition
+import com.convx.music.ui.player.studio.StudioCardSpring
+import com.convx.music.ui.player.studio.studioCardTransform
 import com.convx.music.ui.player.customize.DiyDesignCanvas
 import com.convx.music.ui.player.customize.DiyOrientation
 import com.convx.music.ui.player.customize.DiyStickerLayer
@@ -291,6 +298,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.convx.music.ui.player.look.PlayerPresetStore
+import com.convx.music.ui.player.look.PlayerPresetStore.classicDesign
+import com.convx.player.engine.look.LegacyDesign
+import com.convx.player.engine.action.ActionIds
+import com.convx.player.engine.action.ActionOrigin
+import com.convx.player.engine.action.ActionSink
 import com.convx.music.ui.component.Icon as MIcon
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -359,9 +372,25 @@ fun BottomSheetPlayer(
     val playerConnection = LocalPlayerConnection.current ?: return
 
     // Both player styles use the same sheet and drag gestures.
-    val (useAppleMusicPlayer) = rememberPreference(UseAppleMusicPlayerKey, defaultValue = true)
-    val (playerEngineEnabled) = rememberPreference(com.convx.music.constants.PlayerEngineEnabledKey, defaultValue = false)
-    val v2Look by rememberEnumPreference(com.convx.music.constants.PlayerLookKey, com.convx.music.constants.PlayerLook.SQUARED)
+    val (savedAppleMusicPlayer) = rememberPreference(UseAppleMusicPlayerKey, defaultValue = true)
+    val preview = LocalPlayerPreview.current
+    val (savedEngineEnabled) = rememberPreference(com.convx.music.constants.PlayerEngineEnabledKey, defaultValue = false)
+    val (activeEngineLookId) = rememberPreference(com.convx.music.constants.ActivePlayerLookKey, "")
+    val savedArtwork by rememberEnumPreference(PlayerArtworkStyleKey, PlayerArtworkStyle.CARD)
+    val savedV2Look by rememberEnumPreference(com.convx.music.constants.PlayerLookKey, com.convx.music.constants.PlayerLook.SQUARED)
+    val savedDesign = LegacyDesign.from(savedAppleMusicPlayer, savedArtwork.name, savedV2Look.name)
+    val legacyAppleHero = savedEngineEnabled && activeEngineLookId == "builtin-apple-hero"
+    val playerEngineEnabled = savedEngineEnabled && !legacyAppleHero
+    val compatibilityLook = if (legacyAppleHero && preview == null) null
+        else PlayerPresetStore.classicLook(preview?.legacy ?: savedDesign)
+    val activeLook = if (playerEngineEnabled && !isPreviewOnly) com.convx.music.ui.player.look.rememberActiveLook()
+        else compatibilityLook
+    val fallbackV2Look = if (legacyAppleHero || preview?.legacy == LegacyDesign.AppleHero)
+        com.convx.music.constants.PlayerLook.HERO else savedV2Look
+
+    val useAppleMusicPlayer = preview?.legacy?.appleStyle ?: if (legacyAppleHero) true
+        else if (activeLook?.layout?.isClassic == true) false else savedAppleMusicPlayer
+    val v2Look = if (preview?.legacy == LegacyDesign.AppleSquared) com.convx.music.constants.PlayerLook.SQUARED else fallbackV2Look
 
     // Shared between the background slot (BackgroundVideoView polls into it) and the
     // control pills below — see VideoLoopClock's doc for why this is a plain clock.
@@ -385,10 +414,11 @@ fun BottomSheetPlayer(
     } else {
         Dp.Unspecified
     }
-    val playerBackground by rememberEnumPreference(
+    val savedBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.GRADIENT
     )
+    val playerBackground = preview?.background?.style ?: savedBackground
     val playerButtonsStyle by rememberEnumPreference(
         key = PlayerButtonsStyleKey,
         defaultValue = PlayerButtonsStyle.DEFAULT
@@ -421,11 +451,13 @@ fun BottomSheetPlayer(
     val isKeepScreenOn by rememberPreference(KeepScreenOn, false)
     val keepScreenOn = isPlaying && isKeepScreenOn
 
-    PlayerWindowEffects(state, isPreviewOnly, playerBackground, useDarkTheme, keepScreenOn)
-    val staticColor by rememberPreference(PlayerStaticColorKey, defaultValue = 0xFF1A1A1A.toInt())
-    val gradientStopsRaw by rememberPreference(PlayerGradientStopsKey, defaultValue = "")
+    val savedStaticColor by rememberPreference(PlayerStaticColorKey, defaultValue = 0xFF1A1A1A.toInt())
+    val savedGradientStops by rememberPreference(PlayerGradientStopsKey, defaultValue = "")
+    val staticColor = preview?.background?.color ?: savedStaticColor
+    val gradientStopsRaw = preview?.background?.stops ?: savedGradientStops
     val gradientStops = remember(gradientStopsRaw) { decodeGradientStops(gradientStopsRaw) }
-    val gradientAngle by rememberPreference(PlayerGradientAngleKey, defaultValue = 90f)
+    val savedGradientAngle by rememberPreference(PlayerGradientAngleKey, defaultValue = 90f)
+    val gradientAngle = preview?.background?.angle ?: savedGradientAngle
 
     val onBackgroundColor = when (playerBackground) {
         PlayerBackgroundStyle.DEFAULT -> AppTheme.colorScheme.secondary
@@ -813,8 +845,8 @@ fun BottomSheetPlayer(
     }
 
     // Mini-player actions arrive through PlayerConnection; previews have their own player instance.
-    LaunchedEffect(useAppleMusicPlayer, isPreviewOnly) {
-        if (useAppleMusicPlayer || isPreviewOnly) return@LaunchedEffect
+    LaunchedEffect(useAppleMusicPlayer, playerEngineEnabled, isPreviewOnly) {
+        if (isPreviewOnly || (useAppleMusicPlayer && !playerEngineEnabled)) return@LaunchedEffect
         playerConnection.requestShowLyrics.collect { requested ->
             if (requested) {
                 if (!state.isExpanded) {
@@ -827,8 +859,8 @@ fun BottomSheetPlayer(
             }
         }
     }
-    LaunchedEffect(useAppleMusicPlayer, isPreviewOnly) {
-        if (useAppleMusicPlayer || isPreviewOnly) return@LaunchedEffect
+    LaunchedEffect(useAppleMusicPlayer, playerEngineEnabled, isPreviewOnly) {
+        if (isPreviewOnly || (useAppleMusicPlayer && !playerEngineEnabled)) return@LaunchedEffect
         playerConnection.requestShowQueue.collect { requested ->
             if (requested) {
                 if (!state.isExpanded) {
@@ -864,7 +896,7 @@ fun BottomSheetPlayer(
     val playerHaze = remember { dev.chrisbanes.haze.HazeState() }
     // Menus opened from the expanded player sample this layer, not the whole app.
     val backdropHolder = LocalPlayerBackdropHolder.current
-    androidx.compose.runtime.SideEffect { backdropHolder?.backdrop = playerBackdrop }
+    if (!isPreviewOnly) androidx.compose.runtime.SideEffect { backdropHolder?.backdrop = playerBackdrop }
 
     val diyLayout = rememberDiyLayout()
     // Shared by the sticker canvas below AND the thumbnail/controls layout branch
@@ -885,16 +917,72 @@ fun BottomSheetPlayer(
 
     PlayerMorphHostEffects(state, isPreviewOnly)
 
+    val studioPicker = remember { StudioPickerPosition() }
+    val studioProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+    var studioOpen by remember { mutableStateOf(false) }
+    var studioReady by remember { mutableStateOf(false) }
+    var studioTransitionActive by remember { mutableStateOf(false) }
+    var studioLook by remember { mutableStateOf<com.convx.player.engine.look.PlayerLook?>(null) }
+    val (reduceStudioSetting) = rememberPreference(com.convx.music.constants.ReduceDynamicBlurKey, false)
+    val reduceStudioMotion = reduceStudioSetting || !android.animation.ValueAnimator.areAnimatorsEnabled()
+    val studioMounted by remember {
+        derivedStateOf { studioOpen || studioTransitionActive }
+    }
+    val engineLook = if (isPreviewOnly) preview?.look else {
+        studioLook?.takeIf { studioMounted } ?: activeLook
+    }
+    val showEnginePlayer = engineLook != null && (!isPreviewOnly || preview?.look != null)
+    val classicEngineDesign = engineLook?.layout?.classicDesign()
+    val displayedPresetId = if (showEnginePlayer) engineLook?.id else {
+        val design = LegacyDesign.from(useAppleMusicPlayer, savedArtwork.name, v2Look.name)
+        com.convx.player.engine.look.PlayerPreset.Legacy(design).id
+    }
+    PlayerWindowEffects(
+        state, isPreviewOnly, playerBackground, useDarkTheme, keepScreenOn,
+        darkStatusIcons = playerEngineEnabled && activeEngineLookId == "builtin-dial-ember" && !studioMounted && !classicPages.showing,
+    )
+    LaunchedEffect(studioOpen, studioReady) {
+        if (studioOpen && studioReady) {
+            studioTransitionActive = true
+            studioProgress.animateTo(1f, Motion.gate(reduceStudioMotion, StudioCardSpring))
+        } else if (!studioOpen) {
+            studioProgress.animateTo(0f, Motion.gate(reduceStudioMotion, StudioCardSpring)) {
+                if (studioPicker.handoff > 0f) studioPicker.handoff = value.coerceIn(0f, 1f)
+            }
+            studioReady = false
+            studioPicker.handoff = 0f
+            studioLook = null
+            studioTransitionActive = false
+        }
+    }
+    LaunchedEffect(state.isExpanded) {
+        if (!state.isExpanded) studioOpen = false
+    }
+    if (studioMounted) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = studioProgress.value.coerceIn(0f, 1f) }.background(Color.Black))
+    }
+
     BottomSheet(
         state = state,
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            val t = studioProgress.value.coerceIn(0f, 1f)
+            val transform = if (reduceStudioMotion) 0f else t
+            studioCardTransform((studioPicker.liveIndex - studioPicker.page) * transform, transform)
+            if (reduceStudioMotion) alpha = 1f - t
+        },
+        expandedModifier = if (!isPreviewOnly && state.isExpanded) {
+            Modifier.holdToOpenStudio(enabled = { state.isExpanded && !studioMounted && !classicPages.showing }) {
+                studioOpen = true
+            }
+        } else Modifier,
+        handleBack = !studioMounted,
         // iOS 27 container morph: the player grows out of the mini player as one card.
-        morphEnabled = PlayerMorph.enabled,
+        morphEnabled = !isPreviewOnly && PlayerMorph.enabled,
         // Keep content composed while collapsed so it is ready when the opening morph starts.
         keepContentComposed = true,
         // The editor preview controls its own anchor; prevent its gestures from collapsing
         // or dismissing this sheet and stopping playback.
-        isExpandable = !isPreviewOnly,
+        isExpandable = !isPreviewOnly && !studioMounted,
         contentMaxWidth = playerContentMaxWidth,
         // The sheet rounds to the device's real screen radius as it reaches full size, so
         // its corners sit on the glass rather than near it, then opens out to square once
@@ -903,7 +991,7 @@ fun BottomSheetPlayer(
         // Mini-to-full morph flight (see PlayerMorphHost): container owns the
         // card, artwork rides above it.
         overlayContent = {
-            PlayerMorphHost(
+            if (!isPreviewOnly) PlayerMorphHost(
                 progress = { state.progress },
                 thumbnailUrl = mediaMetadata?.thumbnailUrl,
                 mediaId = mediaMetadata?.id,
@@ -917,7 +1005,7 @@ fun BottomSheetPlayer(
 
             // This band draws over artwork and controls. It fades out in Lyrics and
             // Queue views because it sits outside each skin's AnimatedContent.
-            val stickersHidden = if (useAppleMusicPlayer) !v17ShowingCover else classicPages.showing
+            val stickersHidden = studioMounted || if (useAppleMusicPlayer && !showEnginePlayer) !v17ShowingCover else classicPages.showing
             AnimatedVisibility(
                 visible = showDiyStickers && !stickersHidden && !state.isCollapsed,
                 enter = fadeIn(Motion.appear()),
@@ -941,6 +1029,18 @@ fun BottomSheetPlayer(
                         entranceProgress = { state.progress },
                     )
                 }
+            }
+            if (studioMounted) {
+                PlayerStudioContent(
+                    navController = navController,
+                    playerPicker = studioPicker,
+                    playerProgress = { studioProgress.value },
+                    playerClosing = !studioOpen,
+                    currentPlayerPresetId = displayedPresetId,
+                    onClosePlayer = { studioOpen = false },
+                    onApplyLiveLook = { studioLook = it },
+                    onReady = { studioReady = true },
+                )
             }
         },
         background = {
@@ -1584,59 +1684,90 @@ fun BottomSheetPlayer(
             }
         },
     ) {
-        if (playerEngineEnabled && !isPreviewOnly) {
-            PlayerAuxiliaryPages(
-                pages = classicPages,
-                state = state,
-                navController = navController,
-                forcedOrientation = forcedOrientation,
-                isPreviewOnly = isPreviewOnly,
-            ) {
+        if (showEnginePlayer && engineLook != null && classicEngineDesign == null) {
+            PlayerAuxiliaryPages {
                 var showLookAudioDevices by remember { mutableStateOf(false) }
                 if (showLookAudioDevices) com.convx.music.core.AudioDeviceMenu(onDismiss = { showLookAudioDevices = false })
-                com.convx.music.ui.player.look.PlayerLookHost(
-                    progress = { state.progress },
-                    onOpenStudio = {
-                        state.collapseSoft()
-                        navController.navigate(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE)
+                androidx.compose.runtime.key(state.isExpanded) {
+                    androidx.activity.compose.BackHandler(enabled = state.isExpanded && classicPages.showing) {
+                        classicPages.value = PlayerInternalState.COVER
+                    }
+                }
+                PlayerPageRegion(
+                    pages = classicPages,
+                    cover = {
+                        com.convx.music.ui.player.look.PlayerLookHost(
+                            progress = { state.progress },
+                            look = engineLook,
+                            openPage = {
+                                when (classicPages.value.takeIf { classicPages.showing }) {
+                                    PlayerInternalState.LYRICS -> com.convx.player.engine.action.ActionIds.LYRICS
+                                    PlayerInternalState.QUEUE -> com.convx.player.engine.action.ActionIds.QUEUE
+                                    else -> null
+                                }
+                            },
+                            onOpenScreen = { actionId, _ ->
+                                when (actionId) {
+                                    com.convx.player.engine.action.ActionIds.LYRICS -> classicPages.toggle(PlayerInternalState.LYRICS)
+                                    com.convx.player.engine.action.ActionIds.QUEUE -> classicPages.toggle(PlayerInternalState.QUEUE)
+                                    com.convx.player.engine.action.ActionIds.OPEN_LIBRARY -> {
+                                        state.collapseSoft()
+                                        navController.navigate(com.convx.music.ui.screens.Screens.Library.route) { launchSingleTop = true }
+                                    }
+                                    com.convx.player.engine.action.ActionIds.SLEEP_TIMER -> showSleepTimerDialog = true
+                                    com.convx.player.engine.action.ActionIds.AUDIO_OUTPUT -> showLookAudioDevices = true
+                                    com.convx.music.ui.player.look.OPEN_AUDIO_QUALITY -> {
+                                        state.collapseSoft()
+                                        navController.navigate("settings/player")
+                                    }
+                                    else -> menuState.show {
+                                        PlayerMenu(
+                                            mediaMetadata = mediaMetadata,
+                                            navController = navController,
+                                            playerBottomSheetState = state,
+                                            onShowDetailsDialog = {
+                                                mediaMetadata?.id?.let { id -> bottomSheetPageState.showFloating { ShowMediaInfo(id) } }
+                                            },
+                                            onOpenPlayerStudio = { studioOpen = true },
+                                            onDismiss = menuState::dismiss,
+                                        )
+                                    }
+                                }
+                            },
+                        )
                     },
-                    openPage = {
-                        when (classicPages.value.takeIf { classicPages.showing }) {
-                            PlayerInternalState.LYRICS -> com.convx.player.engine.action.ActionIds.LYRICS
-                            PlayerInternalState.QUEUE -> com.convx.player.engine.action.ActionIds.QUEUE
-                            else -> null
-                        }
+                    header = {
+                        PlayerPageHeader(
+                            artworkUrl = mediaMetadata?.thumbnailUrl,
+                            mediaId = mediaMetadata?.id,
+                            coverStyle = CardCoverStyle,
+                            isPlaying = isPlaying,
+                            cropArtwork = cropAlbumArt,
+                            title = mediaMetadata?.title.orEmpty(),
+                            artist = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
+                            textColor = TextBackgroundColor,
+                            onClick = { classicPages.value = PlayerInternalState.COVER },
+                            modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
+                        )
                     },
-                    onOpenScreen = { actionId, _ ->
-                        when (actionId) {
-                            com.convx.player.engine.action.ActionIds.LYRICS -> classicPages.value =
-                                if (classicPages.showing && classicPages.value == PlayerInternalState.LYRICS) PlayerInternalState.COVER else PlayerInternalState.LYRICS
-                            com.convx.player.engine.action.ActionIds.QUEUE -> classicPages.value =
-                                if (classicPages.showing && classicPages.value == PlayerInternalState.QUEUE) PlayerInternalState.COVER else PlayerInternalState.QUEUE
-                            com.convx.player.engine.action.ActionIds.SLEEP_TIMER -> showSleepTimerDialog = true
-                            com.convx.player.engine.action.ActionIds.AUDIO_OUTPUT -> showLookAudioDevices = true
-                            com.convx.music.ui.player.look.OPEN_AUDIO_QUALITY -> {
-                                state.collapseSoft()
-                                navController.navigate("settings/player")
-                            }
-                            else -> menuState.show {
-                                PlayerMenu(
-                                    mediaMetadata = mediaMetadata,
-                                    navController = navController,
-                                    playerBottomSheetState = state,
-                                    onShowDetailsDialog = {
-                                        mediaMetadata?.id?.let { id -> bottomSheetPageState.showFloating { ShowMediaInfo(id) } }
-                                    },
-                                    onDismiss = menuState::dismiss,
-                                )
-                            }
+                    page = { page ->
+                        if (page == PlayerInternalState.LYRICS) {
+                            PlayerLyricsPage(position = { effectivePosition })
+                        } else {
+                            PlayerQueuePage(
+                                playerState = state,
+                                navController = navController,
+                                playerBackground = playerBackground,
+                                foreground = TextBackgroundColor,
+                                onBackground = onBackgroundColor,
+                            )
                         }
                     },
                 )
             }
             return@BottomSheet
         }
-        if (useAppleMusicPlayer) {
+        if (useAppleMusicPlayer && (!showEnginePlayer || classicEngineDesign == null)) {
             // Menus/popovers inside the player sample the player's own backdrop, not the
             // app root under the sheet (that showed the Home screen through the glass).
             androidx.compose.runtime.CompositionLocalProvider(
@@ -1654,25 +1785,24 @@ fun BottomSheetPlayer(
                 isPreviewOnly = isPreviewOnly,
                 diyRootCoordinates = diyRootCoordinates,
                 onCoverShowingChange = { v17ShowingCover = it },
+                lookOverride = v2Look,
             )
             }
             return@BottomSheet
         }
-        PlayerAuxiliaryPages(
-            pages = classicPages,
-            state = state,
-            navController = navController,
-            forcedOrientation = forcedOrientation,
-            isPreviewOnly = isPreviewOnly,
-        ) {
-        // Queue and lyrics open inside the classic layout, keeping its background and controls.
-        val (coverArtworkStyle) = com.convx.music.utils.rememberEnumPreference(
-            com.convx.music.constants.PlayerArtworkStyleKey,
-            defaultValue = com.convx.music.constants.PlayerArtworkStyle.CARD,
-        )
+        val coverArtworkStyle = (classicEngineDesign ?: preview?.legacy)
+            ?.let { PlayerArtworkStyle.valueOf(it.artwork) } ?: savedArtwork
+        val classicContent: @Composable (ActionSink?) -> Unit = { actions ->
+        fun dispatch(action: String, original: () -> Unit) {
+            if (actions == null) original() else actions.dispatch(action, ActionOrigin("classic-$action"))
+        }
+        CompositionLocalProvider(LocalClassicArtwork provides coverArtworkStyle) {
+        PlayerAuxiliaryPages {
         val coverStyle = coverArtworkStyle.coverStyle()
-        androidx.activity.compose.BackHandler(enabled = classicPages.showing) {
-            classicPages.value = PlayerInternalState.COVER
+        androidx.compose.runtime.key(state.isExpanded) {
+            androidx.activity.compose.BackHandler(enabled = state.isExpanded && classicPages.showing) {
+                classicPages.value = PlayerInternalState.COVER
+            }
         }
         // Scrolling the queue down hides the controls and scrolling up brings them back, like V2.
         var classicControlsVisible by remember { mutableStateOf(true) }
@@ -1703,7 +1833,7 @@ fun BottomSheetPlayer(
             }
         }
         val classicHeader: @Composable () -> Unit = {
-            ClassicPageHeader(
+            PlayerPageHeader(
                 artworkUrl = mediaMetadata?.thumbnailUrl,
                 mediaId = mediaMetadata?.id,
                 coverStyle = coverStyle,
@@ -1757,7 +1887,7 @@ fun BottomSheetPlayer(
                     }
                     ForcedDarkScope {
                         GlassCircleButton(
-                                onClick = playerConnection::toggleLike,
+                                onClick = { dispatch(ActionIds.LIKE, playerConnection::toggleLike) },
                                 modifier = Modifier.size(40.dp),
     forceFlat = auxiliaryArtworkTransitionRunning(),
 ) {
@@ -1776,46 +1906,18 @@ fun BottomSheetPlayer(
         }
         val classicPage: @Composable (PlayerInternalState) -> Unit = { page ->
             if (page == PlayerInternalState.LYRICS) {
-                InlineLyricsView(
-                    mediaMetadata = mediaMetadata,
-                    showLyrics = true,
-                    positionProvider = { effectivePosition },
-                )
+                PlayerLyricsPage(position = { effectivePosition })
             } else {
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().nestedScroll(classicQueueScroll)) {
-                    val queueSheetState = rememberBottomSheetState(
-                        dismissedBound = 0.dp,
-                        expandedBound = maxHeight,
-                        initialAnchor = com.convx.music.ui.component.expandedAnchor,
-                        animateOnMount = false,
-                    )
-                    // Ignore a restored dismissed state until the queue has opened once.
-                    var queueOpened by remember { mutableStateOf(false) }
-                    LaunchedEffect(queueSheetState.isExpanded) {
-                        if (queueSheetState.isExpanded) queueOpened = true
-                    }
-                    LaunchedEffect(queueSheetState.isDismissed) {
-                        if (queueOpened && queueSheetState.isDismissed) classicPages.value = PlayerInternalState.COVER
-                    }
-                    Queue(
-                        state = queueSheetState,
-                        playerBottomSheetState = state,
-                        navController = navController,
-                        background = Color.Transparent,
-                        onBackgroundColor = onBackgroundColor,
-                        TextBackgroundColor = TextBackgroundColor,
-                        textButtonColor = textButtonColor,
-                        iconButtonColor = iconButtonColor,
-                        pureBlack = false,
-                        showInlineLyrics = false,
-                        playerBackground = playerBackground,
-                        showHeaderRow = false,
-                        sheetDraggable = false,
-                        handleBack = false,
-                        applyTopSystemInset = false,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                PlayerQueuePage(
+                    playerState = state,
+                    navController = navController,
+                    playerBackground = playerBackground,
+                    foreground = TextBackgroundColor,
+                    onBackground = onBackgroundColor,
+                    textButton = textButtonColor,
+                    iconButton = iconButtonColor,
+                    modifier = Modifier.nestedScroll(classicQueueScroll),
+                )
             }
         }
         val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
@@ -1857,7 +1959,7 @@ fun BottomSheetPlayer(
                                         .size(56.dp)
                                         .clip(ThumbnailRoundedShape)
                                         .clickable(enabled = isFullScreen && enableLyricsThumbnailPlayPause) {
-                                            playerConnection.togglePlayPause()
+                                            dispatch(ActionIds.PLAY_PAUSE, playerConnection::togglePlayPause)
                                         }
                                 ) {
                                     AsyncImage(
@@ -2195,7 +2297,7 @@ fun BottomSheetPlayer(
                             } else {
                                 ForcedDarkScope {
                                     GlassCircleButton(
-                                            onClick = playerConnection::toggleLike,
+                                            onClick = { dispatch(ActionIds.LIKE, playerConnection::toggleLike) },
                                             modifier = Modifier.size(42.dp),
                                             size = 42.dp,
     forceFlat = auxiliaryArtworkTransitionRunning(),
@@ -2308,7 +2410,7 @@ fun BottomSheetPlayer(
                         } else {
                             ForcedDarkScope {
                                 GlassCircleButton(
-                                        onClick = playerConnection::toggleLike,
+                                        onClick = { dispatch(ActionIds.LIKE, playerConnection::toggleLike) },
                                         modifier = Modifier,
     forceFlat = auxiliaryArtworkTransitionRunning(),
 ) {
@@ -2721,7 +2823,8 @@ fun BottomSheetPlayer(
                     playerConnection = playerConnection,
                     titleColor = TextBackgroundColor,
                     subtitleColor = TextBackgroundColor.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
+                    modifier = Modifier.padding(horizontal = PlayerHorizontalPadding)
+                        .clickable { classicPages.value = PlayerInternalState.QUEUE },
                     additiveChrome = additiveChrome,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -2796,7 +2899,7 @@ fun BottomSheetPlayer(
                             )
 
                             FilledIconButton(
-                                onClick = playerConnection::seekToPrevious,
+                                onClick = { dispatch(ActionIds.PREVIOUS, playerConnection::seekToPrevious) },
                                 enabled = canSkipPrevious && !isListenTogetherGuest,
                                 shape = RoundedCornerShape(50),
                                 interactionSource = backInteractionSource,
@@ -2837,7 +2940,7 @@ fun BottomSheetPlayer(
                                         playerConnection.player.seekTo(0, 0)
                                         playerConnection.play()
                                     } else {
-                                        playerConnection.togglePlayPause()
+                                        dispatch(ActionIds.PLAY_PAUSE, playerConnection::togglePlayPause)
                                     }
                                 },
                                 shape = RoundedCornerShape(50),
@@ -2896,7 +2999,7 @@ fun BottomSheetPlayer(
                             Spacer(modifier = Modifier.width(8.dp))
 
                             FilledIconButton(
-                                onClick = playerConnection::seekToNext,
+                                onClick = { dispatch(ActionIds.NEXT, playerConnection::seekToNext) },
                                 enabled = canSkipNext && !isListenTogetherGuest,
                                 shape = RoundedCornerShape(50),
                                 interactionSource = nextInteractionSource,
@@ -2940,7 +3043,7 @@ fun BottomSheetPlayer(
                                     .alpha(if (isListenTogetherGuest) 0.5f else 1f)
                                     .flamingoChrome(additiveChrome)
                                     .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
-                                    onClick = playerConnection::seekToPrevious,
+                                    onClick = { dispatch(ActionIds.PREVIOUS, playerConnection::seekToPrevious) },
                                 )
                             }
 
@@ -2968,7 +3071,7 @@ fun BottomSheetPlayer(
                                             playerConnection.player.seekTo(0, 0)
                                             playerConnection.play()
                                         } else {
-                                            playerConnection.togglePlayPause()
+                                            dispatch(ActionIds.PLAY_PAUSE, playerConnection::togglePlayPause)
                                         }
                                     },
                             ) {
@@ -3023,7 +3126,7 @@ fun BottomSheetPlayer(
                                     .alpha(if (isListenTogetherGuest) 0.5f else 1f)
                                     .flamingoChrome(additiveChrome)
                                     .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha },
-                                    onClick = playerConnection::seekToNext,
+                                    onClick = { dispatch(ActionIds.NEXT, playerConnection::seekToNext) },
                                 )
                             }
 
@@ -3144,7 +3247,7 @@ fun BottomSheetPlayer(
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 IconButton(
                                     onClick = {
-                                        classicPages.value = if (isLyricsActive) PlayerInternalState.COVER else PlayerInternalState.LYRICS
+                                        dispatch(ActionIds.LYRICS) { classicPages.toggle(PlayerInternalState.LYRICS) }
                                     },
                                 ) {
                                     V2TabGlyph(active = isLyricsActive, tint = bottomTint, chrome = tabChrome) { iconModifier, tint ->
@@ -3222,7 +3325,7 @@ fun BottomSheetPlayer(
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 IconButton(
                                     onClick = {
-                                        classicPages.value = if (isQueueActive) PlayerInternalState.COVER else PlayerInternalState.QUEUE
+                                        dispatch(ActionIds.QUEUE) { classicPages.toggle(PlayerInternalState.QUEUE) }
                                     },
                                 ) {
                                     V2TabGlyph(active = isQueueActive, tint = bottomTint, chrome = tabChrome) { iconModifier, tint ->
@@ -3286,7 +3389,7 @@ fun BottomSheetPlayer(
                         val currentSliderPosition by rememberUpdatedState(sliderPosition)
                         val sliderPositionProvider = remember { { currentSliderPosition } }
                         val isExpandedProvider = remember(state) { { state.isExpanded } }
-                        ClassicPageRegion(
+                        PlayerPageRegion(
                             pages = classicPages,
                             fadeOnly = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
                             cover = {
@@ -3315,7 +3418,7 @@ fun BottomSheetPlayer(
                                             connection = playerConnection,
                                             videoController = classicVideo.controller,
                                             visible = !classicPages.showing,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier.fillMaxSize().auxiliaryArtworkMorph(),
                                             onClose = { classicVideo.select(false) },
                                         )
                                     } else Thumbnail(
@@ -3412,7 +3515,7 @@ fun BottomSheetPlayer(
                         val currentSliderPosition by rememberUpdatedState(sliderPosition)
                         val sliderPositionProvider = remember { { currentSliderPosition } }
                         val isExpandedProvider = remember(state) { { state.isExpanded } }
-                        ClassicPageRegion(
+                        PlayerPageRegion(
                             pages = classicPages,
                             fadeOnly = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
                             cover = {
@@ -3441,7 +3544,7 @@ fun BottomSheetPlayer(
                                             connection = playerConnection,
                                             videoController = classicVideo.controller,
                                             visible = !classicPages.showing,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier.fillMaxSize().auxiliaryArtworkMorph(),
                                             onClose = { classicVideo.select(false) },
                                         )
                                     } else Thumbnail(
@@ -3480,6 +3583,23 @@ fun BottomSheetPlayer(
             }
         }
 
+        }
+        }
+        }
+        if (showEnginePlayer && engineLook != null) {
+            com.convx.music.ui.player.look.PlayerLookHost(
+                look = engineLook,
+                progress = { state.progress },
+                onOpenScreen = { action, _ ->
+                    when (action) {
+                        ActionIds.LYRICS -> classicPages.toggle(PlayerInternalState.LYRICS)
+                        ActionIds.QUEUE -> classicPages.toggle(PlayerInternalState.QUEUE)
+                    }
+                },
+                classicContent = { classicContent(it) },
+            )
+        } else {
+            classicContent(null)
         }
     }
 }

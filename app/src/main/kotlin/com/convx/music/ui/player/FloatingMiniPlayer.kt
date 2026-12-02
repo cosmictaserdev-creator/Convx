@@ -540,6 +540,7 @@ fun FloatingMiniPlayer(
                 }
 
                 if (miniPlayerWaveform) {
+                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { clearMiniSeekRect() } }
                     Spacer(Modifier.scaledWidth(8.dp, fraction = extras))
                     ScrollingWaveformSeekBar(
                         progress = { playbackFraction.value },
@@ -556,6 +557,7 @@ fun FloatingMiniPlayer(
                         modifier = Modifier
                             .scaledWidth(64.dp, fade = true, fraction = extras)
                             .height(22.dp)
+                            .registerMiniSeekRect()
                             .flamingoChrome(useGlass && isDark),
                     )
                 }

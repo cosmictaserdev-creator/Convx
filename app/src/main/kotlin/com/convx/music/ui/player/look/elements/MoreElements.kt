@@ -5,6 +5,7 @@
 
 package com.convx.music.ui.player.look.elements
 
+import androidx.compose.foundation.clickable
 import android.media.AudioManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -31,10 +32,19 @@ import kotlin.math.roundToInt
 /** The Apple-style player's previous / play-pause / next, laid along the element's axis. */
 object TransportElement : ElementRenderer {
     const val VARIANT_WHEEL = "wheel"
+    const val VARIANT_DIAL = "dial"
 
     @Composable
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val tones = LocalPlayerTones.current ?: return
+        if (node.node.variant.startsWith("hardware_")) {
+            HardwareTransport(node, context, tones.primary)
+            return
+        }
+        if (node.node.variant == VARIANT_DIAL) {
+            DialTransport(context, node.node.id)
+            return
+        }
         if (node.node.variant == VARIANT_WHEEL) {
             RemoteWheel(context, tones, node.node.id)
             return
@@ -49,13 +59,13 @@ object TransportElement : ElementRenderer {
         V2TransportRow(
             tones = tones,
             playerConnection = connection,
-            isListenTogetherGuest = canControl?.value == false,
+            isListenTogetherGuest = !context.interactive || canControl?.value == false,
             canSkipPrevious = canSkipPrevious,
             canSkipNext = canSkipNext,
             glyphPlaying = isPlaying,
             isMuted = isMuted,
             vertical = node.axis == Axis.Vertical,
-            registerMorphTargets = false,
+            registerMorphTargets = com.convx.music.ui.player.look.LocalFlightTargets.current,
             modifier = Modifier.fillMaxSize(),
         )
     }
@@ -70,7 +80,7 @@ object VolumeElement : ElementRenderer {
         V2VolumeRow(
             tones = tones,
             volume = level,
-            enabled = true,
+            enabled = context.interactive,
             onVolumeChange = { target ->
                 volume.audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (target * volume.max).roundToInt(), 0)
             },
@@ -88,7 +98,11 @@ object UpNextElement : ElementRenderer {
             playerConnection = context.connection,
             titleColor = tones.primary,
             subtitleColor = tones.secondary,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(
+                if (context.interactive) Modifier.clickable {
+                    context.actions.dispatch(ActionIds.QUEUE, ActionOrigin(node.node.id))
+                } else Modifier,
+            ),
             additiveChrome = tones.additiveChrome,
         )
     }

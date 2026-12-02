@@ -13,9 +13,11 @@ import com.convx.player.engine.action.ActionIds
 import com.convx.player.engine.grid.CellRect
 import com.convx.player.engine.look.ACTION_KEY
 import com.convx.player.engine.look.ElementTypes
+import com.convx.player.engine.look.DesignBounds
 import com.convx.player.engine.look.LookNode
 import com.convx.player.engine.look.Placement
 import com.convx.player.engine.look.PlayerLook
+import com.convx.player.engine.look.LookLayout
 import com.convx.player.engine.motion.TrackTransitionStyle
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -56,14 +58,15 @@ internal object PresetLooks {
         "lyrics" to cell(9, 6, 2, 1), "output" to cell(11, 6, 3, 1), "queue" to cell(14, 6, 2, 1),
     )
 
-    val Card = classic("builtin-card", "Card", "rounded")
-    val Vinyl = classic("builtin-vinyl", "Vinyl", ArtworkElement.SHAPE_VINYL, artInset = "20")
-    val Clover = classic("builtin-clover", "Clover", ArtworkElement.SHAPE_CLOVER, artInset = "24")
+    val Card = classic("builtin-card", "Card", "rounded").copy(layout = LookLayout.ClassicCard)
+    val Vinyl = classic("builtin-vinyl", "Vinyl", ArtworkElement.SHAPE_VINYL, artInset = "20").copy(layout = LookLayout.ClassicVinyl)
+    val Clover = classic("builtin-clover", "Clover", ArtworkElement.SHAPE_CLOVER, artInset = "24").copy(layout = LookLayout.ClassicClover)
 
     // A look with its cover as a hero across the top in portrait; a hero cover keeps no margin.
     private fun hero(base: PlayerLook, id: String, name: String) = base.copy(
         id = id,
         name = name,
+        layout = LookLayout.Grid,
         nodes = base.nodes.map { if (it.type == ElementTypes.ARTWORK) it.copy(config = kotlinx.serialization.json.JsonObject(emptyMap())) else it },
         portrait = base.portrait + ("art" to Placement.FullBleed),
     )
@@ -204,10 +207,70 @@ internal object PresetLooks {
         mapOf("art" to cell(0, 0, 8, 8), "info" to cell(9, 0, 7, 2), "seek" to cell(9, 2, 7, 2), "transport" to cell(9, 4, 7, 2)) + tabsLandscape,
     )
 
-    val all: List<PlayerLook> = listOf(
-        Card, Vinyl, Clover, AppleMusic, AppleHero, Video,
-        Tachometer, Reels, Cutout, HiFi, Arcade, Pocket, Halo, Atlas,
+    private const val EmberInk = "#FF161616"
+    private const val EmberOrange = "#FFFF3B0B"
+
+    // First phone colourway of the supplied Dial Player kit.
+    val DialEmber = PlayerLook(
+        id = "builtin-dial-ember",
+        name = "Dial · Ember",
+        nodes = listOf(
+            node("bg", ElementTypes.BACKGROUND, "dial_paper", "color" to EmberOrange),
+            node("lib", ElementTypes.ACTION, "dial_label", ACTION_KEY to ActionIds.OPEN_LIBRARY, "label" to "LIB"),
+            node("mode", ElementTypes.TRACK_INFO, "dial_header", "label" to "NOW PLAYING"),
+            node("channel", ElementTypes.TRACK_INFO, "dial_channel"),
+            node("info", ElementTypes.TRACK_INFO, "dial_track"),
+            node("lyrics", ElementTypes.ACTION, "dial_label", ACTION_KEY to ActionIds.LYRICS, "label" to "LYRICS", "outline" to "true"),
+            node("art", ElementTypes.ARTWORK, "normal", "shape" to ArtworkElement.SHAPE_DIAL_RECORD),
+            node("dial", ElementTypes.SEEK_BAR, SeekBarElement.VARIANT_DIAL, "color" to EmberOrange),
+            node("like", ElementTypes.ACTION, "dial_button", ACTION_KEY to ActionIds.LIKE),
+            node("queue", ElementTypes.ACTION, "dial_button", ACTION_KEY to ActionIds.QUEUE),
+            node("words", ElementTypes.ACTION, "dial_button", ACTION_KEY to ActionIds.LYRICS),
+            node("menu", ElementTypes.ACTION, "dial_button", ACTION_KEY to ActionIds.MENU),
+            node("transport", ElementTypes.TRANSPORT, TransportElement.VARIANT_DIAL),
+        ).map { it.with(TINT_KEY, JsonPrimitive(EmberInk)) },
+        portrait = mapOf(
+            "bg" to Placement.FullBleed,
+            "lib" to dialCell(0, 0, 2, 1, 22, 60, 56, 26),
+            "mode" to dialCell(2, 0, 4, 1, 102, 60, 186, 26),
+            "channel" to dialCell(6, 0, 2, 1, 304, 60, 64, 26),
+            "info" to dialCell(0, 1, 5, 2, 22, 108, 237, 103),
+            "lyrics" to dialCell(5, 2, 2, 1, 262, 160, 108, 36),
+            "art" to dialCell(0, 3, 4, 4, 20, 215, 168, 168),
+            "like" to dialCell(0, 7, 1, 1, 13, 392, 30, 30),
+            "queue" to dialCell(0, 8, 1, 1, 13, 428, 30, 30),
+            "words" to dialCell(0, 9, 1, 1, 13, 464, 30, 30),
+            "menu" to dialCell(0, 10, 1, 1, 13, 500, 30, 30),
+            "dial" to dialCell(1, 7, 7, 7, 60, 255, 330, 560),
+            "transport" to dialCell(0, 14, 5, 2, 20, 741, 212, 86),
+        ),
+        landscape = mapOf(
+            "bg" to Placement.FullBleed,
+            "lib" to dialCell(0, 0, 2, 1, 36, 26, 56, 26, wide = true),
+            "mode" to dialCell(2, 0, 4, 1, 118, 26, 192, 26, wide = true),
+            "channel" to dialCell(6, 0, 2, 1, 320, 26, 64, 26, wide = true),
+            "info" to dialCell(0, 1, 7, 2, 36, 75, 237, 100, wide = true),
+            "lyrics" to dialCell(0, 3, 2, 1, 276, 140, 104, 34, wide = true),
+            "art" to dialCell(8, 0, 4, 4, 419, 9, 128, 128, wide = true),
+            "like" to dialCell(8, 4, 1, 1, 413, 143, 23, 23, wide = true),
+            "queue" to dialCell(8, 5, 1, 1, 413, 171, 23, 23, wide = true),
+            "words" to dialCell(8, 6, 1, 1, 413, 198, 23, 23, wide = true),
+            "menu" to dialCell(8, 7, 1, 1, 413, 225, 23, 23, wide = true),
+            "dial" to dialCell(9, 4, 7, 4, 449, 39, 395, 351, wide = true),
+            "transport" to dialCell(0, 6, 7, 2, 55, 238, 236, 120, wide = true),
+        ),
     )
+
+    private fun dialCell(col: Int, row: Int, cols: Int, rows: Int, x: Int, y: Int, width: Int, height: Int, wide: Boolean = false) =
+        Placement.Cell(
+            CellRect(col, row, cols, rows),
+            DesignBounds(x.toFloat(), y.toFloat(), width.toFloat(), height.toFloat(), if (wide) 844f else 390f, if (wide) 390f else 844f),
+        )
+
+    val all: List<PlayerLook> = listOf(
+        DialEmber, Card, Vinyl, Clover, AppleMusic, AppleHero, Video,
+        Tachometer, Reels, Cutout, HiFi, Arcade, Pocket, Halo, Atlas,
+    ) + HardwareLooks.all
 
     private fun node(id: String, type: String, variant: String, vararg config: Pair<String, String>) =
         LookNode(id, type, variant, buildJsonObject { config.filter { it.second.isNotEmpty() }.forEach { (key, value) -> put(key, JsonPrimitive(value)) } })

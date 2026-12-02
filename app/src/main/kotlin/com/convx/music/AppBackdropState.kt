@@ -64,20 +64,24 @@ fun rememberAppBackdropState(
     // Keep blur capture still during scrolls and route transitions.
     val backdropFreeze = rememberBackdropFreeze()
     val navTransitionFreeze = rememberNavTransitionFreeze(currentRoute)
+    // Drawing reads the provider directly; composition needs observable state.
+    val appMotionFrozen = remember { mutableStateOf(false) }
     val backdropFrozenProvider = remember(
         backdropFreeze,
         navTransitionFreeze,
         floatingNavBarScrollConnection,
+        appMotionFrozen,
     ) {
         {
+            // The clocks below are invisible to drawing, so a capture held through a scroll was
+            // never retaken once it stopped. Reading the flag the loop below flips redraws it then.
+            appMotionFrozen.value
             backdropFreeze.frozen() ||
                 navTransitionFreeze.frozen() ||
                 floatingNavBarScrollConnection.isScrolling()
         }
     }
 
-    // Drawing reads the provider directly; composition needs observable state.
-    val appMotionFrozen = remember { mutableStateOf(false) }
     val backdropFreezeConnection = remember(backdropFreeze, backdropFrozenProvider, appMotionFrozen) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {

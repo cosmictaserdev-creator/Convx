@@ -80,6 +80,7 @@ fun StudioInspector(
     nodeId: String,
     orientation: Orientation,
     onChangeAction: () -> Unit,
+    onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val node = state.node(nodeId) ?: return
@@ -96,13 +97,16 @@ fun StudioInspector(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            SmallButton(stringResource(R.string.studio_duplicate)) {
-                if (!state.duplicate(nodeId)) toast(context, R.string.studio_no_room)
+            RoundIcon(R.drawable.content_copy, stringResource(R.string.studio_duplicate)) {
+                if (state.duplicate(nodeId)) onDone() else toast(context, R.string.studio_no_room)
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton(stringResource(R.string.delete), enabled = state.canRemove(nodeId)) { state.remove(nodeId) }
+            RoundIcon(R.drawable.delete, stringResource(R.string.delete), enabled = state.canRemove(nodeId)) {
+                state.remove(nodeId)
+                onDone()
+            }
             Spacer(Modifier.width(6.dp))
-            RoundIcon(R.drawable.close) { state.selected = null }
+            RoundIcon(R.drawable.close, stringResource(R.string.done), onClick = onDone)
         }
         if (!state.canRemove(nodeId)) {
             Text(stringResource(R.string.studio_required), color = Color.White.copy(alpha = 0.5f), style = AppTheme.typography.labelSmall)
@@ -167,11 +171,13 @@ private fun SizeTab(state: StudioEditState, node: LookNode, orientation: Orienta
     val context = LocalContext.current
     val rect = state.cells(node.id, orientation)
     if (rect != null) {
-        Stepper(stringResource(R.string.studio_width), rect.cols.toFloat(), step = 1f, range = 1f..16f, format = { "${it.toInt()}" }) { v ->
-            if (!state.resizeBy(node.id, orientation, v.toInt() - rect.cols, 0)) toast(context, R.string.studio_cant_resize)
-        }
-        Stepper(stringResource(R.string.studio_height), rect.rows.toFloat(), step = 1f, range = 1f..16f, format = { "${it.toInt()}" }) { v ->
-            if (!state.resizeBy(node.id, orientation, 0, v.toInt() - rect.rows)) toast(context, R.string.studio_cant_resize)
+        val divisor = (1..minOf(rect.cols, rect.rows)).last { rect.cols % it == 0 && rect.rows % it == 0 }
+        val widthStep = rect.cols / divisor
+        val heightStep = rect.rows / divisor
+        Stepper(stringResource(R.string.studio_tab_size), divisor.toFloat(), step = 1f, range = 1f..16f,
+            format = { "${it.toInt() * widthStep} × ${it.toInt() * heightStep}" }) { value ->
+            val change = value.toInt() - divisor
+            if (!state.resizeBy(node.id, orientation, change * widthStep, change * heightStep)) toast(context, R.string.studio_cant_resize)
         }
     }
     Stepper(stringResource(R.string.studio_margin), node.float(INSET_KEY, 0f), step = 4f, range = 0f..64f) { v ->
@@ -385,32 +391,53 @@ private fun RoundText(text: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RoundIcon(icon: Int, onClick: () -> Unit) {
-    Box(Modifier.size(32.dp).clip(CircleShape).background(ChipColor).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+private fun RoundIcon(icon: Int, label: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(ChipColor).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = Color.White.copy(alpha = if (enabled) 1f else 0.35f),
+            modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+fun StudioAlignmentPanel(
+    state: StudioEditState,
+    nodeId: String,
+    orientation: Orientation,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val labels = mapOf(
+        StudioAlignment.Start to R.string.studio_align_start,
+        StudioAlignment.Center to R.string.studio_align_center,
+        StudioAlignment.End to R.string.studio_align_end,
+        StudioAlignment.Top to R.string.studio_align_top,
+        StudioAlignment.Middle to R.string.studio_align_middle,
+        StudioAlignment.Bottom to R.string.studio_align_bottom,
+    )
+    Column(modifier.fillMaxWidth().clip(PanelShape).background(PanelColor).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.studio_align), Modifier.weight(1f), color = Color.White)
+            RoundIcon(R.drawable.close, stringResource(R.string.done), onClick = onDone)
+        }
+        labels.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (alignment, label) ->
+                    SmallButton(stringResource(label)) {
+                        if (!state.align(nodeId, orientation, alignment)) toast(context, R.string.studio_align_blocked)
+                    }
+                }
+            }
+        }
     }
 }
 
 private fun toast(context: android.content.Context, @StringRes text: Int) =
     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-
-/** The player's background, chosen live; it's the player's own setting, so every look shares it. */
-@Composable
-fun StudioBackgroundPanel(onDone: () -> Unit, modifier: Modifier = Modifier) {
-    val (background, setBackground) = com.convx.music.utils.rememberEnumPreference(
-        com.convx.music.constants.PlayerBackgroundStyleKey,
-        com.convx.music.constants.PlayerBackgroundStyle.GRADIENT,
-    )
-    PanelFrame(R.string.studio_background, onDone, modifier) {
-        Text(stringResource(R.string.studio_background_note), color = Color.White.copy(alpha = 0.55f), style = AppTheme.typography.labelSmall)
-        Spacer(Modifier.height(8.dp))
-        Wrap {
-            com.convx.music.constants.PlayerBackgroundStyle.entries.forEach { style ->
-                Chip(com.convx.music.ui.screens.settings.backgroundLabel(style), selected = style == background) { setBackground(style) }
-            }
-        }
-    }
-}
 
 /** How the whole look moves: what a song change looks like, and how everything comes in. */
 @Composable

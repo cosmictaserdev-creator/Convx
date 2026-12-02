@@ -5,6 +5,20 @@
 
 package com.convx.music.utils.preset
 
+import com.convx.music.constants.ActivePlayerLookKey
+import com.convx.music.constants.PlayerArtworkStyleKey
+import com.convx.music.constants.PlayerEngineEnabledKey
+import com.convx.music.constants.UseAppleMusicPlayerKey
+import com.convx.music.constants.PlayerLookKey
+import com.convx.music.ui.player.look.PlayerPresetStore
+import com.convx.player.engine.look.LegacyDesign
+import com.convx.player.engine.look.LookLayout
+import com.convx.music.ui.player.look.BuiltInLooks
+import com.convx.music.ui.player.look.LookStore
+import com.convx.music.ui.player.look.iconNames
+import com.convx.music.ui.player.look.lookIconDir
+import com.convx.player.engine.look.LookValidator
+import com.convx.player.engine.look.PlayerLook
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -122,6 +136,7 @@ object PresetStore {
         name: String,
         categories: Set<PresetCategory>,
         thumbnail: Bitmap?,
+        lookOverride: PlayerLook? = null,
     ): Meta {
         val id = UUID.randomUUID().toString()
         val dir = dirFor(context, id).apply { mkdirs() }
@@ -153,6 +168,20 @@ object PresetStore {
             .put("createdAt", System.currentTimeMillis())
             .put("categories", JSONArray().apply { categories.forEach { put(it.name) } })
             .put("prefs", entries)
+
+        if (PresetCategory.PLAYER in categories) {
+            val activeId = prefs[ActivePlayerLookKey]
+            val look = lookOverride ?: activeId?.let { active ->
+                if (prefs[PlayerEngineEnabledKey] == true) LookStore.load(context, active) else null
+            }
+            if (look != null) {
+                manifest.put("playerLook", JSONObject(look.toJson()))
+                val sourceDir = lookIconDir(context)
+                look.iconNames().forEach { file ->
+                    File(sourceDir, file).takeIf { it.isFile }?.copyTo(File(assetDir, file), overwrite = true)
+                }
+            }
+        }
 
         if (PresetCategory.PLAYER_ICONS in categories) {
             val set = PlayerIconStore.load(context)
@@ -225,7 +254,24 @@ object PresetStore {
             .mapTo(mutableSetOf()) { it.name }
 
         val prefsArray = manifest.optJSONArray("prefs") ?: JSONArray()
+        val playerLook = if (PresetCategory.PLAYER in categories) {
+            manifest.readPlayerLook()?.let { look ->
+                val targetDir = lookIconDir(context)
+                look.iconNames().forEach { name ->
+                    File(assetDir, name).takeIf { it.isFile }?.copyTo(File(targetDir, name), overwrite = true)
+                }
+                val builtIn = BuiltInLooks.byId(look.id)
+                if (builtIn == look || builtIn?.layout?.isClassic == true && builtIn.copy(layout = LookLayout.Grid) == look) {
+                    builtIn
+                } else {
+                    val saved = look.copy(id = "preset-$id", basedOn = look.basedOn ?: builtIn?.id)
+                    saved.takeIf { LookStore.save(context, it) }
+                }
+            }
+        } else null
         context.dataStore.edit { store ->
+            var restoredLegacyArtwork = false
+            var restoredPlayerDesign = false
             for (i in 0 until prefsArray.length()) {
                 val entry = prefsArray.optJSONObject(i) ?: continue
                 val name = entry.optString("n").takeIf { it in wanted } ?: continue
@@ -242,7 +288,22 @@ object PresetStore {
                     store[stringPreferencesKey(name)] = installed
                 } else {
                     writeTyped(store, name, declared, entry)
+                    if (name == PlayerArtworkStyleKey.name) restoredLegacyArtwork = true
+                    if (name == UseAppleMusicPlayerKey.name) restoredPlayerDesign = true
                 }
+            }
+            if (playerLook != null) {
+                store[ActivePlayerLookKey] = playerLook.id
+                store[PlayerEngineEnabledKey] = true
+            } else if (!manifest.has("playerLook") && (restoredLegacyArtwork || restoredPlayerDesign)) {
+                val apple = if (restoredLegacyArtwork && !restoredPlayerDesign &&
+                    store[PlayerArtworkStyleKey] in setOf("VINYL", "CLOVER")
+                ) false else store[UseAppleMusicPlayerKey] ?: true
+                val style = LegacyDesign.from(apple, store[PlayerArtworkStyleKey], store[PlayerLookKey])
+                val classic = PlayerPresetStore.classicLook(style)
+                store[UseAppleMusicPlayerKey] = apple
+                store[PlayerEngineEnabledKey] = classic != null
+                if (classic != null) store[ActivePlayerLookKey] = classic.id
             }
         }
 
@@ -465,6 +526,7 @@ object PresetStore {
         if (!assetDir.isDirectory) return
 
         val referenced = buildSet {
+            manifest.readPlayerLook()?.let { addAll(it.iconNames()) }
             manifest.optJSONArray("prefs")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val v = arr.optJSONObject(i)?.optString("v").orEmpty()
@@ -504,6 +566,12 @@ object PresetStore {
             }
         }
     }
+
+    private fun JSONObject.readPlayerLook(): PlayerLook? =
+        optJSONObject("playerLook")?.let { json ->
+            runCatching { PlayerLook.fromJson(json.toString()) }.getOrNull()
+                ?.takeIf { LookValidator.validate(it).isEmpty() }
+        }
 
     private fun revalidateImage(context: Context, file: File) {
         val result = MediaImport.import(

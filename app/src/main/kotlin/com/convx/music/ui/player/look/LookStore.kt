@@ -7,6 +7,7 @@ package com.convx.music.ui.player.look
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
@@ -15,6 +16,8 @@ import com.convx.music.utils.rememberPreference
 import com.convx.player.engine.look.LookValidator
 import com.convx.player.engine.look.PlayerLook
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -22,6 +25,7 @@ import java.io.File
 /** Saved player looks, one JSON file each. Built-in looks live in code and are never written here. */
 object LookStore {
     private const val TAG = "LookStore"
+    internal val revision = MutableStateFlow(0)
 
     fun dir(context: Context): File = File(context.filesDir, "looks").apply { mkdirs() }
 
@@ -47,11 +51,11 @@ object LookStore {
                 temp.copyTo(target, overwrite = true)
                 temp.delete()
             }
-        }.isSuccess
+        }.onSuccess { revision.update { it + 1 } }.isSuccess
     }
 
     fun delete(context: Context, id: String) {
-        fileFor(context, id)?.delete()
+        if (fileFor(context, id)?.delete() == true) revision.update { it + 1 }
     }
 
     fun list(context: Context): List<PlayerLook> =
@@ -67,7 +71,8 @@ object LookStore {
 fun rememberActiveLook(): PlayerLook {
     val context = LocalContext.current
     val id by rememberPreference(ActivePlayerLookKey, BuiltInLooks.Starter.id)
-    val look by produceState(BuiltInLooks.byId(id) ?: BuiltInLooks.Starter, id) {
+    val revision by LookStore.revision.collectAsState()
+    val look by produceState(BuiltInLooks.byId(id) ?: BuiltInLooks.Starter, id, revision) {
         value = withContext(Dispatchers.IO) { LookStore.load(context, id) } ?: BuiltInLooks.Starter
     }
     return look

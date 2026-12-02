@@ -50,10 +50,12 @@ import com.convx.music.ui.player.look.ActionVisuals
 import com.convx.music.ui.player.look.ElementContext
 import com.convx.music.ui.player.look.ElementRenderer
 import com.convx.music.ui.player.look.LocalPlayerTones
+import com.convx.music.ui.player.look.LookIconImage
 import com.convx.music.ui.player.look.color
 import com.convx.music.ui.player.look.string
 import com.convx.music.ui.player.look.float
 import com.convx.music.ui.player.look.iconFor
+import com.convx.music.ui.player.look.iconName
 import com.convx.music.ui.player.look.rememberActionState
 import com.convx.music.ui.utils.flamingoChrome
 import com.convx.player.engine.action.ActionIds
@@ -68,7 +70,12 @@ object BackgroundElement : ElementRenderer {
     @Composable
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val base = node.node.color("color", AppTheme.colorScheme.background)
+        if (node.node.variant.startsWith("hardware_")) {
+            HardwareBackdrop(node.node.variant, base)
+            return
+        }
         Box(Modifier.fillMaxSize().background(base)) {
+            if (node.node.variant == "dial_paper") DialSurfaceOrnament()
             if (node.node.variant == "blur") {
                 val metadata by context.connection.mediaMetadata.collectAsStateWithLifecycle()
                 AsyncImage(
@@ -88,6 +95,12 @@ object TrackInfoElement : ElementRenderer {
     @Composable
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val tones = LocalPlayerTones.current ?: return
+        when (val variant = node.node.variant) {
+            "dial_header", "dial_track", "dial_channel" -> {
+                DialTrackInfo(context, variant, node.node.string("label", ""), tones.primary)
+                return
+            }
+        }
         val metadata by context.connection.mediaMetadata.collectAsStateWithLifecycle()
         // A look can set the typeface, the title size and the alignment; the defaults are the Apple-style player's.
         val family = when (node.node.string("font", "")) {
@@ -149,7 +162,31 @@ object ActionTileElement : ElementRenderer {
     override fun Render(node: ResolvedNode, context: ElementContext) {
         val actionId = node.node.actionId() ?: return
         val tones = LocalPlayerTones.current ?: return
-        if (node.node.variant == VARIANT_TILE) Tile(node, actionId, context, tones) else Glyph(actionId, context, tones)
+        if (node.node.variant == "hardware_cd_play") {
+            CdPlayKey(context, tones.primary)
+            return
+        }
+        val customIcon = node.node.variant != "dial_label" && node.node.iconName(actionId) != null
+        if (customIcon) {
+            val label = ActionVisuals.forAction(actionId)?.let { stringResource(it.label) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (!LookIconImage(actionId, label, Modifier.fillMaxSize(0.78f))) ActionContent(node, actionId, context, tones)
+            }
+        } else {
+            ActionContent(node, actionId, context, tones)
+        }
+    }
+
+    @Composable
+    private fun ActionContent(node: ResolvedNode, actionId: String, context: ElementContext, tones: V2Tones) {
+        when (node.node.variant) {
+            "dial_label", "dial_button" -> DialAction(
+                actionId, context, node.node.string("label", "").ifBlank { null },
+                node.node.string("outline", "") == "true", tones.primary,
+            )
+            VARIANT_TILE -> Tile(node, actionId, context, tones)
+            else -> Glyph(actionId, context, tones)
+        }
     }
 
     const val VARIANT_GLYPH = "glyph"

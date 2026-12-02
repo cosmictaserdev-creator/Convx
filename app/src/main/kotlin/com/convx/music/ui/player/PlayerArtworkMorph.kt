@@ -15,8 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -94,7 +94,7 @@ internal class MorphSlot<T : Any> {
 }
 
 internal val miniArtworkSlot = MorphSlot<MorphArtTarget>()
-internal val miniPlayerCoverRect: androidx.compose.ui.geometry.Rect? get() = miniArtworkSlot.value?.rect
+internal val miniPlayerCoverRect: Rect? get() = miniArtworkSlot.value?.rect
 internal val fullArtworkSlot = MorphSlot<MorphArtTarget>()
 
 /**
@@ -138,7 +138,10 @@ fun Modifier.fullArtworkMorphTarget(
     videoPoster: Boolean = true,
     fadeEndpoints: Boolean = false,
     fadeOnly: Boolean = false,
+    // A hero draws a square across the top of its box, so that square is where the cover lands.
+    reportSquareTop: Boolean = false,
 ): Modifier {
+    if (LocalPlayerPreview.current != null) return this
     val owner = remember { Any() }
     DisposableEffect(owner) { onDispose { fullArtworkSlot.release(owner) } }
     return this
@@ -147,9 +150,10 @@ fun Modifier.fullArtworkMorphTarget(
             // sheet height below the screen while collapsed, and its last on-screen rect is
             // the one the next open has to fly to. Pager neighbours stay silent the same way.
             if (!it.isAttached || it.boundsInWindow().isEmpty) return@onGloballyPositioned
+            val bounds = it.boundsInRoot().let { b -> if (reportSquareTop) Rect(b.left, b.top, b.right, b.top + b.width) else b }
             fullArtworkSlot.report(
                 owner,
-                MorphArtTarget(it.boundsInRoot(), cornerRadiusPx, travels, heroMask, shadowPx, pauseShrinks, videoPoster, fadeEndpoints, fadeOnly),
+                MorphArtTarget(bounds, cornerRadiusPx, travels, heroMask, shadowPx, pauseShrinks, videoPoster, fadeEndpoints, fadeOnly),
             )
         }
         .graphicsLayer {
@@ -196,19 +200,12 @@ fun PlayerArtworkMorphOverlay(
             miniArtworkSlot.value to fullArtworkSlot.value
         }
     }
-    // The bar holding the mini player slides with the sheet, so closing aims at where the
-    // mini cover rests (taken when an open starts) instead of chasing its moving live rect.
-    val restingMini = remember { arrayOfNulls<MorphArtTarget>(1) }
-    val frozen = remember(flying) {
-        if (!flying) return@remember null
-        if (PlayerMorph.progress < RESTING_PROGRESS) liveMini?.let { restingMini[0] = it }
-        liveMini to liveFull
-    }
+    val frozen = remember(flying) { if (flying) liveMini to liveFull else null }
     // Canvas video on the target: one still of the frame on screen, grabbed in the first
     // flight frame's composition (before its draw). Collapsed, the loop is paused, so this
     // is also the exact frame an open lands on.
     // Same rule as the container: frozen source while opening, live pill cover while closing.
-    val mini = if (PlayerMorph.targetOpen) frozen?.first ?: liveMini else restingMini[0] ?: liveMini ?: frozen?.first
+    val mini = if (PlayerMorph.targetOpen) frozen?.first ?: liveMini else liveMini ?: frozen?.first
     val full = frozen?.second ?: liveFull
     if (mini == null || full == null || thumbnailUrl == null) return
     val poster = remember(flying, mediaId, full.videoPoster) {
@@ -247,49 +244,38 @@ fun PlayerArtworkMorphOverlay(
                 }
             }
             .graphicsLayer {
-                val fraction = PlayerMorph.progress
+                val fraction = progress().coerceIn(0f, 1f)
                 if (fraction <= 0f || fraction >= 1f || !PlayerMorph.active) {
                     alpha = 0f
                     shadowElevation = 0f
                     return@graphicsLayer
                 }
                 alpha = if (full.fadeEndpoints) flyingArtworkEndpointAlpha(fraction) else 1f
-                // A normal cover's middle eases out and it keeps its mini size until
-                // the sheet is 70% open, then grows; an edge-to-edge (hero) cover moves and grows
-                // straight with the sheet. Fitted inside the hand-off window so it lands exactly.
-                val growLate = !full.heroMask
-                val flight = ((fraction - ARTWORK_HANDOFF) / (1f - 2f * ARTWORK_HANDOFF)).coerceIn(0f, 1f)
-                val grow = lateCoverGrowth(flight, growLate)
-                val window = sharedArtworkWindow(mini.rect, target, flight, growLate)
+                val window = sharedArtworkWindow(mini.rect, target, fraction)
                 // Image square side at this instant: covers the window at every fraction
                 // (lerp of the max >= max of the lerps), full image at 0, Crop at 1.
-                val imageSide = lerp(maxOf(mini.rect.width, mini.rect.height), side, grow)
+                val imageSide = lerp(maxOf(mini.rect.width, mini.rect.height), side, fraction)
                 val scale = imageSide / side
                 transformOrigin = TransformOrigin.Center
                 scaleX = scale
                 scaleY = scale
-                // The cover rides in the sheet: the sheet's own rise is linear, and only the cover's
-                // move within the sheet (mini slot to full slot) takes the travel curve.
-                val sheetTop = miniPlayerContainerRect?.top ?: mini.rect.top
-                val travel = lateCoverTravel(flight, growLate)
-                val centerY = (1f - flight) * sheetTop + lerp(mini.rect.center.y - sheetTop, target.center.y, travel)
                 translationX = window.center.x - target.center.x
-                translationY = centerY - target.center.y
-                val radius = lerp(mini.radiusPx, full.radiusPx * shrink, grow)
+                translationY = window.center.y - target.center.y
+                val radius = lerp(mini.radiusPx, full.radiusPx * shrink, fraction)
                 shape = CenteredWindowShape(
                     windowWidth = window.width / scale,
                     windowHeight = window.height / scale,
                     radius = radius / scale,
                 )
                 clip = true
-                shadowElevation = 0f
+                shadowElevation = full.shadowPx * fraction
                 compositingStrategy = if (heroFade != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
             }
             .then(
                 if (heroFade != null) {
                     Modifier.drawWithContent {
                         drawContent()
-                        val fraction = PlayerMorph.progress
+                        val fraction = progress().coerceIn(0f, 1f)
                         // Target rect inside this square, in local px (pre-scale).
                         val top = (size.height - target.height) / 2f
                         drawRect(
@@ -331,7 +317,7 @@ fun PlayerArtworkMorphOverlay(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .size(targetWidthDp, targetHeightDp)
-                    .graphicsLayer { alpha = posterAlpha(PlayerMorph.progress) },
+                    .graphicsLayer { alpha = posterAlpha(progress()) },
             )
         }
     }
@@ -352,12 +338,10 @@ private fun artworkEndpointEase(value: Float): Float {
 }
 
 internal fun miniArtworkEndpointAlpha(progress: Float): Float =
-    1f - artworkEndpointEase(sanitizedProgress(progress) / ARTWORK_HANDOFF)
+    1f - artworkEndpointEase(sanitizedProgress(progress) / 0.18f)
 
 internal fun fullArtworkEndpointAlpha(progress: Float): Float =
-    artworkEndpointEase((sanitizedProgress(progress) - (1f - ARTWORK_HANDOFF)) / ARTWORK_HANDOFF)
-
-private const val ARTWORK_HANDOFF = 0.1f
+    artworkEndpointEase((sanitizedProgress(progress) - 0.82f) / 0.18f)
 
 internal fun flyingArtworkEndpointAlpha(progress: Float): Float =
     (1f - miniArtworkEndpointAlpha(progress) - fullArtworkEndpointAlpha(progress)).coerceIn(0f, 1f)
@@ -458,5 +442,3 @@ fun Modifier.hideWhileArtworkMorphing(progress: () -> Float): Modifier = graphic
     val fraction = progress()
     alpha = if (fraction > 0f && fraction < 1f && PlayerMorph.active) 0f else 1f
 }
-
-private const val RESTING_PROGRESS = 0.05f

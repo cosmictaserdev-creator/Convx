@@ -38,6 +38,13 @@ data class MiniGeometry(
  */
 data class MorphStep(val nodeId: String, val role: MorphRole, val from: DpRect?, val delay: Float)
 
+/**
+ * How the cover is handed from the mini player to the full one: [travels] flies one cover between
+ * the two slots, [heroMask] grows it with the sheet and dissolves its foot, [fadeOnly] leaves both
+ * in place and crossfades.
+ */
+data class ArtworkHandoff(val travels: Boolean, val heroMask: Boolean, val fadeOnly: Boolean)
+
 /** @param fallback true when a flight would look wrong and every element assembles instead. */
 data class MorphPlan(val steps: List<MorphStep>, val fallback: Boolean) {
     fun stepFor(nodeId: String): MorphStep? = steps.firstOrNull { it.nodeId == nodeId }
@@ -90,6 +97,13 @@ object MorphPlanner {
         ElementTypes.TRACK_INFO -> mini.title
         ElementTypes.PLAY_PAUSE -> mini.play
         else -> null
+    }
+
+    fun handoff(step: MorphStep?, plan: MorphPlan): ArtworkHandoff = when {
+        step == null || plan.fallback || step.role == MorphRole.Assemble || step.role == MorphRole.None ->
+            ArtworkHandoff(travels = false, heroMask = false, fadeOnly = true)
+        step.role == MorphRole.Reveal -> ArtworkHandoff(travels = true, heroMask = true, fadeOnly = false)
+        else -> ArtworkHandoff(travels = true, heroMask = false, fadeOnly = false)
     }
 
     private fun runsPastFrame(rect: DpRect, width: Float, height: Float): Boolean =

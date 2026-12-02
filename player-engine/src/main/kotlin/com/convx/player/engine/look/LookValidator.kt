@@ -45,7 +45,7 @@ object LookValidator {
             when (val placement = placements[node.id]) {
                 null -> add(LookProblem.Unplaced(node.id, orientation))
                 is Placement.Cell -> {
-                    if (!grid.contains(placement.rect)) add(LookProblem.OffGrid(node.id, orientation))
+                    if (!grid.contains(placement.rect) || placement.designBounds?.isValid() == false) add(LookProblem.OffGrid(node.id, orientation))
                     else cells += node.id to placement
                 }
                 is Placement.Attached -> if (look.nodes.none { it.id == placement.host }) {

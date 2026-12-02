@@ -265,8 +265,11 @@ fun FloatingTabBar(
     SharedTransitionLayout(modifier = modifier) {
         // Keep the gooey capture inside AnimatedContent so shared elements draw above it.
         // Glass reads this lambda during drawing, avoiding recomposition when freeze state changes.
-        val frozenWhileAnimating = remember(transition, scrollConnection) {
+        val motionFrozen = com.convx.music.ui.component.LocalAppMotionFrozen.current
+        val frozenWhileAnimating = remember(transition, scrollConnection, motionFrozen) {
             {
+                // Observed, so the glass samples afresh once a scroll ends; the scroll clock is not.
+                motionFrozen.value
                 transition.currentState != transition.targetState || scrollConnection.isScrolling() ||
                     // Resume capture near the end of the morph.
                     PlayerMorph.glassFrozen

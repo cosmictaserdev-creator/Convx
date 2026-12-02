@@ -27,6 +27,7 @@ import com.convx.music.ui.player.miniPlayerCoverRect
 import com.convx.music.ui.player.miniPlayerPlayRect
 import com.convx.music.ui.player.miniPlayerTitleRect
 import com.convx.player.engine.action.ActionOrigin
+import com.convx.player.engine.action.ActionSink
 import com.convx.player.engine.layout.DpRect
 import com.convx.player.engine.motion.MiniGeometry
 
@@ -39,10 +40,10 @@ fun PlayerLookHost(
     progress: () -> Float,
     onOpenScreen: (actionId: String, origin: ActionOrigin) -> Unit,
     openPage: () -> String? = { null },
-    onOpenStudio: () -> Unit = {},
+    look: com.convx.player.engine.look.PlayerLook,
+    classicContent: @Composable ((ActionSink) -> Unit)? = null,
 ) {
     val connection = LocalPlayerConnection.current ?: return
-    val look = rememberActiveLook()
     val density = LocalDensity.current
     val openScreen by rememberUpdatedState(onOpenScreen)
     val canControl = LocalListenTogetherManager.current?.canControl?.collectAsStateWithLifecycle(initialValue = true)
@@ -54,13 +55,22 @@ fun PlayerLookHost(
             openPage = openPage,
         )
     }
+    if (look.layout.isClassic && classicContent != null) {
+        classicContent(context.actions)
+        return
+    }
     val tones = rememberPlayerTones(connection)
-    // Read once, unobserved: the mini player's rects move with its own animations and must not recompose this.
-    val mini = remember(look, density) { Snapshot.withoutReadObservation { currentMiniGeometry(density) } }
+    // Another look puts its parts elsewhere: the mini player's must not fly to the last one's.
+    androidx.compose.runtime.DisposableEffect(look) {
+        com.convx.music.ui.player.clearFullFlightRects()
+        onDispose { com.convx.music.ui.player.clearFullFlightRects() }
+    }
+    // Read unobserved, afresh as each flight starts: the mini player's rects move with its own
+    // animations and must not recompose this on every frame.
+    val flying = com.convx.music.ui.player.PlayerMorph.active
+    val mini = remember(look, density, flying) { Snapshot.withoutReadObservation { currentMiniGeometry(density) } }
     CompositionLocalProvider(LocalPlayerTones provides tones) {
-        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.holdToOpen(onOpenStudio)) {
-            PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini)
-        }
+        PlayerCanvas(look = look, context = context, openProgress = progress, mini = mini, registerFlightTargets = true)
     }
 }
 
@@ -96,8 +106,9 @@ fun rememberPlayerTones(connection: com.convx.music.playback.PlayerConnection): 
  * since a tappable element takes it on the way down; once the hold fires, the release is taken
  * too, so the element under the finger doesn't also act on it.
  */
-private fun androidx.compose.ui.Modifier.holdToOpen(onHold: () -> Unit) = composed {
+internal fun androidx.compose.ui.Modifier.holdToOpenStudio(enabled: () -> Boolean, onHold: () -> Unit) = composed {
     val current by rememberUpdatedState(onHold)
+    val canOpen by rememberUpdatedState(enabled)
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -113,7 +124,7 @@ private fun androidx.compose.ui.Modifier.holdToOpen(onHold: () -> Unit) = compos
                 true
             }
             val held = ended == null
-            if (!held) return@awaitEachGesture
+            if (!held || !canOpen()) return@awaitEachGesture
             current()
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)

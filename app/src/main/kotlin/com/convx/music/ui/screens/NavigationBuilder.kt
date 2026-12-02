@@ -68,7 +68,6 @@ import com.convx.music.ui.screens.settings.AboutScreen
 import com.convx.music.ui.screens.settings.AppearanceSettings
 import com.convx.music.ui.screens.settings.CanvasSelection
 import com.convx.music.ui.screens.settings.AppIconScreen
-import com.convx.music.ui.screens.settings.diy.DiyEditorScreen
 import com.convx.music.ui.screens.settings.diy.PlayerIconsScreen
 import com.convx.music.ui.screens.settings.diy.PresetsScreen
 import com.convx.music.ui.screens.settings.FontSelectionScreen
@@ -501,7 +500,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable("settings/appearance/diy") {
-        DiyEditorScreen(navController)
+        com.convx.music.ui.player.studio.PlayerStudioScreen(navController, startWithStickers = true)
     }
 
     sharedComposable(com.convx.music.ui.player.studio.PLAYER_STUDIO_ROUTE) {

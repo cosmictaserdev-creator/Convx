@@ -81,6 +81,9 @@ object PresetKeys {
     )
 
     val PLAYER: List<Preferences.Key<*>> = listOf(
+        UseAppleMusicPlayerKey,
+        PlayerLookKey,
+        UseNewPlayerDesignKey,
         PlayerArtworkStyleKey,
         PlayerStaticColorKey,
         PlayerGradientStopsKey,
@@ -238,6 +241,9 @@ val presetKeyTypes: Map<String, PrefType> = mapOf(
         "customFontPath" to PrefType.STRING,
         "customFontName" to PrefType.STRING,
         "customFontArtistOnly" to PrefType.BOOL,
+        UseAppleMusicPlayerKey.name to PrefType.BOOL,
+        PlayerLookKey.name to PrefType.STRING,
+        UseNewPlayerDesignKey.name to PrefType.BOOL,
         "playerArtworkStyle" to PrefType.STRING,
         "playerStaticColor" to PrefType.INT,
         "playerGradientStops" to PrefType.STRING,

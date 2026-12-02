@@ -45,6 +45,18 @@ class PlayerLookTest {
     }
 
     @Test
+    fun `classic layout survives a save and load unchanged`() {
+        val classic = look.copy(layout = LookLayout.ClassicVinyl)
+        assertEquals(classic, PlayerLook.fromJson(classic.toJson()))
+    }
+
+    @Test
+    fun `older looks without a layout continue to use the grid`() {
+        val olderJson = look.toJson().replace(",\"layout\":\"Grid\"", "")
+        assertEquals(look, PlayerLook.fromJson(olderJson))
+    }
+
+    @Test
     fun `keeps an element type this version does not know`() {
         val withFuture = look.copy(nodes = look.nodes + LookNode("x", "hologram", "v3"))
         val loaded = PlayerLook.fromJson(withFuture.toJson())

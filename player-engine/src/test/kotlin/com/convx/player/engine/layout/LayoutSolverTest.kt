@@ -10,6 +10,7 @@ import com.convx.player.engine.grid.Axis
 import com.convx.player.engine.grid.CellRect
 import com.convx.player.engine.look.Edge
 import com.convx.player.engine.look.ElementTypes
+import com.convx.player.engine.look.DesignBounds
 import com.convx.player.engine.look.LookNode
 import com.convx.player.engine.look.Placement
 import com.convx.player.engine.look.PlayerLook
@@ -42,6 +43,16 @@ class LayoutSolverTest {
         assertEquals(50f, scene.cellWidth)
         assertEquals(45f, scene.cellHeight)
         assertEquals(DpRect(150f, 32f + 14 * 45f, 100f, 90f), scene.of("play").rect)
+    }
+
+    @Test
+    fun `design bounds retain their aspect ratio and are centered on the authored frame`() {
+        val authored = DesignBounds(20f, 215f, 168f, 168f, 390f, 844f)
+        val scene = solver.solve(
+            look(node("art", ElementTypes.ARTWORK) to Placement.Cell(CellRect(0, 3, 4, 4), authored)),
+            FrameSpec(390f, 884f, safe = Insets(top = 35f, bottom = 24f)),
+        )
+        assertEquals(DpRect(20f, 235f, 168f, 168f), scene.of("art").rect)
     }
 
     @Test

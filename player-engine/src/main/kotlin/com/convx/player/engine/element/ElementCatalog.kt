@@ -52,8 +52,14 @@ object ElementCatalog {
         val base = spec(node.type)
         val shape = (node.config["shape"] as? kotlinx.serialization.json.JsonPrimitive)?.content
         val rules = when {
+            node.type == ElementTypes.TRACK_INFO && node.variant == "dial_channel" -> PlacementRules(2..4, 1..1)
+            node.type == ElementTypes.SEEK_BAR && node.variant == "dial" ->
+                return base.copy(band = Band.Stage, rules = PlacementRules(4..8, 3..8))
             node.type == ElementTypes.SEEK_BAR && node.variant == "gauge" -> PlacementRules(3..8, 3..8, square = true)
             node.type == ElementTypes.SEEK_BAR && node.variant == "pixel" -> PlacementRules(4..8, 1..2)
+            node.type == ElementTypes.TRANSPORT && node.variant.startsWith("hardware_") -> PlacementRules(3..8, 1..8)
+            node.type == ElementTypes.ARTWORK && shape?.startsWith("hardware_") == true -> PlacementRules(4..8, 4..8)
+            node.type == ElementTypes.LYRICS && node.variant == "hardware" -> PlacementRules(4..8, 2..8)
             node.type == ElementTypes.TRANSPORT && node.variant == "wheel" -> PlacementRules(3..8, 3..8, square = true)
             node.type == ElementTypes.ARTWORK && shape == "reels" -> PlacementRules(4..8, 2..6)
             node.type == ElementTypes.ARTWORK && shape == "cutout" -> PlacementRules(4..8, 4..10, both)

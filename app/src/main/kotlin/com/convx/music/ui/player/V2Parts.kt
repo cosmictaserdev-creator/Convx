@@ -210,8 +210,10 @@ internal fun V2VolumeRow(
         Slider(
             value = shownVolume,
             onValueChange = { newValue ->
-                dragVolume = newValue
-                onVolumeChange(newValue)
+                if (enabled) {
+                    dragVolume = newValue
+                    onVolumeChange(newValue)
+                }
             },
             modifier = sliderModifier,
             enabled = enabled,

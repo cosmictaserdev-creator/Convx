@@ -633,7 +633,8 @@ private fun ThumbnailItem(
     playerBackground: PlayerBackgroundStyle = PlayerBackgroundStyle.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
-    val (artworkStyle) = rememberEnumPreference(PlayerArtworkStyleKey, defaultValue = PlayerArtworkStyle.CARD)
+    val (savedArtworkStyle) = rememberEnumPreference(PlayerArtworkStyleKey, defaultValue = PlayerArtworkStyle.CARD)
+    val artworkStyle = LocalClassicArtwork.current ?: savedArtworkStyle
     val coverStyle = artworkStyle.coverStyle()
     val rotatingThumbnail = coverStyle.spins
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
@@ -702,7 +703,7 @@ private fun ThumbnailItem(
         val artworkDensity = androidx.compose.ui.platform.LocalDensity.current
         Box(
             modifier = Modifier
-                .coverMorph(coverStyle)
+                .then(if (isCurrentItem && !hidePlayerThumbnail) Modifier.coverMorph(coverStyle) else Modifier)
                 .size(dimensions.thumbnailSize)
                 // Register the morph target shape and hide its traveling copy during handoff.
                 .fullArtworkMorphTarget(
@@ -739,6 +740,7 @@ private fun ThumbnailItem(
                     cropArtwork = cropAlbumArt,
                     crossfadeMillis = crossfadeDurationMs.takeIf { isCurrentItem && it > 0 }?.toInt() ?: 200,
                     contentKey = item.mediaId,
+                    bitmapStore = if (isCurrentItem) LocalPageArtworkBitmaps.current else null,
                 )
             }
             

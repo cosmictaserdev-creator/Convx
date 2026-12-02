@@ -25,6 +25,7 @@ import com.convx.player.engine.motion.ElementMotion
 import com.convx.player.engine.snap.SnapEngine
 import com.convx.player.engine.snap.SnapRequest
 import com.convx.player.engine.snap.SnapResult
+import com.convx.player.engine.layout.DpRect
 
 /** The look being edited, the selected element, and undo / redo over whole looks. */
 @Stable
@@ -32,6 +33,7 @@ class StudioEditState(initial: PlayerLook) {
     var look by mutableStateOf(initial)
         private set
     var selected by mutableStateOf<String?>(null)
+    var editPlacement by mutableStateOf<Pair<String, DpRect>?>(null)
     private val undoStack = mutableStateListOf<PlayerLook>()
     private val redoStack = mutableStateListOf<PlayerLook>()
 
@@ -52,6 +54,30 @@ class StudioEditState(initial: PlayerLook) {
 
     fun cells(id: String, orientation: Orientation): CellRect? =
         (look.placements(orientation)[id] as? Placement.Cell)?.rect
+
+    fun align(id: String, orientation: Orientation, alignment: StudioAlignment): Boolean {
+        val rect = cells(id, orientation) ?: return false
+        val grid = GridSpec.of(orientation)
+        val endCol = grid.columns - rect.cols
+        val endRow = grid.rows - rect.rows
+        val next = when (alignment) {
+            StudioAlignment.Start -> rect.moveTo(0, rect.row)
+            StudioAlignment.Center -> rect.moveTo(endCol / 2, rect.row)
+            StudioAlignment.End -> rect.moveTo(endCol, rect.row)
+            StudioAlignment.Top -> rect.moveTo(rect.col, 0)
+            StudioAlignment.Middle -> rect.moveTo(rect.col, endRow / 2)
+            StudioAlignment.Bottom -> rect.moveTo(rect.col, endRow)
+        }
+        val node = node(id) ?: return false
+        if (!grid.contains(next) || !ElementCatalog.specFor(node).rules.allowsRegion(next)) return false
+        if (look.nodes.any { it.id != id && cells(it.id, orientation)?.intersects(next) == true }) return false
+        place(id, orientation, next)
+        return true
+    }
+
+    fun updateIcon(id: String, change: (LookNode) -> LookNode) {
+        commit(look.copy(nodes = look.nodes.map { if (it.id == id) change(it) else it }))
+    }
 
     /** Changes one node; a style that takes another shape gets its placements fitted to it. */
     fun updateNode(id: String, change: (LookNode) -> LookNode) {
@@ -112,7 +138,7 @@ class StudioEditState(initial: PlayerLook) {
         val rect = cells(id, orientation) ?: return false
         val desired = rect.resize((rect.cols + dCols).coerceAtLeast(1), (rect.rows + dRows).coerceAtLeast(1))
         val others = look.nodes.filter { it.id != id }.mapNotNull { cells(it.id, orientation) }
-        val result = SnapEngine().snapResize(SnapRequest(ElementCatalog.specFor(node).rules, desired, others, GridSpec.of(orientation)))
+        val result = SnapEngine().snapProportionalResize(SnapRequest(ElementCatalog.specFor(node).rules, desired, others, GridSpec.of(orientation)), rect)
         if (result !is SnapResult.Fit || result.rect == rect) return false
         place(id, orientation, result.rect)
         return true
@@ -200,3 +226,5 @@ class StudioEditState(initial: PlayerLook) {
         const val UNDO_DEPTH = 50
     }
 }
+
+enum class StudioAlignment { Start, Center, End, Top, Middle, Bottom }

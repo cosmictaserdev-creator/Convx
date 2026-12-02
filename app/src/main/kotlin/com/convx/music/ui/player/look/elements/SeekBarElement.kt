@@ -69,8 +69,8 @@ object SeekBarElement : ElementRenderer {
         val playing by connection.isEffectivelyPlaying.collectAsStateWithLifecycle()
         val metadata by connection.mediaMetadata.collectAsStateWithLifecycle()
         val canControl = LocalListenTogetherManager.current?.canControl?.collectAsStateWithLifecycle(initialValue = true)
-        val enabled = canControl?.value != false
-        val fraction = rememberPlaybackFraction(connection.player, playing)
+        val enabled = context.interactive && canControl?.value != false
+        val fraction = rememberPlaybackFraction(connection.player, playing && context.interactive)
         var dragged by remember { mutableStateOf<Float?>(null) }
         val tones = com.convx.music.ui.player.look.LocalPlayerTones.current
         val color = node.node.color("color", tones?.primary ?: AppTheme.colorScheme.onSurface)
@@ -86,6 +86,10 @@ object SeekBarElement : ElementRenderer {
             return
         }
         val label = stringResource(R.string.seek_bar_description)
+        if (node.node.variant == VARIANT_DIAL) {
+            DialSeek(context, { fraction.value }, color, enabled, ::seek)
+            return
+        }
         if (node.node.variant == VARIANT_GAUGE) {
             GaugeSeek({ fraction.value }, color, color.copy(alpha = 0.22f), label, ::seek)
             return
@@ -149,6 +153,7 @@ object SeekBarElement : ElementRenderer {
     const val VARIANT_SLIM = "slim"
     const val VARIANT_WAVEFORM = "waveform"
     const val VARIANT_GAUGE = "gauge"
+    const val VARIANT_DIAL = "dial"
     const val VARIANT_PIXEL = "pixel"
 }
 

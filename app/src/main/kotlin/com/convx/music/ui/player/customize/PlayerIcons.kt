@@ -38,6 +38,8 @@ import androidx.compose.ui.res.painterResource
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import com.convx.music.R
+import com.convx.music.ui.player.look.lookAction
+import com.convx.music.ui.player.look.rememberLookIcon
 import com.convx.music.constants.PlayerIconsKey
 import androidx.datastore.preferences.core.Preferences
 import com.convx.music.constants.V2PlayerIconsKey
@@ -169,6 +171,8 @@ object PlayerIconStore {
  */
 @Composable
 fun rememberPlayerIcon(slot: PlayerIconSlot): PlayerIconPainter {
+    val lookIcon = slot.lookAction()?.let { rememberLookIcon(it) }
+    if (lookIcon != null) return PlayerIconPainter(lookIcon, isCustom = true, tint = false)
     val context = LocalContext.current
     val prefKey = if (slot.isV2) V2PlayerIconsKey else PlayerIconsKey
     val (json) = rememberPreference(prefKey, defaultValue = "{}")

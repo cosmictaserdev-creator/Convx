@@ -123,7 +123,11 @@ private val EMOJI_PALETTE = listOf(
  * floats over that canvas as a pill rather than taking a strip of it, for the same reason.
  */
 @Composable
-fun DiyEditorScreen(navController: NavController) {
+fun DiyEditorScreen(
+    navController: NavController,
+    onClose: () -> Unit = { navController.navigateUp() },
+    playerPreview: (@Composable () -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -245,6 +249,7 @@ fun DiyEditorScreen(navController: NavController) {
             navController = navController,
             pureBlack = pureBlack,
             playerState = editorPlayerState,
+            playerPreview = playerPreview,
             onSelect = {
                 selectedId = it
                 if (it == null) {
@@ -271,7 +276,7 @@ fun DiyEditorScreen(navController: NavController) {
         TopControls(
             canUndo = undoStack.isNotEmpty(),
             canRedo = redoStack.isNotEmpty(),
-            onBack = navController::navigateUp,
+            onBack = onClose,
             onUndo = {
                 redoStack.add(layout)
                 layout = undoStack.removeAt(undoStack.lastIndex)
@@ -296,7 +301,7 @@ fun DiyEditorScreen(navController: NavController) {
                         context.getString(R.string.diy_saved),
                         Toast.LENGTH_SHORT,
                     ).show()
-                    navController.navigateUp()
+                    onClose()
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
@@ -375,6 +380,7 @@ private fun EditorCanvas(
     navController: NavController,
     pureBlack: Boolean,
     playerState: BottomSheetState,
+    playerPreview: (@Composable () -> Unit)?,
     onSelect: (String?) -> Unit,
     onGestureStart: () -> Unit,
     onTransform: (DiyTransform) -> Unit,
@@ -394,15 +400,19 @@ private fun EditorCanvas(
         // Use a screen-local backdrop so the player glass does not capture itself.
         val editorBackdrop = rememberLayerBackdrop()
         CompositionLocalProvider(LocalAppBackdrop provides editorBackdrop) {
-            BottomSheetPlayer(
-                state = playerState,
-                navController = navController,
-                pureBlack = pureBlack,
-                showDiyStickers = false,
-                forcedOrientation = orientation,
-                isPreviewOnly = true,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (playerPreview != null) {
+                playerPreview()
+            } else {
+                BottomSheetPlayer(
+                    state = playerState,
+                    navController = navController,
+                    pureBlack = pureBlack,
+                    showDiyStickers = false,
+                    forcedOrientation = orientation,
+                    isPreviewOnly = true,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
         // The editor cannot place stickers behind player artwork. Saved z-order is

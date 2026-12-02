@@ -25,6 +25,7 @@ data class PlayerLook(
     val landscape: Map<String, Placement> = emptyMap(),
     val motion: Map<String, ElementMotion> = emptyMap(),
     val trackTransition: TrackTransitionStyle = TrackTransitionStyle.Card,
+    val layout: LookLayout = LookLayout.Grid,
 ) {
     fun motionFor(nodeId: String): ElementMotion = motion[nodeId] ?: ElementMotion()
 
@@ -46,6 +47,14 @@ data class PlayerLook(
     }
 }
 
+/** A stock layout with responsive placement rules beyond the grid. */
+@Serializable
+enum class LookLayout {
+    Grid, ClassicCard, ClassicVinyl, ClassicClover;
+
+    val isClassic: Boolean get() = this != Grid
+}
+
 @Serializable
 data class LookNode(
     val id: String,
@@ -58,7 +67,7 @@ data class LookNode(
 sealed interface Placement {
     @Serializable
     @SerialName("cell")
-    data class Cell(val rect: CellRect) : Placement
+    data class Cell(val rect: CellRect, val designBounds: DesignBounds? = null) : Placement
 
     @Serializable
     @SerialName("attached")
@@ -71,6 +80,18 @@ sealed interface Placement {
     @Serializable
     @SerialName("full")
     data object FullBleed : Placement
+}
+
+/** A preset's exact bounds on its design frame. The cell rectangle still governs layout edits. */
+@Serializable
+data class DesignBounds(
+    val x: Float, val y: Float, val width: Float, val height: Float,
+    val frameWidth: Float, val frameHeight: Float,
+) {
+    fun isValid(): Boolean = listOf(x, y, width, height, frameWidth, frameHeight).all { it.isFinite() } &&
+        frameWidth in 1f..4096f && frameHeight in 1f..4096f &&
+        x >= 0f && y >= 0f && width > 0f && height > 0f &&
+        x + width <= frameWidth && y + height <= frameHeight
 }
 
 enum class Edge { Start, End, Top, Bottom }

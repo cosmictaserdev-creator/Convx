@@ -1447,6 +1447,20 @@
     <string name="player_studio_classic_hint">Uses the classic player. Open the player to see it.</string>
     <string name="player_studio_edit_hint">Tap to select, drag to move, pull the corner to resize</string>
     <string name="studio_tab_style">Style</string>
+    <string name="studio_use_design">Set</string>
+    <string name="studio_styles">Styles</string>
+    <string name="studio_dial">Dial</string>
+    <string name="dial_elapsed">Elapsed</string>
+    <string name="dial_total">Total</string>
+    <string name="dial_roll_to_seek">‹ ROLL TO SEEK ›</string>
+    <string name="studio_align">Align</string>
+    <string name="studio_align_start">Start</string>
+    <string name="studio_align_center">Center</string>
+    <string name="studio_align_end">End</string>
+    <string name="studio_align_top">Top</string>
+    <string name="studio_align_middle">Middle</string>
+    <string name="studio_align_bottom">Bottom</string>
+    <string name="studio_align_blocked">Another element blocks that position</string>
     <string name="studio_tab_size">Size</string>
     <string name="studio_tab_colour">Colour</string>
     <string name="studio_tab_motion">Motion</string>
@@ -1536,4 +1550,14 @@
     <string name="studio_skip_crossfade">Cross-fade</string>
     <string name="studio_shape_video">Video</string>
     <string name="player_studio_classic_name">%1$s (classic)</string>
+    <string name="studio_gradient_stop">Color %1$d</string>
+    <string name="studio_hue">Hue</string>
+    <string name="studio_saturation">Saturation</string>
+    <string name="studio_brightness">Brightness</string>
+    <string name="studio_gradient_angle">Gradient angle</string>
+    <string name="studio_choose_icon">Choose image</string>
+    <string name="studio_reset_icon">Reset to original</string>
+    <string name="studio_record_finish">Vinyl finish</string>
+    <string name="studio_cassette_shell">Cassette shell</string>
+    <string name="studio_deck_shell">Deck housing</string>
 </resources>

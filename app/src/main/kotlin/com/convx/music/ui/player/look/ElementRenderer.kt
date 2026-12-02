@@ -29,6 +29,7 @@ class ElementContext(
     val actions: ActionSink,
     /** The action whose page is open right now (lyrics, queue), so its control can show it is on. */
     val openPage: () -> String? = { null },
+    val interactive: Boolean = true,
 )
 
 /** Not a placeable action: the quality chip under the seek bar asks the host to open audio quality settings. */

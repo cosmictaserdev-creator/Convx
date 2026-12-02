@@ -105,7 +105,7 @@ object PlayerMorph {
 
     /** Who owns finger input right now; taps elsewhere would fight the spring. */
     internal val inputOwner: PlayerInputOwner
-        get() = playerSheetInputOwner(
+        get() = if (landingActive && !isDragging) PlayerInputOwner.NONE else playerSheetInputOwner(
             targetOpen = targetOpen,
             isDragging = isDragging,
             dragStartedFromMiniPlayer = dragFromMiniPlayer,

@@ -35,4 +35,20 @@ class PlayerAuxiliaryPageStateTest {
         assertTrue(pages.showing)
         assertEquals(PlayerInternalState.QUEUE, pages.value)
     }
+
+    @Test
+    fun tappingTheActiveTabReturnsToTheCoverAndTappingAgainOpensIt() {
+        val pages = PlayerAuxiliaryPageState()
+
+        pages.toggle(PlayerInternalState.LYRICS)
+        assertTrue(pages.showing)
+        pages.toggle(PlayerInternalState.QUEUE)
+        assertTrue(pages.showing)
+        assertEquals(PlayerInternalState.QUEUE, pages.value)
+        pages.toggle(PlayerInternalState.QUEUE)
+        assertFalse(pages.showing)
+        pages.toggle(PlayerInternalState.QUEUE)
+        assertTrue(pages.showing)
+        assertEquals(PlayerInternalState.QUEUE, pages.value)
+    }
 }

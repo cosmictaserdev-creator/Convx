@@ -49,6 +49,7 @@ object ActionIds {
     const val SHARE = "share"
     const val ADD_TO_PLAYLIST = "add_to_playlist"
     const val LIBRARY = "library"
+    const val OPEN_LIBRARY = "open_library"
     const val DOWNLOAD = "download"
     const val START_RADIO = "start_radio"
     const val VIEW_ARTIST = "view_artist"
@@ -82,6 +83,7 @@ object ActionCatalog {
         ActionDescriptor(ActionIds.LYRICS, ActionCategory.Lyrics, ActionKind.Tap),
         ActionDescriptor(ActionIds.LIKE, ActionCategory.Library, ActionKind.Toggle),
         ActionDescriptor(ActionIds.LIBRARY, ActionCategory.Library, ActionKind.Toggle),
+        ActionDescriptor(ActionIds.OPEN_LIBRARY, ActionCategory.Library, ActionKind.Tap),
         ActionDescriptor(ActionIds.ADD_TO_PLAYLIST, ActionCategory.Library, ActionKind.Tap),
         ActionDescriptor(ActionIds.DOWNLOAD, ActionCategory.Library, ActionKind.Toggle),
         ActionDescriptor(ActionIds.VIEW_ARTIST, ActionCategory.Library, ActionKind.Tap),

@@ -100,9 +100,6 @@ import com.convx.music.ui.component.PlayerSliderTrack
 import com.convx.music.ui.theme.PlayerSliderColors
 import com.convx.music.utils.rememberEnumPreference
 import com.convx.music.extensions.metadata
-import com.convx.music.ui.component.Lyrics
-import com.convx.music.ui.component.rememberBottomSheetState
-import com.convx.music.ui.component.expandedAnchor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -185,8 +182,7 @@ fun PlayerV2(
     isPreviewOnly: Boolean = false,
     diyRootCoordinates: androidx.compose.ui.layout.LayoutCoordinates? = null,
     onCoverShowingChange: ((Boolean) -> Unit)? = null,
-    /** Classic player uses these same squared panes, retaining its own cover. */
-    auxiliaryPageState: PlayerAuxiliaryPageState? = null,
+    lookOverride: PlayerLook? = null,
 ) {
     val deviceDensity = androidx.compose.ui.platform.LocalDensity.current
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -214,7 +210,7 @@ fun PlayerV2(
                     )
                 ) {
                     PlayerV2Content(state, navController, Modifier, showDiyStickers, forcedOrientation,
-                        isPreviewOnly, diyRootCoordinates, onCoverShowingChange, auxiliaryPageState)
+                        isPreviewOnly, diyRootCoordinates, onCoverShowingChange, lookOverride)
                 }
                 V2OverlayHost(overlaySlot, overlayBackdrop)
             }
@@ -237,7 +233,7 @@ private fun PlayerV2Content(
     diyRootCoordinates: androidx.compose.ui.layout.LayoutCoordinates? = null,
     /** Reports whether the cover is showing so Player.kt can hide its sticker overlay on Lyrics and Queue. */
     onCoverShowingChange: ((Boolean) -> Unit)? = null,
-    auxiliaryPageState: PlayerAuxiliaryPageState? = null,
+    lookOverride: PlayerLook? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -261,14 +257,12 @@ private fun PlayerV2Content(
         }
     }
     LaunchedEffect(mediaMetadata?.id, state.isCollapsed, isPreviewOnly) {
-        if (auxiliaryPageState != null) return@LaunchedEffect
-        playerConnection.requestVideoAvailability(mediaMetadata?.id.takeIf { !state.isCollapsed && !isPreviewOnly })
+        if (!isPreviewOnly) playerConnection.requestVideoAvailability(mediaMetadata?.id.takeIf { !state.isCollapsed })
     }
-    DisposableEffect(playerConnection) {
-        onDispose { if (auxiliaryPageState == null) playerConnection.requestVideoAvailability(null) }
+    DisposableEffect(playerConnection, isPreviewOnly) {
+        onDispose { if (!isPreviewOnly) playerConnection.requestVideoAvailability(null) }
     }
     LaunchedEffect(watchVideo, mediaMetadata?.id) {
-        if (auxiliaryPageState != null) return@LaunchedEffect
         if (watchVideo) mediaMetadata?.id?.let(playerConnection::requestVideoStream)
         else playerConnection.clearVideoStreamRequest()
     }
@@ -331,19 +325,9 @@ private fun PlayerV2Content(
     val menuState = LocalMenuState.current
     var showV2Options by remember { mutableStateOf(false) }
     var showRoutePopover by remember { mutableStateOf(false) }
-    // Same condition as LyricsMenu's "Translate with AI" entry.
-    val lyricsAiProvider by rememberPreference(com.convx.music.constants.AiProviderKey, "OpenRouter")
-    val lyricsOpenRouterKey by rememberPreference(com.convx.music.constants.OpenRouterApiKey, "")
-    val lyricsDeeplKey by rememberPreference(com.convx.music.constants.DeeplApiKey, "")
-    val hasLyricsAiKey = if (lyricsAiProvider == "DeepL") lyricsDeeplKey.isNotBlank() else lyricsOpenRouterKey.isNotBlank()
     val bottomSheetPageState = LocalBottomSheetPageState.current
-    val paneState: androidx.compose.runtime.MutableState<PlayerInternalState> =
-        auxiliaryPageState ?: remember { mutableStateOf(PlayerInternalState.COVER) }
-    var playerState by paneState
-    // Mounted from the classic player the page has no inner transition to play (it starts on the
-    // page), so lift its list in the way V2's own page change does.
-    val auxMount = remember { Animatable(if (auxiliaryPageState != null) 0f else 1f) }
-    LaunchedEffect(Unit) { auxMount.animateTo(1f, Motion.appear()) }
+    var playerState by remember { mutableStateOf(PlayerInternalState.COVER) }
+    val reducePageMotion = playerPageMotionReduced()
     val videoActive = watchVideo && videoStream != null && playerState == PlayerInternalState.COVER
 
     LaunchedEffect(playerState) {
@@ -383,7 +367,7 @@ private fun PlayerV2Content(
     }
     // Only the selected player skin should collect these requests; skip the editor preview.
     LaunchedEffect(isPreviewOnly) {
-        if (isPreviewOnly || auxiliaryPageState != null) return@LaunchedEffect
+        if (isPreviewOnly) return@LaunchedEffect
         playerConnection.requestShowLyrics.collect { requested ->
             if (requested) {
                 if (!state.isExpanded) {
@@ -397,7 +381,7 @@ private fun PlayerV2Content(
         }
     }
     LaunchedEffect(isPreviewOnly) {
-        if (isPreviewOnly || auxiliaryPageState != null) return@LaunchedEffect
+        if (isPreviewOnly) return@LaunchedEffect
         playerConnection.requestShowQueue.collect { requested ->
             if (requested) {
                 if (!state.isExpanded) {
@@ -519,7 +503,8 @@ private fun PlayerV2Content(
     }
 
     val selectedLook by rememberEnumPreference(key = PlayerLookKey, defaultValue = PlayerLook.SQUARED)
-    val playerLook = if (auxiliaryPageState != null) PlayerLook.SQUARED else selectedLook
+    val preview = LocalPlayerPreview.current
+    val playerLook = lookOverride ?: selectedLook
     val isHeroLook = playerLook == PlayerLook.HERO
     androidx.compose.runtime.DisposableEffect(Unit) {
         PlayerMorph.stayInPlace = false
@@ -529,7 +514,7 @@ private fun PlayerV2Content(
     val selectedBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.GRADIENT)
     // Hero owns its artwork gradient. Squared follows the same background choice
     // as Player.kt, including contrast on static and custom gradient backgrounds.
-    val playerBackground = if (isHeroLook) PlayerBackgroundStyle.GRADIENT else selectedBackground
+    val playerBackground = if (isHeroLook) PlayerBackgroundStyle.GRADIENT else preview?.background?.style ?: selectedBackground
     val showPlayerThumbnailShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = true)
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val enableGoogleCast by rememberPreference(EnableGoogleCastKey, defaultValue = true)
@@ -662,7 +647,6 @@ private fun PlayerV2Content(
             LocalPooledGlass provides null,
         ) {
         val systemBarsTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
-        val wideLyrics = isWidePlayerLayout && playerState == PlayerInternalState.LYRICS
         val trackMetaRow: @Composable RowScope.(Modifier, Modifier, Modifier) -> Unit =
             { titleModifier, artistModifier, actionsModifier ->
         Column(modifier = Modifier.weight(1f).registerFullTitleRect()) {
@@ -861,22 +845,8 @@ private fun PlayerV2Content(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     AnimatedContent(
-                        // In wide layout, keep artwork in the pane and show lyrics in the controls column.
-                        targetState = if (wideLyrics) PlayerInternalState.COVER else playerState,
-                        transitionSpec = {
-                            // Use one slow, critically damped curve so pane changes feel continuous.
-                            val enterFade = fadeIn(animationSpec = Motion.artwork())
-                            val exitFade = fadeOut(animationSpec = Motion.artwork())
-                            val enter = if (isHeroLook) enterFade else enterFade +
-                                scaleIn(initialScale = 0.95f, animationSpec = Motion.artwork())
-                            val exit = if (isHeroLook) exitFade else exitFade +
-                                scaleOut(targetScale = 0.97f, animationSpec = Motion.artwork())
-                            enter.togetherWith(exit).using(
-                                androidx.compose.animation.SizeTransform(clip = false)
-                            ).apply {
-                                targetContentZIndex = if (targetState == PlayerInternalState.LYRICS || targetState == PlayerInternalState.QUEUE) 1f else 0f
-                            }
-                        },
+                        targetState = playerState,
+                        transitionSpec = { playerPageTransform(reducePageMotion, fadeOnly = isHeroLook) },
                         modifier = Modifier.fillMaxSize(),
                         label = "InternalWindow"
                     ) { targetState ->
@@ -887,11 +857,7 @@ private fun PlayerV2Content(
                                     Modifier
                                         .fillMaxWidth()
                                         .aspectRatio(frameRatio)
-                                        .sharedElement(
-                                            rememberSharedContentState(key = "coverArt"),
-                                            animatedVisibilityScope = this@AnimatedContent,
-                                            boundsTransform = { _, _ -> Motion.artwork() },
-                                        ),
+                                        .let { playerPageArtwork(it, this@AnimatedContent, reducePageMotion) },
                                 )
                             }
                         } else if (targetState == PlayerInternalState.COVER) {
@@ -1005,11 +971,9 @@ private fun PlayerV2Content(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .sharedElement(
-                                                rememberSharedContentState(key = "coverArt"),
-                                                animatedVisibilityScope = this@AnimatedContent,
-                                                boundsTransform = { _, _ -> Motion.artwork() },
-                                            )
+                                            .let { modifier ->
+                                                playerPageArtwork(modifier, this@AnimatedContent, reducePageMotion)
+                                            }
                                             // Squared morphs into this card. Hero Bleed uses
                                             // its separate thumbnail beside the track title.
                                             .then(if (!isHeroLook) Modifier.fullArtworkMorphTarget(
@@ -1021,11 +985,10 @@ private fun PlayerV2Content(
                                                 },
                                                 pauseShrinks = true,
                                             ) else Modifier.fullArtworkMorphTarget(
-                                                // Hero Bleed flies like the other covers (edge-to-edge: it grows with the sheet).
                                                 cornerRadiusPx = 0f,
-                                                travels = true,
-                                                heroMask = true,
+                                                travels = false,
                                                 pauseShrinks = false,
+                                                fadeOnly = true,
                                             ))
                                             // Keep this as a stable morph anchor; the animated child draws and scales the card.
                                             .then(
@@ -1064,7 +1027,7 @@ private fun PlayerV2Content(
                                     // Publish the resting scale without recomposing this player on every animation frame.
                                     androidx.compose.runtime.LaunchedEffect(Unit) {
                                         snapshotFlow { heroScale }.collect {
-                                            if (!PlayerMorph.active) artworkRestScaleState.floatValue = it
+                                            if (!isPreviewOnly && !PlayerMorph.active) artworkRestScaleState.floatValue = it
                                         }
                                     }
                                     // Re-apply the target after the sheet settles in case playback state lagged.
@@ -1073,7 +1036,7 @@ private fun PlayerV2Content(
                                         val settled = !state.isDragging && (state.isExpanded || state.isCollapsed)
                                         if (!settled) {
                                             heroWasUnsettled = true
-                                        } else if (heroWasUnsettled && !PlayerMorph.active) {
+                                        } else if (heroWasUnsettled && !isPreviewOnly && !PlayerMorph.active) {
                                             heroWasUnsettled = false
                                             artworkRestScaleState.floatValue =
                                                 if (isHeroLook || playerConnection.player.playWhenReady) 1f else 0.729f
@@ -1082,9 +1045,7 @@ private fun PlayerV2Content(
                                     // Bounds morph separately from scale, so animate scale on the
                                     // same curve to avoid a visible jump when opening a pane paused.
                                     val coverMorphFrac = this@AnimatedContent.transition.animateFloat(
-                                        transitionSpec = {
-                                            Motion.artwork()
-                                        },
+                                        transitionSpec = { Motion.gate(reducePageMotion, Motion.artwork()) },
                                         label = "coverMorphFrac",
                                     ) { if (it == EnterExitState.Visible) 0f else 1f }
                                     Box(
@@ -1092,7 +1053,7 @@ private fun PlayerV2Content(
                                             .fillMaxSize()
                                             .graphicsLayer {
                                                 // Read the resting scale at draw time; freeze it during the morph.
-                                                val rest = artworkRestScaleState.floatValue
+                                                val rest = if (isPreviewOnly) heroScale else artworkRestScaleState.floatValue
                                                 val s = rest + (1f - rest) * coverMorphFrac.value
                                                 scaleX = s
                                                 scaleY = s
@@ -1143,10 +1104,10 @@ private fun PlayerV2Content(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     trackMetaRow(
-                                        Modifier.sharedBounds(rememberSharedContentState(key = "title"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.artwork() }),
+                                        Modifier.sharedBounds(rememberSharedContentState(key = "title"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) }),
                                         // In place, not in the overlay: the colour-dodge ink needs the page behind it to blend with.
-                                        Modifier.sharedBounds(rememberSharedContentState(key = "artist"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.artwork() }, renderInOverlayDuringTransition = false),
-                                        Modifier.sharedBounds(rememberSharedContentState(key = "actionButtons"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.artwork() }),
+                                        Modifier.sharedBounds(rememberSharedContentState(key = "artist"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) }, renderInOverlayDuringTransition = false),
+                                        Modifier.sharedBounds(rememberSharedContentState(key = "actionButtons"), animatedVisibilityScope = this@AnimatedContent, boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) }),
                                     )
                                     }
                                 }
@@ -1177,10 +1138,6 @@ private fun PlayerV2Content(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .graphicsLayer {
-                                            translationY = (1f - auxMount.value) * -24.dp.toPx()
-                                            alpha = auxMount.value
-                                        }
                                         .padding(
                                             top = if (isHeroLook) {
                                                 systemBarsTopPadding + 51.dp
@@ -1194,24 +1151,13 @@ private fun PlayerV2Content(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val headerMorphFrac = this@AnimatedContent.transition.animateFloat(
-                                        transitionSpec = {
-                                            Motion.artwork()
-                                        },
+                                        transitionSpec = { Motion.gate(reducePageMotion, Motion.artwork()) },
                                         label = "headerMorphFrac",
                                     ) { if (it == EnterExitState.Visible) 1f else 0f }
-                                    // Hero Bleed keeps its cover anchored and fades in a copy.
-                                    // Squared shares the cover bounds with the page header.
-                                    val headerArtworkModifier = if (!isHeroLook || targetState == PlayerInternalState.COVER) {
-                                        Modifier.sharedElement(
-                                                rememberSharedContentState(key = "coverArt"),
-                                                animatedVisibilityScope = this@AnimatedContent,
-                                                boundsTransform = { _, _ -> Motion.artwork() },
-                                            )
-                                    } else {
-                                        Modifier
-                                    }
                                     Box(
-                                        modifier = headerArtworkModifier
+                                        modifier = playerPageArtwork(
+                                            Modifier, this@AnimatedContent, reducePageMotion,
+                                        )
                                             .size(60.dp)
                                             .then(if (!isHeroLook || targetState == PlayerInternalState.COVER) Modifier.fullArtworkMorphTarget(
                                                 cornerRadiusPx = with(androidx.compose.ui.platform.LocalDensity.current) { 7.dp.toPx() },
@@ -1241,13 +1187,9 @@ private fun PlayerV2Content(
                                             )
                                             .background(adaptiveSurface, RoundedCornerShape(7.dp))
                                             .clip(RoundedCornerShape(7.dp))
-                                            .then(
-                                                if (targetState == PlayerInternalState.QUEUE) {
-                                                    Modifier.clickable { playerState = PlayerInternalState.COVER }
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
+                                            .clickable(onClickLabel = stringResource(R.string.now_playing)) {
+                                                playerState = PlayerInternalState.COVER
+                                            }
                                     ) {
                                         ThumbnailImage(
                                             artworkUri = artworkMetadata?.thumbnailUrl?.resize(1200, 1200),
@@ -1271,12 +1213,10 @@ private fun PlayerV2Content(
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = if (auxiliaryPageState != null && auxiliaryArtworkTransitionRunning()) {
-                                                Modifier.auxiliaryBoundsMorph("title")
-                                            } else Modifier.sharedBounds(
+                                            modifier = Modifier.sharedBounds(
                                                 rememberSharedContentState(key = "title"),
                                                 animatedVisibilityScope = this@AnimatedContent,
-                                                boundsTransform = { _, _ -> Motion.artwork() },
+                                                boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) },
                                             )
                                         )
                                         Text(
@@ -1286,14 +1226,12 @@ private fun PlayerV2Content(
                                             color = artistLabelColor,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = (if (auxiliaryPageState != null && auxiliaryArtworkTransitionRunning()) {
-                                                Modifier.auxiliaryBoundsMorph("artist", inOverlay = false)
-                                            } else Modifier.sharedBounds(
+                                            modifier = Modifier.sharedBounds(
                                                 rememberSharedContentState(key = "artist"),
                                                 animatedVisibilityScope = this@AnimatedContent,
-                                                boundsTransform = { _, _ -> Motion.artwork() },
+                                                boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) },
                                                 renderInOverlayDuringTransition = false,
-                                            ))
+                                            )
                                         )
                                     }
 
@@ -1302,7 +1240,7 @@ private fun PlayerV2Content(
                                         modifier = Modifier.sharedBounds(
                                             rememberSharedContentState(key = "actionButtons"),
                                             animatedVisibilityScope = this@AnimatedContent,
-                                            boundsTransform = { _, _ -> Motion.artwork() },
+                                            boundsTransform = { _, _ -> Motion.gate(reducePageMotion, Motion.artwork()) },
                                         )
                                             .flamingoChrome(additiveChrome)
                                             .graphicsLayer { if (additiveChrome) alpha = AdditiveChromeContentAlpha }
@@ -1390,108 +1328,35 @@ private fun PlayerV2Content(
                                 }
                                 }
 
+                                val headerHeight = with(LocalDensity.current) { paneHeaderPx.toDp() }
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        // The queue sits below the title row; lyrics run behind it, under a blur that
-                                        // covers the header and fades out just below it.
-                                        .padding(top = if (lyricsUnderHeader) 0.dp else with(LocalDensity.current) { paneHeaderPx.toDp() })
-                                        .graphicsLayer {
-                                            translationY = (1f - auxMount.value) * size.height
-                                            alpha = auxMount.value
-                                        }
-                                        .animateEnterExit(
-                                            enter = slideInVertically(animationSpec = Motion.appear()) { it } + fadeIn(Motion.appear()),
-                                            exit = fadeOut(animationSpec = Motion.appearExit()) + slideOutVertically(animationSpec = Motion.appearExit()) { it }
-                                        )
-                                        .then(
-                                            if (targetState == PlayerInternalState.QUEUE || lyricsUnderHeader) {
-                                                Modifier.nestedScroll(queueControlsScroll)
-                                            } else {
-                                                Modifier
-                                            }
-                                        )
+                                    playerPageBodyMotion(
+                                        Modifier.fillMaxSize()
+                                            .padding(top = if (lyricsUnderHeader) 0.dp else headerHeight)
+                                            .then(
+                                                if (targetState == PlayerInternalState.QUEUE || lyricsUnderHeader) {
+                                                    Modifier.nestedScroll(queueControlsScroll)
+                                                } else Modifier
+                                            ),
+                                        reducePageMotion,
+                                    ),
                                 ) {
                                     if (targetState == PlayerInternalState.LYRICS) {
-                                        Box(Modifier.fillMaxSize()) {
-                                            Lyrics(
-                                                sliderPositionProvider = { sliderPosition ?: position },
-                                                showLyrics = true,
-                                                introKey = lyricsIntroKey,
-                                                hazeState = lyricsHaze,
-                                                // Full-screen lyrics have no bottom blur; with the controls up, their own
-                                                // backdrop does it.
-                                                edgeBlurBottom = !lyricsUnderHeader,
-                                                edgeBlurTopHeight = with(LocalDensity.current) { paneHeaderPx.toDp() } + 56.dp,
-                                                contentTopInset = if (lyricsUnderHeader) with(LocalDensity.current) { paneHeaderPx.toDp() } + 12.dp else 0.dp,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                            // Shares the lyrics menu setting; shown only when an AI provider is configured.
-                                            if (hasLyricsAiKey) {
-                                                val translationsOn by com.convx.music.lyrics.LyricsTranslationHelper.hasActiveTranslations.collectAsStateWithLifecycle()
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .align(Alignment.BottomStart)
-                                                        .padding(start = 32.dp, bottom = 12.dp)
-                                                        .size(34.dp)
-                                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                                        .background(Color.White.copy(alpha = if (translationsOn) 0.6f else 0.32f))
-                                                        .clickable {
-                                                            if (translationsOn) {
-                                                                com.convx.music.lyrics.LyricsTranslationHelper.triggerClearTranslations()
-                                                            } else {
-                                                                com.convx.music.lyrics.LyricsTranslationHelper.triggerManualTranslation()
-                                                            }
-                                                        },
-                                                ) {
-                                                    SymbolIcon(symbol = sf("character.bubble"), contentDescription = stringResource(R.string.ai_lyrics_translation), size = 18.dp, tint = Color(0xFFF5F5F5))
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                        val queueSheetState = rememberBottomSheetState(
-                                            dismissedBound = 0.dp,
-                                            expandedBound = maxHeight,
-                                            initialAnchor = expandedAnchor,
-                                            animateOnMount = false,
+                                        PlayerLyricsPage(
+                                            position = { sliderPosition ?: position },
+                                            introKey = lyricsIntroKey,
+                                            hazeState = lyricsHaze,
+                                            edgeBlurBottom = !lyricsUnderHeader,
+                                            edgeBlurTopHeight = headerHeight + 56.dp,
+                                            contentTopInset = if (lyricsUnderHeader) headerHeight + 12.dp else 0.dp,
                                         )
-                                        // Ignore a restored dismissed state until the queue has opened once.
-                                        var queueOpened by remember { mutableStateOf(false) }
-                                        LaunchedEffect(queueSheetState.isExpanded) {
-                                            if (queueSheetState.isExpanded) queueOpened = true
-                                        }
-                                        LaunchedEffect(queueSheetState.isDismissed) {
-                                            if (queueOpened && queueSheetState.isDismissed) {
-                                                playerState = PlayerInternalState.COVER
-                                            }
-                                        }
-                                        Box(modifier = Modifier.fillMaxSize()) {
-                                            Queue(
-                                                state = queueSheetState,
-                                                playerBottomSheetState = state,
-                                                navController = navController,
-                                                background = Color.Transparent,
-                                                onBackgroundColor = adaptivePrimary,
-                                                TextBackgroundColor = adaptivePrimary,
-                                                textButtonColor = adaptivePrimary,
-                                                iconButtonColor = adaptivePrimary,
-                                                pureBlack = false,
-                                                showInlineLyrics = false,
-                                                playerBackground = playerBackground,
-                                                showHeaderRow = false,
-                                                // Not draggable: v2's queue is reached and left through
-                                                // the header thumbnail / queue toggle only, never a
-                                                // drag gesture nested inside the already-gestural
-                                                // player sheet.
-                                                sheetDraggable = false,
-                                                handleBack = false,
-                                                applyTopSystemInset = false,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                        }
-                                        }
+                                    } else {
+                                        PlayerQueuePage(
+                                            playerState = state,
+                                            navController = navController,
+                                            playerBackground = playerBackground,
+                                            foreground = adaptivePrimary,
+                                        )
                                     }
                                 }
                             }
@@ -1504,7 +1369,7 @@ private fun PlayerV2Content(
             controls = {
             if (videoActive || isWidePlayerLayout) {
                 AnimatedVisibility(
-                    visible = !wideLyrics || controlsShown,
+                    visible = playerState == PlayerInternalState.COVER,
                     enter = fadeIn(ControlsShowSpec()) +
                         slideInVertically(ControlsShowSpec()) { -it / 3 } +
                         androidx.compose.animation.expandVertically(ControlsShowSpec(), expandFrom = Alignment.Top),
@@ -1521,30 +1386,6 @@ private fun PlayerV2Content(
                 }
                 }
             }
-            // Lyrics and the transport controls trade places by crossfade in one slot; the old
-            // expand/shrink pair animated two weights against each other and stuttered.
-            androidx.compose.animation.AnimatedContent(
-                targetState = wideLyrics,
-                transitionSpec = {
-                    (fadeIn(androidx.compose.animation.core.tween(240)))
-                        .togetherWith(fadeOut(androidx.compose.animation.core.tween(160)))
-                        .using(androidx.compose.animation.SizeTransform(clip = false))
-                },
-                modifier = Modifier.fillMaxWidth().then(if (isWidePlayerLayout) Modifier.weight(1f, fill = false) else Modifier),
-                label = "wide-lyrics-swap",
-            ) { lyricsShown ->
-            if (lyricsShown) {
-                Box(Modifier.fillMaxSize()) {
-                    com.convx.music.ui.utils.ProvideUnscaledDensity {
-                        Lyrics(
-                            sliderPositionProvider = { sliderPosition ?: position },
-                            showLyrics = true,
-                            introKey = lyricsIntroKey,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-            } else
             AnimatedVisibility(
                     visible = controlsShown,
                     enter = fadeIn(animationSpec = ControlsShowSpec()) +
@@ -1594,7 +1435,7 @@ private fun PlayerV2Content(
                             playerConnection = playerConnection,
                             titleColor = adaptivePrimary,
                             subtitleColor = adaptiveSecondary,
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            modifier = Modifier.padding(vertical = 4.dp).clickable { playerState = PlayerInternalState.QUEUE },
                             additiveChrome = additiveChrome,
                         )
                     }
@@ -1644,7 +1485,6 @@ private fun PlayerV2Content(
                     )
                     }
                 }
-            }
             // (Controls AnimatedVisibility closed above)
 
             // Bottom Utility Action Bar

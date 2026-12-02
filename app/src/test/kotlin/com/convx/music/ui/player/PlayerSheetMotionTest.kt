@@ -209,12 +209,22 @@ class PlayerSheetMotionTest {
     @Test
     fun `mid-flight taps own nobody once the mini handed over`() {
         assertEquals(
-            PlayerInputOwner.MINI,
+            PlayerInputOwner.NONE,
             playerSheetInputOwner(
                 targetOpen = false,
                 isDragging = false,
                 dragStartedFromMiniPlayer = false,
                 progress = 0.1f,
+                sharedLayersReady = false,
+            ),
+        )
+        assertEquals(
+            PlayerInputOwner.MINI,
+            playerSheetInputOwner(
+                targetOpen = false,
+                isDragging = false,
+                dragStartedFromMiniPlayer = false,
+                progress = 0f,
                 sharedLayersReady = false,
             ),
         )
