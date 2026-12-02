@@ -1137,3 +1137,5 @@ val FisheyeTextSizeKey = floatPreferencesKey("fisheyeTextSize")
 val LucidNameKey = stringPreferencesKey("lucidName")
 val LucidAvatarPathKey = stringPreferencesKey("lucidAvatarPath")
 val LucidWelcomeDoneKey = booleanPreferencesKey("lucidWelcomeDone")
+
+val LocalIncludedFoldersKey = stringPreferencesKey("localIncludedFolders")

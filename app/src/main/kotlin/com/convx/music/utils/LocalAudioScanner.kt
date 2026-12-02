@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.MediaStore
 import com.convx.music.constants.KeepDownloadsInAppKey
 import com.convx.music.constants.LocalExcludedFoldersKey
+import com.convx.music.constants.LocalIncludedFoldersKey
 import com.convx.music.constants.SaveDownloadsToMusicFolderKey
 import com.convx.music.constants.ShowDownloadsInLocalKey
 import com.convx.music.db.MusicDatabase
@@ -56,6 +57,14 @@ object LocalAudioScanner {
             val excludedFolders = decodeExcludedFolders(
                 context.dataStore.data.first()[LocalExcludedFoldersKey] ?: "",
             )
+
+            // Only folders the user picked are scanned. Nothing picked yet means nothing to scan.
+            val includedFolders = decodeExcludedFolders(
+                context.dataStore.data.first()[LocalIncludedFoldersKey] ?: "",
+            )
+            if (includedFolders.isEmpty()) {
+                return@withContext ScanResult(totalFound = 0, newSongs = 0, skippedExisting = 0)
+            }
 
             val projection = arrayOf(
                 MediaStore.Audio.Media._ID,
@@ -159,7 +168,9 @@ object LocalAudioScanner {
                         val songId = contentUri
 
                         // Prefix matching excludes nested folders too.
-                        if (isExcludedFolder(folderPath, excludedFolders)) {
+                        if (!isInsideFolder(folderPath, includedFolders) ||
+                            isExcludedFolder(folderPath, excludedFolders)
+                        ) {
                             removeExcludedSong(database, songId, existingIds)
                             continue
                         }
@@ -290,6 +301,9 @@ object LocalAudioScanner {
             false
         }
     }
+
+    private fun isInsideFolder(folderPath: String, folders: Set<String>): Boolean =
+        folders.any { f -> folderPath == f || folderPath.startsWith("$f/") }
 
     private fun isExcludedFolder(folderPath: String, excludedFolders: Set<String>): Boolean =
         excludedFolders.any { excluded ->

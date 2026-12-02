@@ -4,6 +4,21 @@
  */
 package com.convx.music.ui.screens.settings
 
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.datastore.preferences.core.edit
+import com.convx.music.constants.LocalIncludedFoldersKey
+import com.convx.music.utils.dataStore
+import com.convx.music.utils.decodeExcludedFolders
+import com.convx.music.utils.encodeExcludedFolders
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,6 +78,29 @@ fun ScanMusicScreen(
     val permission = com.convx.music.ui.component.rememberLocalAudioPermission { }
     LaunchedEffect(permission.granted) {
         if (permission.granted) viewModel.scanDevice(context, force = false)
+    }
+
+    val scope = rememberCoroutineScope()
+    val included by remember {
+        context.dataStore.data.map { decodeExcludedFolders(it[LocalIncludedFoldersKey] ?: "") }
+    }.collectAsState(initial = emptySet())
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) {
+            val path = runCatching {
+                DocumentsContract.getTreeDocumentId(uri).substringAfter(':', "").trim('/')
+            }.getOrDefault("")
+            if (path.isBlank()) {
+                Toast.makeText(context, "Pick a folder inside your storage, not the storage root", Toast.LENGTH_LONG).show()
+            } else {
+                scope.launch {
+                    context.dataStore.edit {
+                        val now = decodeExcludedFolders(it[LocalIncludedFoldersKey] ?: "")
+                        it[LocalIncludedFoldersKey] = encodeExcludedFolders(now + path)
+                    }
+                    viewModel.scanDevice(context, force = true)
+                }
+            }
+        }
     }
 
     var folders by remember { mutableStateOf<List<LocalFolderIndex.Folder>>(emptyList()) }
@@ -127,6 +165,46 @@ fun ScanMusicScreen(
                     Text(stringResource(R.string.scan_device))
                 }
 
+                Button(onClick = { pickFolder.launch(null) }) {
+                    Text("Choose music folder")
+                }
+
+                if (included.isEmpty()) {
+                    Text(
+                        text = "No folder chosen yet. Pick the folder where your music is stored and only that is scanned.",
+                        style = AppTheme.typography.bodyMedium,
+                        color = AppTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    included.sorted().forEach { path ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch {
+                                        context.dataStore.edit {
+                                            val now = decodeExcludedFolders(it[LocalIncludedFoldersKey] ?: "")
+                                            it[LocalIncludedFoldersKey] = encodeExcludedFolders(now - path)
+                                        }
+                                    }
+                                }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = path,
+                                style = AppTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "Remove",
+                                style = AppTheme.typography.bodySmall,
+                                color = AppTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
                 Button(
                     onClick = { navController.navigate("settings/player/local_folders") },
                 ) {
@@ -141,11 +219,24 @@ fun ScanMusicScreen(
             }
         }
 
-        if (folders.isNotEmpty()) {
+        val shownFolders = remember(folders, included) {
+            folders
+                .filter { f -> included.isEmpty() || included.any { f.path == it || f.path.startsWith("$it/") } }
+                .groupBy { f -> f.path.split('/').filter { it.isNotEmpty() }.take(2).joinToString("/") }
+                .map { (key, group) ->
+                    LocalFolderIndex.Folder(
+                        path = key,
+                        name = key.substringAfterLast('/'),
+                        songIds = group.flatMap { it.songIds },
+                    )
+                }
+                .sortedBy { it.name.lowercase() }
+        }
+        if (shownFolders.isNotEmpty()) {
             item(key = "folders_title") {
                 NavigationTitle(title = stringResource(R.string.folders))
             }
-            items(folders, key = { it.path }) { folder ->
+            items(shownFolders, key = { it.path }) { folder ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
