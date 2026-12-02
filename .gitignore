@@ -184,3 +184,8 @@ sh.exe.stackdump
 /Convx*Analytics.xlsx
 skills-lock.json
 renovate.json
+
+# Local reference/scratch data kept outside the checkout
+/.reference/
+/.tmp/
+/Icon*
