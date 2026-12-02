@@ -126,7 +126,7 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
         status = "Loading song…"
         val pcm = decodeDiscPcm(context, id.toUri())
         if (pcm == null) {
-            status = "Couldn't read this song"
+            status = "Couldn't read this song" + if (lastDiscError.isNotBlank()) "\n($lastDiscError)" else ""
             return@LaunchedEffect
         }
         val exo = pc.exo() ?: return@LaunchedEffect

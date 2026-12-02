@@ -26,6 +26,10 @@ class DiscPcm(val data: ShortArray, val frames: Int, val sampleRate: Int)
 
 private const val MAX_SECONDS = 600L
 
+/** Why the last decode failed, shown on the Disc Mode screen. */
+@Volatile
+var lastDiscError: String = ""
+
 /** Decodes up to the first ten minutes of the song at [uri], or returns null if it cannot be read. */
 suspend fun decodeDiscPcm(context: Context, uri: Uri): DiscPcm? = withContext(Dispatchers.Default) {
     val extractor = MediaExtractor()
@@ -43,7 +47,7 @@ suspend fun decodeDiscPcm(context: Context, uri: Uri): DiscPcm? = withContext(Di
                 break
             }
         }
-        val format = inputFormat ?: return@withContext null
+        val format = inputFormat ?: run { lastDiscError = "no audio track found"; return@withContext null }
         val mime = format.getString(MediaFormat.KEY_MIME) ?: return@withContext null
         extractor.selectTrack(trackIndex)
 
@@ -59,7 +63,9 @@ suspend fun decodeDiscPcm(context: Context, uri: Uri): DiscPcm? = withContext(Di
         var rate = 44100
         var frames = 0
         var maxFrames = Int.MAX_VALUE
-        var data = ShortArray(1 shl 20)
+        val estSeconds = if (format.containsKey(MediaFormat.KEY_DURATION)) minOf(format.getLong(MediaFormat.KEY_DURATION) / 1_000_000L, MAX_SECONDS) else 240L
+        val estRate = if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 44100
+        var data = ShortArray(((estSeconds + 2) * estRate * 2).toInt().coerceAtLeast(1 shl 20))
         var inputDone = false
         var outputDone = false
         var idle = 0
@@ -75,7 +81,7 @@ suspend fun decodeDiscPcm(context: Context, uri: Uri): DiscPcm? = withContext(Di
 
         fun room(extraFrames: Int) {
             val needed = (frames + extraFrames) * 2
-            if (needed > data.size) data = data.copyOf(max(data.size * 2, needed))
+            if (needed > data.size) data = data.copyOf(max(data.size + data.size / 4, needed))
         }
 
         var formatRead = false
@@ -154,10 +160,11 @@ suspend fun decodeDiscPcm(context: Context, uri: Uri): DiscPcm? = withContext(Di
                 }
             }
         }
-        if (frames < 1000) null else DiscPcm(data, frames, rate)
+        if (frames < 1000) { lastDiscError = "decoded almost nothing"; null } else DiscPcm(data, frames, rate)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Throwable) {
+        lastDiscError = e.javaClass.simpleName + (e.message?.let { ": " + it.take(60) } ?: "")
         null
     } finally {
         try {
