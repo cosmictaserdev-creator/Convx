@@ -192,6 +192,8 @@ fun LucidProfileScreen(navController: NavController) {
             StatRow("Last 12 months", formatTime(year))
         }
 
+        LucidInsightsSection(navController)
+
         Spacer(Modifier.height(24.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card)) {
             LinkRow("Top songs, artists and albums") { navController.navigate("stats") }
