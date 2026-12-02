@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -55,6 +56,30 @@ import org.koin.androidx.compose.koinViewModel
 
 private val Cream = Color(0xFFF2EADF)
 
+private fun csvCell(v: String): String = "\"" + v.replace("\"", "\"\"") + "\""
+
+/** Writes the playlist to Downloads as a CSV; returns the file name, or null if it could not be saved. */
+private fun saveCsv(context: android.content.Context, title: String, songs: List<SpotifyExploreSong>): String? {
+    val safe = title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "playlist" }
+    val name = "$safe.csv"
+    val text = buildString {
+        append("Track Name,Artist Name(s),Duration (s)\n")
+        songs.forEach { append(csvCell(it.title)).append(',').append(csvCell(it.artist)).append(',').append(it.durationSec).append('\n') }
+    }
+    return try {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/csv")
+            put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+        }
+        val uri = context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } ?: return null
+        name
+    } catch (_: Exception) {
+        null
+    }
+}
+
 /** A Spotify playlist opened from Explore: its songs, which of them are on this device, and a way to keep it. */
 @Composable
 fun LucidSpotifyPlaylistScreen(
@@ -66,6 +91,7 @@ fun LucidSpotifyPlaylistScreen(
 ) {
     val progress by viewModel.importProgress.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current
+    val context = LocalContext.current
     val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
 
     var songs by remember { mutableStateOf<List<SpotifyExploreSong>?>(null) }
@@ -159,6 +185,54 @@ fun LucidSpotifyPlaylistScreen(
                             .clip(RoundedCornerShape(22.dp))
                             .background(AppTheme.colorScheme.surfaceContainerLow)
                             .clickable { viewModel.importPlaylistDirect(playlistId, title, artworkUrl) }
+                            .padding(horizontal = 22.dp, vertical = 11.dp),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Export CSV",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Cream,
+                        modifier = Modifier
+                            .alpha(if (list.isEmpty()) 0.4f else 1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(AppTheme.colorScheme.surfaceContainerLow)
+                            .clickable(enabled = list.isNotEmpty()) {
+                                val saved = saveCsv(context, title, list)
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (saved != null) "Saved $saved to Downloads" else "Couldn't save the CSV",
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            .padding(horizontal = 22.dp, vertical = 11.dp),
+                    )
+                    Text(
+                        "Open Mornye",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Cream,
+                        modifier = Modifier
+                            .alpha(if (list.isEmpty()) 0.4f else 1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(AppTheme.colorScheme.surfaceContainerLow)
+                            .clickable(enabled = list.isNotEmpty()) {
+                                val saved = saveCsv(context, title, list)
+                                val launch = context.packageManager.getLaunchIntentForPackage("com.zarz.mornye")
+                                if (launch != null) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        if (saved != null) "Saved $saved to Downloads. Pick it in Mornye." else "Couldn't save the CSV",
+                                        android.widget.Toast.LENGTH_LONG,
+                                    ).show()
+                                    launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(launch)
+                                } else {
+                                    android.widget.Toast.makeText(context, "Mornye isn't installed", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
                             .padding(horizontal = 22.dp, vertical = 11.dp),
                     )
                 }
