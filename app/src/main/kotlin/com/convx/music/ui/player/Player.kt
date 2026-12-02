@@ -2666,6 +2666,7 @@ fun BottomSheetPlayer(
                                             buildString {
                                                 append(codecLabel ?: if (isLosslessStream) "LOSSLESS" else "AUTO")
                                                 if (bitrateLabel != null) append(" • $bitrateLabel")
+                                                com.convx.music.ui.player.liveBitDepth(format)?.let { append(" • $it-bit") }
                                                 if (sampleRateLabel != null) append(" • $sampleRateLabel")
                                             }
                                         },
