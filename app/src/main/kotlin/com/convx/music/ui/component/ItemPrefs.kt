@@ -35,7 +35,7 @@ val LocalItemPrefs = staticCompositionLocalOf { ItemPrefs() }
 @Composable
 fun rememberItemPrefs(): ItemPrefs {
     val (cropAlbumArt) = rememberPreference(CropAlbumArtKey, false)
-    val (swipeToSong) = rememberPreference(SwipeToSongKey, false)
+    val (swipeToSong) = rememberPreference(SwipeToSongKey, true)
     val (swipeToRemoveSong) = rememberPreference(SwipeToRemoveSongKey, false)
     val (gridCardHeightOverride) = rememberPreference(GridCardHeightOverrideKey, 0)
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
