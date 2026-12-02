@@ -156,7 +156,12 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable(Screens.Explore.route) {
-        ExploreScreen(navController = navController)
+        val (localOnlyExplore) = com.convx.music.utils.rememberPreference(com.convx.music.constants.LocalOnlyModeKey, false)
+        if (localOnlyExplore) {
+            LucidExploreScreen(navController = navController)
+        } else {
+            ExploreScreen(navController = navController)
+        }
     }
 
     sharedComposable(Screens.Radio.route) {

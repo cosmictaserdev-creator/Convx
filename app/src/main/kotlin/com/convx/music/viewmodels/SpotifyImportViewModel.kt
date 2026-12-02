@@ -64,6 +64,14 @@ data class SpotifySession(
     val accountAvatarUrl: String? = null,
 )
 
+data class SpotifyExploreSong(
+    val title: String,
+    val artist: String,
+    val thumbnailUrl: String?,
+    val durationSec: Int,
+    val local: Song?,
+)
+
 data class SpotifyImportUiState(
     val isAuthenticated: Boolean = false,
     val accountName: String = "",
@@ -75,6 +83,8 @@ data class SpotifyImportUiState(
     val homeShelves: List<SpotifyHomeShelf> = emptyList(),
     val isHomeFeedLoading: Boolean = false,
     val homeFeedErrorMessage: String? = null,
+    val exploreSongs: List<SpotifyExploreSong> = emptyList(),
+    val isExploreSongsLoading: Boolean = false,
 )
 
 data class SpotifyImportProgress(
@@ -106,6 +116,7 @@ class SpotifyImportViewModel(
 
     private var importJob: Job? = null
     private var homeFeedJob: Job? = null
+    private var exploreSongsJob: Job? = null
     private val authMutex = Mutex()
 
     private val json = Json {
@@ -343,6 +354,67 @@ class SpotifyImportViewModel(
                             homeFeedErrorMessage = e.message ?: "Failed to load Spotify recommendations",
                         )
                     }
+                }
+            }
+        }
+    }
+
+    /** Pulls the first tracks of the top picks and marks which ones are already on this device. */
+    fun loadExploreSongs() {
+        if (exploreSongsJob?.isActive == true) return
+        exploreSongsJob = viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update { it.copy(isExploreSongsLoading = true) }
+            try {
+                val picks = _uiState.value.homeShelves.flatMap { it.items }.distinctBy { it.uri }.take(5)
+                val local = database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded }
+                val byFirstWord = HashMap<String, MutableList<Song>>()
+                for (candidate in local) {
+                    val first = normTitle(candidate.song.title).substringBefore(' ')
+                    if (first.isNotEmpty()) byFirstWord.getOrPut(first) { mutableListOf() }.add(candidate)
+                }
+                val out = ArrayList<SpotifyExploreSong>()
+                val seen = HashSet<String>()
+                for (pick in picks) {
+                    val id = pick.playlistId ?: continue
+                    val tracks = runCatching { fetchPlaylistTracks(id) }.getOrDefault(emptyList()).take(10)
+                    for (song in tracks) {
+                        val title = normTitle(song.title)
+                        val artistText = song.artists.joinToString(" ") { it.name }
+                        if (!seen.add(title + "|" + normTitle(artistText))) continue
+                        var best: Song? = null
+                        var bestScore = 0.0
+                        for (c in byFirstWord[title.substringBefore(' ')].orEmpty()) {
+                            val score = SpotifyMapper.matchScore(
+                                spotifyTitle = song.title,
+                                spotifyArtist = artistText,
+                                spotifyDurationMs = song.song.duration * 1000,
+                                candidateTitle = c.song.title,
+                                candidateArtist = c.artists.joinToString(" ") { it.name },
+                                candidateDurationSec = c.song.duration.takeIf { it > 0 },
+                            )
+                            val sameTitle = normTitle(c.song.title) == title
+                            val closeLength = c.song.duration > 0 && song.song.duration > 0 &&
+                                kotlin.math.abs(c.song.duration - song.song.duration) <= 5
+                            if ((score >= 0.72 || (sameTitle && closeLength)) && score >= bestScore) {
+                                best = c
+                                bestScore = score
+                            }
+                        }
+                        out.add(
+                            SpotifyExploreSong(
+                                title = song.title,
+                                artist = song.artists.joinToString { it.name },
+                                thumbnailUrl = song.song.thumbnailUrl,
+                                durationSec = song.song.duration,
+                                local = best,
+                            ),
+                        )
+                    }
+                }
+                _uiState.update { it.copy(exploreSongs = out, isExploreSongsLoading = false) }
+            } catch (e: Exception) {
+                if (e !is kotlinx.coroutines.CancellationException) {
+                    _uiState.update { it.copy(isExploreSongsLoading = false) }
                 }
             }
         }

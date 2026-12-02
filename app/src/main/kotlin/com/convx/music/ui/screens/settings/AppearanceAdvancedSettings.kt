@@ -142,7 +142,7 @@ fun AppearanceAdvancedSettings(
     }
     val (localOnlyMode) = rememberPreference(com.convx.music.constants.LocalOnlyModeKey, false)
     val optionalTabs = Screens.mainScreens(localOnlyMode).filter { it != Screens.Search } +
-        if (localOnlyMode) emptyList() else listOf(Screens.Explore)
+        listOf(Screens.Explore)
     val onTabVisibilityChange: (Screens, Boolean) -> Unit = { tab, visible ->
         val updated = if (visible) hiddenTabs - tab.route else hiddenTabs + tab.route
         onHiddenNavigationRoutesChange(updated.sorted().joinToString("\n"))

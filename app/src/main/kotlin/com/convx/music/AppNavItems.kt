@@ -46,7 +46,14 @@ fun rememberAppNavItems(): AppNavItems {
     }
     // Explore is only shown in the floating navigation bar, and is online-only.
     val floatingNavigationItems = remember(navigationItems, localOnlyMode, hiddenRoutes) {
-        if (localOnlyMode || Screens.Explore.route in hiddenRoutes) navigationItems else navigationItems + Screens.Explore
+        if (Screens.Explore.route in hiddenRoutes) {
+            navigationItems
+        } else if (localOnlyMode) {
+            val at = navigationItems.indexOf(Screens.Home)
+            if (at >= 0) navigationItems.toMutableList().also { it.add(at + 1, Screens.Explore) } else navigationItems + Screens.Explore
+        } else {
+            navigationItems + Screens.Explore
+        }
     }
     return remember(listenTogetherInTopBar, localOnlyMode, navigationItems, floatingNavigationItems) {
         AppNavItems(listenTogetherInTopBar, localOnlyMode, navigationItems, floatingNavigationItems)
