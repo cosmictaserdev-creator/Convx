@@ -96,13 +96,15 @@ import com.convx.music.viewmodels.HomeViewModel
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
 private val listenTogetherLink = SettingsLink("Listen Together", R.drawable.group, { systemCyan }, SettingsAction.Route("listen_together_from_topbar"))
+private val localLibraryLink = SettingsLink("Local library", R.drawable.library_music, { systemOrange }, SettingsAction.Route("lucid/local"))
+private val devicesLink = SettingsLink("Devices", R.drawable.speaker_apple, { systemBlue }, SettingsAction.Route("lucid/devices"))
 private val updateLink = SettingsLink("Software Update", R.drawable.network_update, { systemGray }, SettingsAction.Route("settings/update"))
 
 /** The root, grouped the way the categories are read: what you hear, what you see, your stuff, help. */
 private val rootGroups = listOf(
     listOf(listenTogetherLink),
-    listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink()),
-    listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
+    listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), devicesLink, SettingsHubs.appearance.asLink()),
+    listOf(SettingsHubs.library.asLink(), localLibraryLink, SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
     listOf(updateLink, SettingsHubs.help.asLink()),
 )
@@ -141,10 +143,6 @@ fun SettingsScreen(
             ) {
                 item("profile") {
                     ProfileCard { navController.navigate("profile") }
-                }
-                if (query.isBlank()) item("lucidPages") {
-                    Spacer(Modifier.height(20.dp))
-                    com.convx.music.ui.screens.LucidShortcuts(navController)
                 }
                 if (query.isBlank()) item("localOnly") {
                     Spacer(Modifier.height(20.dp))

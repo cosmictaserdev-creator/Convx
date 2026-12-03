@@ -77,6 +77,13 @@ fun LucidExploreScreen(
         if (state.homeShelves.isNotEmpty()) viewModel.loadExploreSongs()
     }
 
+    val database = com.convx.music.LocalDatabase.current.get()
+    val libAlbums by androidx.compose.runtime.remember { database.albumsBySongCountAsc() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val libArtists by androidx.compose.runtime.remember { database.artistsBySongCountAsc() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val shownAlbums = androidx.compose.runtime.remember(libAlbums) { libAlbums.asReversed().take(24) }
+    val shownArtists = androidx.compose.runtime.remember(libArtists) { libArtists.asReversed().filter { it.songCount > 0 }.take(24) }
     val shelves = state.homeShelves
     val hero = shelves.firstOrNull()?.items?.firstOrNull()
     val songs = state.exploreSongs.take(30)
@@ -112,6 +119,88 @@ fun LucidExploreScreen(
                             .clickable(enabled = !state.isHomeFeedLoading) { viewModel.loadHomeFeed() }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
+                }
+            }
+        }
+
+        if (shownAlbums.isNotEmpty()) {
+            item(key = "lib_albums_title") { SectionTitle("Your albums") }
+            item(key = "lib_albums") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(shownAlbums, key = { it.album.id }) { a ->
+                        Column(
+                            Modifier
+                                .width(136.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { navController.navigate("album/${a.album.id}") },
+                        ) {
+                            AsyncImage(
+                                model = a.album.thumbnailUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(136.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(AppTheme.colorScheme.surfaceContainerLow),
+                            )
+                            Text(
+                                a.album.title,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            Text(
+                                "${a.album.songCount} songs",
+                                fontSize = 12.sp,
+                                color = AppTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (shownArtists.isNotEmpty()) {
+            item(key = "lib_artists_title") { SectionTitle("Your artists") }
+            item(key = "lib_artists") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(shownArtists, key = { it.artist.id }) { a ->
+                        Column(
+                            Modifier
+                                .width(100.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { navController.navigate("artist/${a.artist.id}") },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            AsyncImage(
+                                model = a.artist.thumbnailUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(100.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(AppTheme.colorScheme.surfaceContainerLow),
+                            )
+                            Text(
+                                a.artist.name,
+                                fontSize = 13.sp,
+                                color = AppTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

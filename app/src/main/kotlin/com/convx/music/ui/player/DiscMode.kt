@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import com.convx.music.utils.dataStore
+import kotlinx.coroutines.flow.first
 import coil3.compose.AsyncImage
 import com.convx.music.playback.PlayerConnection
 import kotlin.math.atan2
@@ -161,6 +163,47 @@ private fun DiscModeScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val now = withFrameNanos { it }
             if (!touching) angle = (angle + e.currentRate * IDLE_DEGREES_PER_SECOND * (now - last) / 1e9f) % 360f
             last = now
+        }
+    }
+
+    // Beat haptics. The normal player waits paused while the disc plays, so the disc fires them itself.
+    LaunchedEffect(engine, mediaId) {
+        val e = engine ?: return@LaunchedEffect
+        val id = mediaId ?: return@LaunchedEffect
+        val prefs = context.dataStore.data.first()
+        if (prefs[com.convx.music.constants.MusicHapticsKey] != true) return@LaunchedEffect
+        val strength = prefs[com.convx.music.constants.MusicHapticsStrengthKey] ?: 0.5f
+        val sensitivity = prefs[com.convx.music.constants.MusicHapticsSensitivityKey] ?: 0.5f
+        val track = com.convx.music.playback.haptics.analyzeHaptics(context, id.toUri())
+            ?.select(sensitivity) ?: return@LaunchedEffect
+        val motor = discVibrator(context) ?: return@LaunchedEffect
+        val gain = 0.4f + 1.2f * strength.coerceIn(0f, 1f)
+        var next = track.indexAt(e.positionMs)
+        var lastPos = e.positionMs
+        var lastTick = angle
+        while (true) {
+            kotlinx.coroutines.delay(10)
+            val pos = e.positionMs
+            val rate = e.currentRate
+            if (kotlin.math.abs(pos - lastPos) > 300 || rate < 0.3f) next = track.indexAt(pos)
+            lastPos = pos
+            if (rate >= 0.3f) {
+                while (next < track.size && track.times[next] <= pos + 14) {
+                    if (track.times[next] >= pos - 40) {
+                        discPulse(motor, (track.intensity[next] / 255f * gain).coerceIn(0f, 1f), track.sharpness[next] / 255f, false)
+                    }
+                    next++
+                }
+            }
+            // Scratching: a soft tick for every few degrees the platter turns under your finger.
+            val a = angle
+            val moved = ((a - lastTick + 540f) % 360f) - 180f
+            if (touching && kotlin.math.abs(moved) >= 14f) {
+                discPulse(motor, (0.35f * gain).coerceIn(0f, 1f), 0.9f, true)
+                lastTick = a
+            } else if (!touching) {
+                lastTick = a
+            }
         }
     }
 
@@ -398,6 +441,56 @@ private fun Disc(artwork: String?, angle: Float, modifier: Modifier) {
                 modifier = Modifier.fillMaxSize(0.38f).clip(CircleShape),
             )
             Box(Modifier.size(14.dp).clip(CircleShape).background(Color(0xFF0B0B0D)))
+        }
+    }
+}
+
+
+private fun discVibrator(context: android.content.Context): android.os.Vibrator? =
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+    }
+
+private fun discPulse(motor: android.os.Vibrator, intensity: Float, sharpness: Float, tick: Boolean) {
+    if (!motor.hasVibrator() || intensity <= 0f) return
+    runCatching {
+        var effect: android.os.VibrationEffect? = null
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val primitive = when {
+                tick -> android.os.VibrationEffect.Composition.PRIMITIVE_TICK
+                sharpness < 0.5f -> android.os.VibrationEffect.Composition.PRIMITIVE_THUD
+                else -> android.os.VibrationEffect.Composition.PRIMITIVE_CLICK
+            }
+            if (motor.areAllPrimitivesSupported(primitive)) {
+                effect = android.os.VibrationEffect.startComposition().addPrimitive(primitive, intensity).compose()
+            }
+        }
+        if (effect == null) {
+            effect = if (motor.hasAmplitudeControl()) {
+                android.os.VibrationEffect.createOneShot(
+                    if (tick) 10L else (20 + 20 * (1 - sharpness)).toLong(),
+                    (70 + (255 - 70) * intensity).toInt().coerceIn(70, 255),
+                )
+            } else if (intensity >= 0.3f) {
+                android.os.VibrationEffect.createOneShot(if (tick) 12L else (25 + 25 * intensity).toLong(), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+            } else {
+                return
+            }
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            motor.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA))
+        } else {
+            @Suppress("DEPRECATION")
+            motor.vibrate(
+                effect,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
         }
     }
 }
