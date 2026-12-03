@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -283,6 +284,11 @@ fun LucidInsightsSection(navController: NavController) {
         val list = events
         value = if (list == null) null else withContext(Dispatchers.Default) { computeInsights(list, LocalDate.now()) }
     }
+    val context = LocalContext.current
+    val taste by produceState<TasteStats?>(null, events) {
+        val list = events
+        value = if (list == null) null else withContext(Dispatchers.IO) { runCatching { computeTaste(context, list) }.getOrNull() }
+    }
     val songCount by remember { database.allSongs().map { it.size } }.collectAsState(initial = 0)
     val albumCount by remember { database.albumsBySongCountAsc().map { it.size } }.collectAsState(initial = 0)
     val playlistCount by remember { database.playlistsBySongCountAsc().map { it.size } }.collectAsState(initial = 0)
@@ -376,6 +382,19 @@ fun LucidInsightsSection(navController: NavController) {
                 Spacer(Modifier.height(10.dp))
                 KeyValue("Most played decade", "${topDec.first}  ·  ${topDec.second * 100 / sumDec}%")
                 Text("For songs whose release year your library knows.", color = Dim, fontSize = 12.sp)
+            }
+        }
+
+        taste?.let { t ->
+            if (t.genres.isNotEmpty()) InsightSection("Music taste") {
+                ShareRows(t.genres)
+                Text("From the genre tags in your files.", color = Dim, fontSize = 12.sp)
+            }
+            if (t.lossless + t.lossy > 0L) InsightSection("Sound quality") {
+                ShareRows(listOf("Lossless" to t.lossless, "Lossy" to t.lossy).filter { it.second > 0L })
+                Spacer(Modifier.height(10.dp))
+                Text("FORMATS", color = Dim, fontSize = 11.sp)
+                ShareRows(t.codecs)
             }
         }
 
@@ -492,6 +511,96 @@ private fun RankList(rows: List<RankRow>) {
                 if (r.subtitle.isNotBlank()) Text(r.subtitle, color = Dim, fontSize = 12.sp, maxLines = 1)
             }
             Text(fmtLong(r.ms), color = Dim, fontSize = 13.sp)
+        }
+    }
+}
+
+
+class TasteStats(
+    val genres: List<Pair<String, Long>>,
+    val lossless: Long,
+    val lossy: Long,
+    val codecs: List<Pair<String, Long>>,
+)
+
+private val LOSSLESS_MIMES = setOf(
+    "audio/flac", "audio/x-flac", "audio/wav", "audio/x-wav", "audio/wave", "audio/aiff", "audio/x-aiff", "audio/alac",
+)
+
+private fun codecName(mime: String): String = when {
+    mime.contains("flac") -> "FLAC"
+    mime.contains("mpeg") || mime.contains("mp3") -> "MP3"
+    mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a") -> "AAC"
+    mime.contains("opus") -> "Opus"
+    mime.contains("ogg") || mime.contains("vorbis") -> "Vorbis"
+    mime.contains("wav") || mime.contains("wave") -> "WAV"
+    mime.contains("aiff") -> "AIFF"
+    mime.contains("alac") -> "ALAC"
+    else -> mime.substringAfter('/').uppercase()
+}
+
+/** Genre and format of the device files you listened to, weighted by listening time. */
+private fun computeTaste(context: android.content.Context, events: List<EventWithSong>): TasteStats {
+    val msBySong = HashMap<Long, Long>()
+    for (e in events) {
+        val id = e.song.song.id.substringAfterLast('/').toLongOrNull() ?: continue
+        if (!e.song.song.id.startsWith("content://")) continue
+        msBySong[id] = (msBySong[id] ?: 0L) + e.event.playTime
+    }
+    if (msBySong.isEmpty()) return TasteStats(emptyList(), 0L, 0L, emptyList())
+
+    val hasGenre = android.os.Build.VERSION.SDK_INT >= 30
+    val projection = if (hasGenre) arrayOf("_id", "mime_type", "genre") else arrayOf("_id", "mime_type")
+    val genreMs = HashMap<String, Long>()
+    val codecMs = HashMap<String, Long>()
+    var lossless = 0L
+    var lossy = 0L
+    context.contentResolver.query(
+        android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, null, null, null,
+    )?.use { c ->
+        val idCol = c.getColumnIndexOrThrow("_id")
+        val mimeCol = c.getColumnIndexOrThrow("mime_type")
+        val genreCol = if (hasGenre) c.getColumnIndex("genre") else -1
+        while (c.moveToNext()) {
+            val ms = msBySong[c.getLong(idCol)] ?: continue
+            val mime = (c.getString(mimeCol) ?: "").lowercase()
+            if (mime.isNotEmpty()) {
+                if (mime in LOSSLESS_MIMES) lossless += ms else lossy += ms
+                val codec = codecName(mime)
+                codecMs[codec] = (codecMs[codec] ?: 0L) + ms
+            }
+            if (genreCol >= 0) {
+                val raw = c.getString(genreCol)
+                if (!raw.isNullOrBlank()) {
+                    raw.split(';', ',').map { it.trim() }.filter { it.isNotEmpty() && !it.all { ch -> ch.isDigit() } }.forEach { g ->
+                        genreMs[g] = (genreMs[g] ?: 0L) + ms
+                    }
+                }
+            }
+        }
+    }
+    return TasteStats(
+        genres = genreMs.entries.sortedByDescending { it.value }.take(6).map { it.key to it.value },
+        lossless = lossless,
+        lossy = lossy,
+        codecs = codecMs.entries.sortedByDescending { it.value }.take(4).map { it.key to it.value },
+    )
+}
+
+@Composable
+private fun ShareRows(rows: List<Pair<String, Long>>) {
+    val sum = rows.sumOf { it.second }.coerceAtLeast(1L)
+    rows.forEach { (label, v) ->
+        val frac = v.toFloat() / sum
+        Column(Modifier.padding(vertical = 5.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, color = Color.White, fontSize = 14.sp)
+                Text("${(frac * 100).toInt()}%", color = Dim, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(BarOff)) {
+                Box(Modifier.fillMaxWidth(frac.coerceIn(0.01f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Cream))
+            }
         }
     }
 }

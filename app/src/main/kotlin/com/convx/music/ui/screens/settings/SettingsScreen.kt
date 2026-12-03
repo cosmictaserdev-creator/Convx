@@ -142,6 +142,10 @@ fun SettingsScreen(
                 item("profile") {
                     ProfileCard { navController.navigate("profile") }
                 }
+                if (query.isBlank()) item("lucidPages") {
+                    Spacer(Modifier.height(20.dp))
+                    com.convx.music.ui.screens.LucidShortcuts(navController)
+                }
                 if (query.isBlank()) item("localOnly") {
                     Spacer(Modifier.height(20.dp))
                     LocalOnlyRow()
