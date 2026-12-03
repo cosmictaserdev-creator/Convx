@@ -5,6 +5,8 @@
 
 package com.convx.music.ui.screens
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +110,7 @@ fun LucidSpotifyPlaylistScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.background),
         contentPadding = PaddingValues(
-            top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
+            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
             bottom = insets.calculateBottomPadding() + 24.dp,
         ),
     ) {
