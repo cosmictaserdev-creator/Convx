@@ -5,6 +5,12 @@
 
 package com.convx.music.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -134,77 +140,60 @@ fun LucidProfileScreen(navController: NavController) {
             modifier = Modifier.align(Alignment.Start).clickable { navController.navigateUp() }.padding(vertical = 8.dp),
         )
         Spacer(Modifier.height(12.dp))
+        var showPhoto by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf(false) }
         AccountAvatar(
             imageUrl = avatar.takeIf { it.isNotBlank() }?.let { "file://$it" },
             name = name,
             size = 120.dp,
-            modifier = Modifier.clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            modifier = Modifier.clickable { showPhoto = true },
         )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Spacer(Modifier.height(20.dp))
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .clickable { draft = name; editing = true }
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
-                "Upload photo",
+                text = if (name.isBlank()) "LUCID" else name.uppercase(),
+                fontFamily = LucidFontFamily,
+                fontSize = 44.sp,
                 color = Cream,
-                fontSize = 15.sp,
-                modifier = Modifier.clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
-            if (avatar.isNotBlank()) {
-                Text(
-                    "Remove",
-                    color = Dim,
-                    fontSize = 15.sp,
-                    modifier = Modifier.clickable {
+        }
+        if (showPhoto) {
+            LucidGlassDialog(onDismiss = { showPhoto = false }) {
+                Text("Profile photo", color = Cream, fontSize = 20.sp, modifier = Modifier.padding(top = 22.dp, bottom = 10.dp).align(Alignment.CenterHorizontally))
+                GlassAction("Choose photo") {
+                    showPhoto = false
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (avatar.isNotBlank()) {
+                    GlassAction("Remove photo", Color(0xFFFF6B63)) {
+                        showPhoto = false
                         scope.launch {
                             withContext(Dispatchers.IO) { File(context.filesDir, "profile").listFiles()?.forEach { it.delete() } }
                             context.dataStore.edit { it[LucidAvatarPathKey] = "" }
                         }
-                    },
-                )
+                    }
+                }
+                GlassAction("Cancel", Dim) { showPhoto = false }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        var editing by remember { mutableStateOf(false) }
-        if (!editing) {
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { draft = name; editing = true }
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = if (name.isBlank()) "LUCID" else name.uppercase(),
-                    fontFamily = LucidFontFamily,
-                    fontSize = 44.sp,
-                    color = Cream,
-                )
-                Text("Tap to edit name", color = Dim, fontSize = 12.sp)
-            }
-        } else {
-            LucidField(value = draft, onValueChange = { if (it.length <= 32) draft = it }, placeholder = "Your name")
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Card)
-                        .clickable { editing = false }
-                        .padding(horizontal = 26.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Cancel", color = Cream) }
-                Box(
-                    Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Cream)
-                        .clickable {
-                            scope.launch { context.dataStore.edit { it[LucidNameKey] = draft.trim() } }
-                            editing = false
-                        }
-                        .padding(horizontal = 26.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Save", color = Color.Black, fontWeight = FontWeight.SemiBold) }
+        if (editing) {
+            LucidGlassDialog(onDismiss = { editing = false }) {
+                Text("Your name", color = Cream, fontSize = 20.sp, modifier = Modifier.padding(top = 22.dp, bottom = 14.dp).align(Alignment.CenterHorizontally))
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    LucidField(value = draft, onValueChange = { if (it.length <= 32) draft = it }, placeholder = "Your name")
+                }
+                Spacer(Modifier.height(14.dp))
+                GlassAction("Save") {
+                    scope.launch { context.dataStore.edit { it[LucidNameKey] = draft.trim() } }
+                    editing = false
+                }
+                GlassAction("Cancel", Dim) { editing = false }
             }
         }
 
@@ -244,4 +233,50 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
         Text(label, color = Color.White, fontSize = 16.sp)
         Text("›", color = Dim, fontSize = 18.sp)
     }
+}
+
+
+/** A frosted-glass popup: blurs what is behind the window and layers a translucent sheet on top. */
+@Composable
+private fun LucidGlassDialog(onDismiss: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        androidx.compose.runtime.SideEffect {
+            window?.let { w ->
+                w.setDimAmount(0.3f)
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    val a = w.attributes
+                    a.blurBehindRadius = 40
+                    w.attributes = a
+                }
+            }
+        }
+        val shape = RoundedCornerShape(30.dp)
+        Column(
+            Modifier
+                .padding(horizontal = 36.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Color(0xCC161618))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x08FFFFFF))))
+                .border(1.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x14FFFFFF))), shape)
+                .padding(bottom = 6.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun GlassAction(label: String, color: Color = Cream, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 15.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = color, fontSize = 17.sp) }
 }

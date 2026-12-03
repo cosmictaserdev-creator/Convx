@@ -108,7 +108,7 @@ fun LucidSpotifyPlaylistScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.background),
         contentPadding = PaddingValues(
-            top = insets.calculateTopPadding() + 8.dp,
+            top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
             bottom = insets.calculateBottomPadding() + 24.dp,
         ),
     ) {
@@ -125,120 +125,92 @@ fun LucidSpotifyPlaylistScreen(
             )
         }
         item(key = "head") {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AsyncImage(
-                    model = artworkUrl.takeIf { it.isNotBlank() },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(220.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(AppTheme.colorScheme.surfaceContainerLow),
-                    error = painterResource(R.drawable.spotify),
-                    placeholder = painterResource(R.drawable.spotify),
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    title,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    when {
-                        failed -> "Couldn't load this playlist"
-                        songs == null -> "Loading songs…"
-                        else -> "${list.size} songs  ·  ${playable.size} on this device"
-                    },
-                    fontSize = 14.sp,
-                    color = AppTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Play",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.Black,
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    AsyncImage(
+                        model = artworkUrl.takeIf { it.isNotBlank() },
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
+                            .size(150.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(AppTheme.colorScheme.surfaceContainerLow),
+                        error = painterResource(R.drawable.spotify),
+                        placeholder = painterResource(R.drawable.spotify),
+                    )
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                        Text(
+                            title,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppTheme.colorScheme.onSurface,
+                            maxLines = 3,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            when {
+                                failed -> "Couldn't load"
+                                songs == null -> "Loading…"
+                                else -> "${list.size} songs · ${playable.size} here"
+                            },
+                            fontSize = 13.sp,
+                            color = AppTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeaderIcon(R.drawable.library_add, "Add to library", true) {
+                        viewModel.importPlaylistDirect(playlistId, title, artworkUrl)
+                    }
+                    HeaderIcon(R.drawable.download, "Export CSV", list.isNotEmpty()) {
+                        val saved = saveCsv(context, title, list)
+                        android.widget.Toast.makeText(
+                            context,
+                            if (saved != null) "Saved $saved to Downloads" else "Couldn't save the CSV",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    HeaderIcon(R.drawable.share, "Open in Mornye", list.isNotEmpty()) {
+                        val saved = saveCsv(context, title, list)
+                        val launch = context.packageManager.getLaunchIntentForPackage("com.zarz.mornye")
+                        if (launch != null) {
+                            android.widget.Toast.makeText(
+                                context,
+                                if (saved != null) "Saved $saved to Downloads. Pick it in Mornye." else "Couldn't save the CSV",
+                                android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                            launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(launch)
+                        } else {
+                            android.widget.Toast.makeText(context, "Mornye isn't installed", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .size(58.dp)
                             .alpha(if (playable.isEmpty()) 0.4f else 1f)
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(androidx.compose.foundation.shape.CircleShape)
                             .background(Cream)
                             .clickable(enabled = playable.isNotEmpty()) {
                                 playerConnection?.playQueue(
                                     ListQueue(items = playable.map { it.toMediaItem() }, startIndex = 0),
                                 )
-                            }
-                            .padding(horizontal = 28.dp, vertical = 11.dp),
-                    )
-                    Text(
-                        "Add to library",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Cream,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppTheme.colorScheme.surfaceContainerLow)
-                            .clickable { viewModel.importPlaylistDirect(playlistId, title, artworkUrl) }
-                            .padding(horizontal = 22.dp, vertical = 11.dp),
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Export CSV",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Cream,
-                        modifier = Modifier
-                            .alpha(if (list.isEmpty()) 0.4f else 1f)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppTheme.colorScheme.surfaceContainerLow)
-                            .clickable(enabled = list.isNotEmpty()) {
-                                val saved = saveCsv(context, title, list)
-                                android.widget.Toast.makeText(
-                                    context,
-                                    if (saved != null) "Saved $saved to Downloads" else "Couldn't save the CSV",
-                                    android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                            .padding(horizontal = 22.dp, vertical = 11.dp),
-                    )
-                    Text(
-                        "Open Mornye",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Cream,
-                        modifier = Modifier
-                            .alpha(if (list.isEmpty()) 0.4f else 1f)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(AppTheme.colorScheme.surfaceContainerLow)
-                            .clickable(enabled = list.isNotEmpty()) {
-                                val saved = saveCsv(context, title, list)
-                                val launch = context.packageManager.getLaunchIntentForPackage("com.zarz.mornye")
-                                if (launch != null) {
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        if (saved != null) "Saved $saved to Downloads. Pick it in Mornye." else "Couldn't save the CSV",
-                                        android.widget.Toast.LENGTH_LONG,
-                                    ).show()
-                                    launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(launch)
-                                } else {
-                                    android.widget.Toast.makeText(context, "Mornye isn't installed", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            .padding(horizontal = 22.dp, vertical = 11.dp),
-                    )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.foundation.Image(
+                            painterResource(R.drawable.play),
+                            contentDescription = "Play",
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black),
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
                 }
                 val running = progress
                 if (running != null && !running.isFinished && running.percent < 1f) {
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
                     Text(
                         "Adding ${running.playlistName}…  ${(running.percent * 100).toInt()}%",
                         fontSize = 13.sp,
@@ -258,5 +230,25 @@ fun LucidSpotifyPlaylistScreen(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun HeaderIcon(res: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            painterResource(res),
+            contentDescription = description,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Cream),
+            modifier = Modifier.size(26.dp),
+        )
     }
 }

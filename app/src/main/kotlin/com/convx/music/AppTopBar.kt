@@ -147,10 +147,13 @@ fun AppTopBar(
                         if (effectiveRoute == Screens.Library.route) {
                             LibraryTopBarActions(navController)
                         } else {
+                            val (lucidAvatar) = com.convx.music.utils.rememberPreference(com.convx.music.constants.LucidAvatarPathKey, defaultValue = "")
+                            val (lucidName) = com.convx.music.utils.rememberPreference(com.convx.music.constants.LucidNameKey, defaultValue = "")
                             GlassCircleButton(size = 44.dp, applyAdditiveChrome = false, forceFlat = true, onClick = onAccountClick) {
                                 BadgedBox(badge = {}) {
                                     AccountAvatar(
-                                        accountImageUrl, accountName,
+                                        lucidAvatar.takeIf { it.isNotBlank() }?.let { "file://$it" } ?: accountImageUrl,
+                                        lucidName.ifBlank { accountName },
                                         description = stringResource(R.string.account),
                                     )
                                 }
