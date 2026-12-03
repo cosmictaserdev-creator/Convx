@@ -263,7 +263,42 @@ object SettingsHubs {
         ),
     )
 
-    val all = listOf(player, playback, appearance, library, accounts, privacy, help)
+    val localLibrary = SettingsHub(
+        "local_library", "Local library", R.drawable.library_music, { systemOrange },
+        listOf(
+            SettingsLinkGroup(
+                "Music on this device",
+                listOf(
+                    SettingsLink("Scan device", R.drawable.library_music, { systemOrange }, route("settings/scan_music"), "Choose the folders to read songs from", "folders scan music files"),
+                    SettingsLink("Excluded folders", R.drawable.search_off, { systemRed }, route("settings/player/local_folders"), "Folders to leave out", "hide ignore"),
+                    SettingsLink("Network storage", R.drawable.cloud, { systemBlue }, route("settings/network_storage"), "Add a server or NAS", "smb webdav nas subsonic"),
+                ),
+            ),
+            SettingsLinkGroup(
+                "Housekeeping",
+                listOf(
+                    SettingsLink("Storage", R.drawable.storage, { systemGray }, route("settings/storage"), "Downloads and caches", "cache clear"),
+                    SettingsLink("Backup & restore", R.drawable.restore, { systemGreen }, route("settings/backup_restore"), "Save or restore your library", "backup import export"),
+                ),
+            ),
+        ),
+    )
+
+    val devices = SettingsHub(
+        "devices", "Devices", R.drawable.speaker_apple, { systemBlue },
+        listOf(
+            SettingsLinkGroup(
+                "Sound",
+                listOf(
+                    SettingsLink("Equalizer", R.drawable.equalizer, { systemPurple }, route("settings/equalizer"), "Shape the sound", "bass treble eq"),
+                    SettingsLink("Listen together", R.drawable.group, { systemCyan }, route("settings/integrations/listen_together"), "Play in sync with a friend", "sync share"),
+                    SettingsLink("Network & proxy", R.drawable.wifi_proxy, { systemGray }, route("settings/network"), "IP version and proxy", "proxy ipv6 ipv4 network"),
+                ),
+            ),
+        ),
+    )
+
+    val all = listOf(player, playback, appearance, library, accounts, privacy, help, localLibrary, devices)
 
     fun byId(id: String?) = all.firstOrNull { it.id == id }
 }

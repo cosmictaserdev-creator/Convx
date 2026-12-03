@@ -221,11 +221,11 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable("stats") {
-        StatsScreen(navController)
+        LucidStatsScreen(navController)
     }
 
-    sharedComposable("lucid/local") { LucidLocalLibraryScreen(navController) }
-    sharedComposable("lucid/devices") { LucidDevicesScreen(navController) }
+    sharedComposable("lucid/share_profile") { LucidShareProfileScreen(navController) }
+
 
     sharedComposable("profile") {
         LucidProfileScreen(navController)

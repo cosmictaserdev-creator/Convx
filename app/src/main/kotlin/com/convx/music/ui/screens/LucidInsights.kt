@@ -44,7 +44,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val Cream = Color(0xFFF2EADF)
+private val Cream = Color(0xFF0A84FF)
 private val Dim = Color(0xFF9A948B)
 private val CardBg = Color(0xFF1C1C1E)
 private val BarOff = Color(0xFF3A3A3C)
@@ -277,7 +277,7 @@ internal fun computeInsights(events: List<EventWithSong>, today: LocalDate): Luc
 }
 
 @Composable
-fun LucidInsightsSection(navController: NavController) {
+fun rememberLucidInsightsData(): Pair<LucidInsights?, TasteStats?> {
     val database = LocalDatabase.current.get()
     val events by remember { database.events() }.collectAsState(initial = null)
     val insights by produceState<LucidInsights?>(null, events) {
@@ -289,6 +289,12 @@ fun LucidInsightsSection(navController: NavController) {
         val list = events
         value = if (list == null) null else withContext(Dispatchers.IO) { runCatching { computeTaste(context, list) }.getOrNull() }
     }
+    return insights to taste
+}
+
+@Composable
+fun LucidInsightsSection(navController: NavController, insights: LucidInsights?, taste: TasteStats?) {
+    val database = LocalDatabase.current.get()
     val songCount by remember { database.allSongs().map { it.size } }.collectAsState(initial = 0)
     val albumCount by remember { database.albumsBySongCountAsc().map { it.size } }.collectAsState(initial = 0)
     val playlistCount by remember { database.playlistsBySongCountAsc().map { it.size } }.collectAsState(initial = 0)
@@ -308,14 +314,6 @@ fun LucidInsightsSection(navController: NavController) {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Text(
-            ins.tags.joinToString("  ·  ") { it.first } + "\nListening since ${ins.sinceLabel}",
-            color = Dim,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
         InsightSection("All time") {
             StatGrid(
                 listOf(

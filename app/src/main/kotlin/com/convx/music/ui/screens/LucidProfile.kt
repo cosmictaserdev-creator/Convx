@@ -5,6 +5,7 @@
 
 package com.convx.music.ui.screens
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
@@ -145,10 +146,10 @@ fun LucidProfileScreen(navController: NavController) {
         AccountAvatar(
             imageUrl = avatar.takeIf { it.isNotBlank() }?.let { "file://$it" },
             name = name,
-            size = 120.dp,
+            size = 108.dp,
             modifier = Modifier.clickable { showPhoto = true },
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(4.dp))
         Column(
             Modifier
                 .clip(RoundedCornerShape(16.dp))
@@ -197,6 +198,25 @@ fun LucidProfileScreen(navController: NavController) {
             }
         }
 
+        val (insights, taste) = rememberLucidInsightsData()
+        if (insights != null) {
+            if (insights.tags.isNotEmpty()) {
+                Text(
+                    insights.tags.joinToString(" · ") { it.first },
+                    color = Color(0xFF0A84FF),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+            val mix = taste?.genres?.take(3)?.joinToString(", ") { it.first }
+            if (!mix.isNullOrBlank()) {
+                Text("A mix of $mix", color = Dim, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Text("Listening since ${insights.sinceLabel}", color = Dim, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        NowPlayingCard()
+
         Spacer(Modifier.height(28.dp))
         Text("LISTENING TIME", color = Dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.Start).padding(start = 4.dp, bottom = 8.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card)) {
@@ -205,12 +225,12 @@ fun LucidProfileScreen(navController: NavController) {
             StatRow("Last 12 months", formatTime(year))
         }
 
-        LucidInsightsSection(navController)
+        LucidInsightsSection(navController, insights, taste)
 
         Spacer(Modifier.height(24.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card)) {
             LinkRow("Top songs, artists and albums") { navController.navigate("stats") }
-            LinkRow("YouTube Music account") { navController.navigate("settings/account") }
+            LinkRow("Share profile") { navController.navigate("lucid/share_profile") }
         }
         Spacer(Modifier.height(32.dp))
     }
@@ -220,7 +240,7 @@ fun LucidProfileScreen(navController: NavController) {
 private fun StatRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = Color.White, fontSize = 16.sp)
-        Text(value, color = Cream, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(value, color = Color(0xFF0A84FF), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -279,4 +299,41 @@ private fun GlassAction(label: String, color: Color = Cream, onClick: () -> Unit
             .padding(vertical = 15.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = color, fontSize = 17.sp) }
+}
+
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.NowPlayingCard() {
+    val pc = com.convx.music.LocalPlayerConnection.current ?: return
+    val meta by pc.mediaMetadata.collectAsState()
+    val m = meta ?: return
+    var pos by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    var dur by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(m.id) {
+        while (true) {
+            pos = pc.player.currentPosition.coerceAtLeast(0L)
+            dur = pc.player.duration.takeIf { it > 0 } ?: (m.duration * 1000L)
+            kotlinx.coroutines.delay(500)
+        }
+    }
+    Spacer(Modifier.height(22.dp))
+    Text("NOW PLAYING", color = Dim, fontSize = 13.sp, modifier = Modifier.align(Alignment.Start).padding(start = 4.dp, bottom = 8.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Card).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            coil3.compose.AsyncImage(
+                model = m.thumbnailUrl,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2C2C2E)),
+            )
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(m.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(m.artists.joinToString(", ") { it.name }, color = Dim, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF3A3A3C))) {
+            Box(Modifier.fillMaxWidth(if (dur > 0) (pos.toFloat() / dur).coerceIn(0.01f, 1f) else 0.01f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF0A84FF)))
+        }
+    }
 }
