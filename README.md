@@ -1,16 +1,22 @@
 <div align="center">
-  <img src="assets/banner dark.png" width="1000" alt="Convx poster with the words Just Listen and a phone displaying the music player">
+  <img src="assets/banner%20dark.png" width="1000" alt="Convx poster with the words Just Listen and a phone displaying the music player">
   <h1>Convx</h1>
   <p><strong>An open-source Android music player with a calm, glass-inspired interface.</strong></p>
+  <p>
+    <a href="https://trendshift.io/repositories/98501?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-98501" target="_blank" rel="noopener noreferrer">
+      <img src="https://trendshift.io/api/badge/trendshift/repositories/98501/daily?language=Kotlin" alt="cosmictaserdev-creator/Convx | Trendshift" width="250" height="55">
+    </a>
+  </p>
   <p>
     <a href="https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly">
       <img src="https://img.shields.io/badge/Download-Nightly%202.0.4-5268D8?style=for-the-badge&logo=android&logoColor=white" alt="Download Convx Nightly 2.0.4">
     </a>
-    <a href="https://github.com/cosmictaserdev-creator/Convx/releases/latest">
-      <img src="https://img.shields.io/badge/Stable-Outdated-888888?style=for-the-badge&logo=android&logoColor=white" alt="The current stable Convx release is outdated">
+    <a href="https://github.com/cosmictaserdev-creator/Convx/stargazers">
+      <img src="https://img.shields.io/github/stars/cosmictaserdev-creator/Convx?style=for-the-badge&logo=github&color=1e1e2e" alt="Convx stars on GitHub">
     </a>
-  </p>
-  <p>
+    <a href="https://github.com/cosmictaserdev-creator/Convx/forks">
+      <img src="https://img.shields.io/github/forks/cosmictaserdev-creator/Convx?style=for-the-badge&logo=github&color=1e1e2e" alt="Convx forks on GitHub">
+    </a>
     <a href="https://github.com/cosmictaserdev-creator/Convx/releases">
       <img src="https://img.shields.io/github/downloads/cosmictaserdev-creator/Convx/total?style=for-the-badge&label=total%20downloads&logo=github" alt="Total Convx release downloads">
     </a>
@@ -34,8 +40,8 @@
   </p>
 </div>
 
-> [!WARNING]
-> **The current Stable release is outdated and not working.** Use [Nightly 2.0.4](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly) from GitHub while the remaining issues are fixed. A refreshed Stable release will be published soon after they are fixed.
+> [!CAUTION]
+> **Nightly 2.0.4 is the build to use right now.** Download it from [GitHub Releases](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly). Nightlies are pre-release builds, so expect the occasional rough edge. A refreshed Stable release will follow once the remaining issues are fixed.
 >
 > The project website is being reworked, so download from GitHub Releases for now.
 
@@ -71,7 +77,6 @@ Convx brings music discovery, playback, lyrics, and your library together in one
 
 ## Download
 
-- **Stable:** The current release is outdated and not working. A refreshed Stable release will be published soon after the remaining issues are fixed.
 - **Nightly 2.0.4:** [Download from GitHub Releases](https://github.com/cosmictaserdev-creator/Convx/releases/tag/2.0.4-nightly). Nightlies are pre-release builds and may be unstable. On a 32-bit-only phone (for example Galaxy A13) that says "app not compatible", download the `arm32` APK from the same release.
 
 The project website is being reworked. Use GitHub Releases for downloads for now.
@@ -115,6 +120,21 @@ Clone the repository, open it in Android Studio, and let Gradle sync. To build a
 
 On Windows, use `gradlew.bat` with the same task names. The `Foss` build omits Google Play services; the `Gms` build includes Google Cast support.
 
+## Credits
+
+Convx would not look or work the way it does without these projects. If you like Convx, give them a star too.
+
+- **Vivi Music** by [vivizzz007](https://github.com/vivizzz007) ([Repository](https://github.com/vivizzz007/vivi-music)) — the base app Convx was forked from.
+- **Mochy Music** by [realidkroo](https://github.com/realidkroo) ([Repository](https://github.com/realidkroo/Mochy-Music)) — the player sheet handle, flow lyrics page, and player motion are adapted from Mochy, along with design inspiration for several features.
+- **BitChord** by [kushagrasinghx](https://github.com/kushagrasinghx) ([Repository](https://github.com/kushagrasinghx/BitChord)) — the lyrics providers and parsers, and the lyrics panel, are adapted from BitChord.
+- **Flamingo** by [Yos-X](https://github.com/shouryadixitisverycool) ([Repository](https://github.com/shouryadixitisverycool/Flamingo)) — the lyrics renderer and player chrome values.
+- **MeloX-Android** by [lladlam](https://github.com/lladlam) ([Repository](https://github.com/lladlam/MeloX-Android)) — the artwork transition timing in `artwork/`.
+- **Square** by [Lelonio](https://github.com/Lelonio) ([Repository](https://github.com/Lelonio/Square)) — official music video matching.
+- **compose-hig** by [ienground](https://github.com/ienground) ([Repository](https://github.com/ienground/compose-hig)) — portions of the `hig/` module.
+- **librespot** by [librespot-org](https://github.com/librespot-org) ([Repository](https://github.com/librespot-org/librespot)) — the Spotify Connect core vendored under `spotify/native/vendor/`.
+
+The full license and attribution details live in [NOTICE](NOTICE).
+
 ## Contributing
 
 Bug reports, fixes, and feature contributions are welcome. Start with the [Contributing Guide](.github/CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and read the [Security Policy](SECURITY.md) before reporting a vulnerability.
@@ -132,6 +152,16 @@ AI agents should also follow the [Agent Contribution Guide](AGENT_CONTRIBUTION_G
 Convx is an independent project and is not affiliated with, endorsed by, or connected to YouTube, Google, or their affiliates. Some features use unofficial third-party interfaces that may change or stop working. Users are responsible for following applicable laws and service terms.
 
 Convx is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for license and third-party attribution details.
+
+## Star history
+
+<a href="https://www.star-history.com/?repos=cosmictaserdev-creator%2FConvx&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=cosmictaserdev-creator/Convx&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=cosmictaserdev-creator/Convx&type=date&theme=light&legend=top-left" />
+   <img alt="Convx star history chart" src="https://api.star-history.com/chart?repos=cosmictaserdev-creator/Convx&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ---
 
