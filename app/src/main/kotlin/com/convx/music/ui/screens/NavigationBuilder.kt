@@ -224,6 +224,7 @@ fun NavGraphBuilder.navigationBuilder(
         LucidStatsScreen(navController)
     }
 
+    sharedComposable("lucid/edit_home") { LucidEditHomeScreen(navController) }
     sharedComposable("lucid/share_profile") { LucidShareProfileScreen(navController) }
 
 

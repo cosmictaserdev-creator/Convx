@@ -135,7 +135,7 @@ fun LucidLocalLibraryScreen(
     viewModel: LocalMusicViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
-    val database = LocalDatabase.current
+    val database = LocalDatabase.current.get()
     val scope = rememberCoroutineScope()
     val songs by viewModel.songs.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
