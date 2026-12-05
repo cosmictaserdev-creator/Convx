@@ -594,6 +594,10 @@ fun NavGraphBuilder.navigationBuilder(
         JioSettings(navController, scrollBehavior)
     }
 
+    sharedComposable("settings/local_library") {
+        LucidLocalLibraryScreen(navController)
+    }
+
     sharedComposable("settings/scan_music") {
         ScanMusicScreen(navController, scrollBehavior)
     }
