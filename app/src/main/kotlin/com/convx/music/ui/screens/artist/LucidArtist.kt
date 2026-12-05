@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -130,40 +131,32 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
     val estimated = com.convx.music.utils.rememberEstimatedArtworkBg(hero)
     val tint = AppleColors.color(AppleColors.pageBackground(estimated ?: 0x1C1C1E))
 
-    val tracks = remember(artistPage, librarySongs) {
-        val online = artistPage?.sections
-            ?.firstOrNull { it.items.firstOrNull() is SongItem }
-            ?.items?.filterIsInstance<SongItem>().orEmpty()
-        if (online.isNotEmpty()) {
-            online.map { TrackRow(it.id, it.title, it.artists.joinToString(", ") { a -> a.name }, it.thumbnail, it.toMediaItem()) }
-        } else {
-            librarySongs.sortedByDescending { it.song.totalPlayTime }.map {
-                TrackRow(it.song.id, it.song.title, it.artists.joinToString(", ") { a -> a.name }, it.song.thumbnailUrl, it.toMediaItem())
-            }
+    // Only songs that are in your library. Online data is never used to build a play queue.
+    val tracks = remember(librarySongs) {
+        librarySongs.sortedByDescending { it.song.totalPlayTime }.map {
+            TrackRow(it.song.id, it.song.title, it.artists.joinToString(", ") { a -> a.name }, it.song.thumbnailUrl, it.toMediaItem())
         }
     }
 
-    // Releases are grouped exactly as the service lists them (Albums, Singles & EPs, ...). Nothing is guessed.
+    // Shows only albums you own. The service is asked just for how the artist released each one
+    // (Albums, Singles & EPs, ...); an album it does not recognise stays under plain "Albums".
     val releaseGroups = remember(releasePage, libraryAlbums) {
-        val groups = releasePage?.sections.orEmpty()
-            .filter { it.items.firstOrNull() is AlbumItem }
-            .map { sec ->
-                sec.title to sec.items.filterIsInstance<AlbumItem>().map {
-                    AlbumCardData(it.id, it.title, it.thumbnail, it.year?.toString().orEmpty(), it.year)
-                }
+        val sections = releasePage?.sections.orEmpty().filter { it.items.firstOrNull() is AlbumItem }
+        fun label(id: String, title: String): String {
+            for (sec in sections) {
+                if (sec.items.filterIsInstance<AlbumItem>().any { it.id == id || it.title.trim().equals(title.trim(), true) }) return sec.title
             }
-        if (groups.isNotEmpty()) {
-            groups
-        } else if (libraryAlbums.isNotEmpty()) {
-            listOf(
-                "Albums" to libraryAlbums.map {
-                    val a = it.album
-                    AlbumCardData(a.id, a.title, a.thumbnailUrl, listOfNotNull(a.year?.toString(), "${a.songCount} tracks").joinToString(" · "), a.year)
-                },
-            )
-        } else {
-            emptyList()
+            return "Albums"
         }
+        val cards = libraryAlbums.map {
+            val a = it.album
+            label(a.id, a.title) to AlbumCardData(
+                a.id, a.title, a.thumbnailUrl,
+                listOfNotNull(a.year?.toString(), "${a.songCount} tracks").joinToString(" · "), a.year,
+            )
+        }
+        val order = (sections.map { it.title } + "Albums").distinct()
+        order.mapNotNull { t -> cards.filter { it.first == t }.map { it.second }.takeIf { it.isNotEmpty() }?.let { t to it } }
     }
     val latest = remember(releaseGroups) { releaseGroups.flatMap { it.second }.filter { it.year != null }.maxByOrNull { it.year!! } }
 
@@ -202,7 +195,7 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
     Box(Modifier.fillMaxSize().background(tint)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 170.dp)) {
             item(key = "hero") {
-                Box(Modifier.fillMaxWidth().height(heroHeight)) {
+                Box(Modifier.fillMaxWidth().height(heroHeight).clipToBounds()) {
                     AsyncImage(
                         model = hero,
                         contentDescription = null,
@@ -234,7 +227,7 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
                         )
                         val sub = listOfNotNull(
                             librarySongs.size.takeIf { it > 0 }?.let { "$it songs in your library" },
-                            releaseGroups.sumOf { it.second.size }.takeIf { it > 0 }?.let { "$it releases" },
+                            releaseGroups.sumOf { it.second.size }.takeIf { it > 0 }?.let { "$it albums" },
                         ).joinToString(" · ")
                         if (sub.isNotBlank()) Text(sub, color = Soft, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
                         Spacer(Modifier.height(14.dp))

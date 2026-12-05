@@ -168,9 +168,10 @@ object LocalAudioScanner {
                         val songId = contentUri
 
                         // Prefix matching excludes nested folders too.
-                        if (!isInsideFolder(folderPath, includedFolders) ||
-                            isExcludedFolder(folderPath, excludedFolders)
-                        ) {
+                        // Outside the chosen folders: just don't add it. Never delete a song because of this,
+                        // so history, likes and playlists survive. Only a folder you excluded removes its songs.
+                        if (!isInsideFolder(folderPath, includedFolders)) continue
+                        if (isExcludedFolder(folderPath, excludedFolders)) {
                             removeExcludedSong(database, songId, existingIds)
                             continue
                         }
