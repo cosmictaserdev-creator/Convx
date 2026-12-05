@@ -327,7 +327,7 @@ fun NavGraphBuilder.navigationBuilder(
             },
         ),
     ) {
-        ArtistScreen(navController, scrollBehavior)
+        com.convx.music.ui.screens.artist.LucidArtistScreen(navController)
     }
 
     sharedComposable(
