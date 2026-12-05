@@ -3199,21 +3199,18 @@ class MusicService :
 
         val failedFormat = (error as? androidx.media3.exoplayer.ExoPlaybackException)?.rendererFormat
             ?: player.audioFormat
-        val errorCode = error.errorCode
-        val isDecoderFailure = errorCode in DECODER_FAILURE_CODES
-        val isLosslessAudioFailure = errorCode in LOSSLESS_AUDIO_FAILURE_CODES
-        val isLocalMedia = mediaId.startsWith("content://") || mediaId.startsWith("file://") ||
-            mediaId.startsWith(com.convx.storage.domain.NetworkMediaUri.Scheme + "://")
-        val isOpus = failedFormat?.sampleMimeType == androidx.media3.common.MimeTypes.AUDIO_OPUS ||
-            failedFormat?.codecs?.contains("opus", ignoreCase = true) == true
-        val canRetryOpusAsAac = !isLocalMedia &&
-            !downloadCache.isCached(downloadKey(mediaId), 0, 1) &&
-            isOpus &&
-            isDecoderFailure
+        val canRetryAsAac = PlaybackErrorClassifier.shouldFallbackToAac(
+            error = error,
+            sampleMimeType = failedFormat?.sampleMimeType,
+            containerMimeType = failedFormat?.containerMimeType,
+            codecs = failedFormat?.codecs,
+            isDirectMedia = isDirectMediaSource(mediaId),
+            isDownloaded = downloadCache.isCached(downloadKey(mediaId), 0, 1),
+        )
 
-        // Retry an online Opus decoder failure once using AAC. Local files and
+        // Retry an online Opus/WebM decoder or container failure once using AAC. Local files and
         // downloads keep their original audio; Media3 can still use another device decoder.
-        if (canRetryOpusAsAac && forceAacAudioMediaIds.add(mediaId)) {
+        if (canRetryAsAac && forceAacAudioMediaIds.add(mediaId)) {
             forceStandardAudioMediaIds.add(mediaId)
             errorRecovery.performAggressiveCacheClear(mediaId)
             val index = player.currentMediaItemIndex
@@ -3225,6 +3222,7 @@ class MusicService :
         }
 
         // A module codec that cannot initialize needs ordinary audio before retrying its URL.
+        val isLosslessAudioFailure = error.errorCode in LOSSLESS_AUDIO_FAILURE_CODES
         if (losslessStreamMediaIds.contains(mediaId) &&
             isLosslessAudioFailure && !PlaybackErrorClassifier.isDecoderReclaimError(error)
         ) {
@@ -4422,13 +4420,7 @@ class MusicService :
         /** Widget progress repaint cadence while playing with the screen on. */
         private const val WIDGET_PROGRESS_INTERVAL_MS = 1000L
         private const val WIDGET_LYRICS_INTERVAL_MS = 200L
-        private val DECODER_FAILURE_CODES = setOf(
-            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
-            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
-            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-            PlaybackException.ERROR_CODE_DECODING_FAILED,
-        )
-        private val LOSSLESS_AUDIO_FAILURE_CODES = DECODER_FAILURE_CODES + setOf(
+        private val LOSSLESS_AUDIO_FAILURE_CODES = PlaybackErrorClassifier.DECODER_FAILURE_CODES + setOf(
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
             PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
         )
