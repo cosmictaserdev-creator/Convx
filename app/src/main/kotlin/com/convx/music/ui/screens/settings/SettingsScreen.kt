@@ -96,13 +96,15 @@ import com.convx.music.viewmodels.HomeViewModel
 private val historyLink = SettingsLink("History", R.drawable.music_history, { systemCyan }, SettingsAction.Route("history"))
 private val statsLink = SettingsLink("Stats", R.drawable.stats, { systemYellow }, SettingsAction.Route("stats"))
 private val listenTogetherLink = SettingsLink("Listen Together", R.drawable.group, { systemCyan }, SettingsAction.Route("listen_together_from_topbar"))
+private val localLibraryLink get() = SettingsLink("Local library", R.drawable.library_music, { systemOrange }, SettingsAction.Route("settings/local_library"))
+private val devicesLink get() = SettingsHubs.devices.asLink()
 private val updateLink = SettingsLink("Software Update", R.drawable.network_update, { systemGray }, SettingsAction.Route("settings/update"))
 
 /** The root, grouped the way the categories are read: what you hear, what you see, your stuff, help. */
 private val rootGroups = listOf(
     listOf(listenTogetherLink),
-    listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), SettingsHubs.appearance.asLink()),
-    listOf(SettingsHubs.library.asLink(), SettingsHubs.accounts.asLink()),
+    listOf(SettingsHubs.player.asLink(), SettingsHubs.playback.asLink(), devicesLink, SettingsHubs.appearance.asLink()),
+    listOf(SettingsHubs.library.asLink(), localLibraryLink, SettingsHubs.accounts.asLink()),
     listOf(SettingsHubs.privacy.asLink(), historyLink, statsLink),
     listOf(updateLink, SettingsHubs.help.asLink()),
 )
@@ -140,7 +142,7 @@ fun SettingsScreen(
                 listState = rememberLazyListState(),
             ) {
                 item("profile") {
-                    ProfileCard(accountName, accountImageUrl) { navController.navigate("settings/account") }
+                    ProfileCard { navController.navigate("profile") }
                 }
                 if (query.isBlank()) item("localOnly") {
                     Spacer(Modifier.height(20.dp))
@@ -299,8 +301,10 @@ private fun LocalOnlyRow() {
 }
 
 @Composable
-private fun ProfileCard(accountName: String, accountImageUrl: String?, onClick: () -> Unit) {
-    val signedIn = accountName.isNotBlank() && !accountName.equals("Guest", ignoreCase = true)
+private fun ProfileCard(onClick: () -> Unit) {
+    val (profileName) = rememberPreference(com.convx.music.constants.LucidNameKey, defaultValue = "")
+    val (profileAvatar) = rememberPreference(com.convx.music.constants.LucidAvatarPathKey, defaultValue = "")
+    val named = profileName.isNotBlank()
     Row(
         Modifier
             .fillMaxWidth()
@@ -311,20 +315,20 @@ private fun ProfileCard(accountName: String, accountImageUrl: String?, onClick: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AccountAvatar(
-            imageUrl = accountImageUrl.takeIf { signedIn },
-            name = accountName.takeIf { signedIn }.orEmpty(),
+            imageUrl = profileAvatar.takeIf { it.isNotBlank() }?.let { "file://$it" },
+            name = profileName,
             size = 60.dp,
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(
-                if (signedIn) accountName else "Sign in",
+                if (named) profileName else "Set up your profile",
                 style = IosTheme.typography.title3,
                 fontWeight = FontWeight.SemiBold,
                 color = IosTheme.colors.label,
                 maxLines = 1,
             )
             Text(
-                if (signedIn) "YouTube Music, sync and more" else "YouTube Music, Spotify and more",
+                "Profile, listening time and accounts",
                 style = IosTheme.typography.footnote,
                 color = IosTheme.colors.secondaryLabel,
                 maxLines = 1,

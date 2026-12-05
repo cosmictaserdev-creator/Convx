@@ -203,6 +203,7 @@ fun Queue(
     handleBack: Boolean = true,
     /** Disable when the host already applies the top system inset. */
     applyTopSystemInset: Boolean = true,
+    embedded: Boolean = false,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -325,6 +326,7 @@ fun Queue(
 
     BottomSheet(
         state = state,
+        embedded = embedded,
         modifier = modifier,
         isExpandable = sheetDraggable,
         handleBack = handleBack,
@@ -745,6 +747,7 @@ fun Queue(
         val queueWindows by playerConnection.queueWindows.collectAsStateWithLifecycle()
         val automix by playerConnection.service.automixItems.collectAsStateWithLifecycle()
         val mutableQueueWindows = remember { mutableStateListOf<Timeline.Window>() }
+        val queueSourceTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
         val queueLength =
             remember(queueWindows) {
                 queueWindows.sumOf { it.mediaItem.metadata!!.duration }
@@ -1177,7 +1180,28 @@ fun Queue(
                         // Compose saveable keys must be Bundle-compatible; uid.toString() preserves identity.
                         key = { _, item -> item.uid.toString() },
                     ) { index, window ->
-                        ReorderableItem(
+                        Column {
+                            val qIdx = mutableQueueWindows.indexOfFirst { it.uid == currentPlayingUid }
+                            val isQ = window.mediaItem.mediaMetadata.extras?.getBoolean("convx_user_queued") == true
+                            val prevQ = index > 0 &&
+                                mutableQueueWindows[index - 1].mediaItem.mediaMetadata.extras?.getBoolean("convx_user_queued") == true
+                            val groupLabel = when {
+                                qIdx < 0 -> null
+                                index == qIdx -> "Now playing"
+                                index > qIdx && isQ && (index - 1 == qIdx || !prevQ) -> "Next in queue"
+                                index > qIdx && !isQ && (index - 1 == qIdx || prevQ) ->
+                                    queueSourceTitle?.takeIf { it.isNotBlank() }?.let { "Next from $it" } ?: "Next up"
+                                else -> null
+                            }
+                            if (groupLabel != null) {
+                                Text(
+                                    text = groupLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
+                                )
+                            }
+                            ReorderableItem(
                             state = reorderableState,
                             key = window.uid.toString(),
                         ) {
@@ -1357,6 +1381,7 @@ fun Queue(
                                     content()
                                 }
                             }
+                        }
                         }
                     }
 

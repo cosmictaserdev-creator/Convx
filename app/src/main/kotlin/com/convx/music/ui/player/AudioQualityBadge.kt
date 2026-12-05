@@ -67,17 +67,19 @@ fun AudioQualityBadge(
         ?: playerFormat?.averageBitrate?.takeIf { it > 0 }
     val sampleRate = currentFormat?.sampleRate?.takeIf { it > 0 }
         ?: playerFormat?.sampleRate?.takeIf { it > 0 }
+    val bitDepth = liveBitDepth(playerFormat)
     val quality = audioQualityLabel(
         mime = mime,
         codecs = codecs,
         bitrate = bitrate,
         sampleRate = sampleRate,
+        bitDepth = bitDepth,
     ) ?: return
 
     if (showCard) {
         AudioQualityCard(
             quality = quality,
-            detail = audioQualityDetail(mime, codecs, detailBitrate, sampleRate),
+            detail = audioQualityDetail(mime, codecs, detailBitrate, sampleRate, bitDepth),
             onOpenSettings = onOpenQualitySettings,
             onDismiss = { showCard = false },
         )
@@ -127,7 +129,7 @@ data class AudioQuality(val label: String, val lossless: Boolean)
  * useful (Apple shows nothing there; YouTube/Opus is the common case here). Null = no
  * format known yet, badge hidden rather than guessing.
  */
-fun audioQualityLabel(mime: String?, codecs: String?, bitrate: Int?, sampleRate: Int?): AudioQuality? {
+fun audioQualityLabel(mime: String?, codecs: String?, bitrate: Int?, sampleRate: Int?, bitDepth: Int? = null): AudioQuality? {
     val normalizedMime = mime.orEmpty().lowercase()
     val normalizedCodecs = codecs.orEmpty().lowercase()
     if (normalizedMime.isEmpty() && normalizedCodecs.isEmpty()) return null
@@ -139,8 +141,16 @@ fun audioQualityLabel(mime: String?, codecs: String?, bitrate: Int?, sampleRate:
         containsFormat("ec-3") || containsFormat("eac3") || containsFormat("joc") || containsFormat("atmos") ->
             AudioQuality("Dolby Atmos", lossless = false)
         containsFormat("flac") || containsFormat("alac") -> {
-            val label = if ((sampleRate ?: 0) > 48_000) "Hi-Res Lossless" else "Lossless"
-            AudioQuality(label, lossless = true)
+            val name = if (containsFormat("alac")) "ALAC" else "FLAC"
+            val khz = sampleRate?.takeIf { it > 0 }?.let { if (it % 1000 == 0) "${it / 1000}" else "%.1f".format(it / 1000f) }
+            val spec = when {
+                bitDepth != null && khz != null -> " $bitDepth-bit/$khz kHz"
+                khz != null -> " $khz kHz"
+                bitDepth != null -> " $bitDepth-bit"
+                else -> ""
+            }
+            val hiRes = (sampleRate ?: 0) > 48_000 || (bitDepth ?: 0) > 16
+            AudioQuality((if (hiRes) "Hi-Res " else "") + name + spec, lossless = true)
         }
         else -> {
             val codec = when {
@@ -156,7 +166,7 @@ fun audioQualityLabel(mime: String?, codecs: String?, bitrate: Int?, sampleRate:
 }
 
 /** Card detail line, Apple's style: "24-bit/96 kHz FLAC", "Opus · 151 kbps · 48 kHz". */
-fun audioQualityDetail(mime: String?, codecs: String?, bitrate: Int?, sampleRate: Int?): String {
+fun audioQualityDetail(mime: String?, codecs: String?, bitrate: Int?, sampleRate: Int?, bitDepth: Int? = null): String {
     val audioFormat = (mime.orEmpty() + " " + codecs.orEmpty()).lowercase()
     val khz = sampleRate?.let { if (it % 1000 == 0) "${it / 1000} kHz" else "%.1f kHz".format(it / 1000f) }
     val codec = when {
@@ -169,7 +179,9 @@ fun audioQualityDetail(mime: String?, codecs: String?, bitrate: Int?, sampleRate
         else -> "Audio"
     }
     return if (codec == "FLAC" || codec == "ALAC") {
-        listOfNotNull(khz, codec).joinToString(" ")
+        val tier = if ((sampleRate ?: 0) > 48_000 || (bitDepth ?: 0) > 16) "Hi-Res Lossless" else "Lossless"
+        val spec = if (bitDepth != null && khz != null) "$bitDepth-bit/$khz" else khz ?: bitDepth?.let { "$it-bit" }
+        listOfNotNull(tier, spec, codec).joinToString(" · ")
     } else {
         listOfNotNull(codec, bitrate?.let { "${it / 1000} kbps" }, khz).joinToString(" · ")
     }
@@ -309,4 +321,15 @@ internal fun codecFamily(mime: String?, codecs: String?): String? {
 fun com.convx.music.db.entities.FormatEntity.agreesWith(live: androidx.media3.common.Format?): Boolean {
     val liveFamily = codecFamily(live?.sampleMimeType, live?.codecs) ?: return true
     return codecFamily(mimeType, codecs) == liveFamily
+}
+
+
+/** Bit depth of the live stream (FLAC and other PCM-backed formats), or null when unknown. */
+fun liveBitDepth(format: androidx.media3.common.Format?): Int? = when (format?.pcmEncoding) {
+    androidx.media3.common.C.ENCODING_PCM_8BIT -> 8
+    androidx.media3.common.C.ENCODING_PCM_16BIT, androidx.media3.common.C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 16
+    androidx.media3.common.C.ENCODING_PCM_24BIT -> 24
+    androidx.media3.common.C.ENCODING_PCM_32BIT,
+    androidx.media3.common.C.ENCODING_PCM_FLOAT -> 32
+    else -> null
 }

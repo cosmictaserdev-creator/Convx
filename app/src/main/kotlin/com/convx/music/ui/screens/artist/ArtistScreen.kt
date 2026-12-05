@@ -301,6 +301,14 @@ fun ArtistScreen(
 
     // Seed the hero with the fastest available artwork while page data loads.
     val artistThumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
+    // Artists known only from device files have no photo yet: look one up once and keep it.
+    val photoLessLocalArtist = libraryArtist?.artist?.takeIf { it.isLocal && it.thumbnailUrl.isNullOrBlank() }
+    LaunchedEffect(photoLessLocalArtist?.id) {
+        val a = photoLessLocalArtist
+        if (a != null) {
+            runCatching { com.convx.music.utils.SongBundle.downloadArtistImage(context, database, a.id, a.name) }
+        }
+    }
     val instantArtistThumb = com.convx.music.ui.component.detailSeed(
         viewModel.thumbArg,
         com.convx.music.ui.utils.pendingSharedArtworkThumbFor(viewModel.artistId),

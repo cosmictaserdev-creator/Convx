@@ -130,6 +130,16 @@ fun ChangelogScreen(
     fun fetchChangelog(tag: String) {
         isLoading = true
         hasError = false
+        val bundled = loadLucidReleases(context).firstOrNull { it.tag == tag }
+        if (bundled != null) {
+            changelogSections = bundled.sections
+            updateDescription = bundled.description
+            updateImage = null
+            updateWarning = null
+            showingCached = false
+            isLoading = false
+            return
+        }
         coroutineScope.launch(Dispatchers.IO) {
             try {
                 val cachedData = loadChangelogFromCache(context, tag)
@@ -268,7 +278,12 @@ fun ChangelogScreen(
     }
 
     LaunchedEffect(Unit) {
-        fetchOldReleases()
+        val bundled = loadLucidReleases(context)
+        if (bundled.isNotEmpty()) {
+            availableReleases = bundled.map {
+                ReleaseMetadata(it.tag, it.tag, if (it.tag == versionTag) context.getString(R.string.current) else "", null)
+            }
+        }
     }
 
     LaunchedEffect(currentVersionTag) {

@@ -156,7 +156,28 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable(Screens.Explore.route) {
-        ExploreScreen(navController = navController)
+        val (localOnlyExplore) = com.convx.music.utils.rememberPreference(com.convx.music.constants.LocalOnlyModeKey, false)
+        if (localOnlyExplore) {
+            LucidExploreScreen(navController = navController)
+        } else {
+            ExploreScreen(navController = navController)
+        }
+    }
+
+    composable(
+        route = "lucid_playlist/{id}?title={title}&art={art}",
+        arguments = listOf(
+            navArgument("id") { type = NavType.StringType },
+            navArgument("title") { type = NavType.StringType; defaultValue = "" },
+            navArgument("art") { type = NavType.StringType; defaultValue = "" },
+        ),
+    ) { entry ->
+        LucidSpotifyPlaylistScreen(
+            navController = navController,
+            playlistId = entry.arguments?.getString("id").orEmpty(),
+            title = entry.arguments?.getString("title").orEmpty(),
+            artworkUrl = entry.arguments?.getString("art").orEmpty(),
+        )
     }
 
     sharedComposable(Screens.Radio.route) {
@@ -200,7 +221,15 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     sharedComposable("stats") {
-        StatsScreen(navController)
+        LucidStatsScreen(navController)
+    }
+
+    sharedComposable("lucid/edit_home") { LucidEditHomeScreen(navController) }
+    sharedComposable("lucid/share_profile") { LucidShareProfileScreen(navController) }
+
+
+    sharedComposable("profile") {
+        LucidProfileScreen(navController)
     }
 
     sharedComposable("mood_and_genres") {
@@ -299,7 +328,7 @@ fun NavGraphBuilder.navigationBuilder(
             },
         ),
     ) {
-        ArtistScreen(navController, scrollBehavior)
+        com.convx.music.ui.screens.artist.LucidArtistScreen(navController)
     }
 
     sharedComposable(
@@ -564,6 +593,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     sharedComposable("settings/player/jio") {
         JioSettings(navController, scrollBehavior)
+    }
+
+    sharedComposable("settings/local_library") {
+        LucidLocalLibraryScreen(navController)
     }
 
     sharedComposable("settings/scan_music") {
