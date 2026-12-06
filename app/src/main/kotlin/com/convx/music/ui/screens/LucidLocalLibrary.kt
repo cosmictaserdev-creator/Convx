@@ -201,6 +201,7 @@ fun LucidLocalLibraryScreen(
     var confirm by remember { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf<List<Song>>(emptyList()) }
     var removeFolder by remember { mutableStateOf<String?>(null) }
+    var fixing by remember { mutableStateOf(false) }
 
     fun removeEntries(list: List<Song>, done: String) {
         scope.launch {
@@ -279,6 +280,14 @@ fun LucidLocalLibraryScreen(
                         val gone = withContext(Dispatchers.IO) { songs.filter { !songExists(context, it.id) } }
                         if (gone.isEmpty()) Toast.makeText(context, "No missing files", Toast.LENGTH_SHORT).show()
                         else { missing = gone; confirm = "missing" }
+                    }
+                }
+                ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue) {
+                    if (!fixing) scope.launch {
+                        fixing = true
+                        val n = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
+                        fixing = false
+                        Toast.makeText(context, "Updated artists on $n songs", Toast.LENGTH_LONG).show()
                     }
                 }
                 ActionRow("Clear Library", Red) { confirm = "clear" }
@@ -444,3 +453,45 @@ private fun Confirm(title: String, body: String, action: String, onDismiss: () -
         confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = Red) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Blue) } },
     )
+
+
+/**
+ * MediaStore keeps a single artist per file, so songs tagged with several artists lose all but one.
+ * This reads the artist tag from the file itself and rewrites only the song-to-artist links.
+ * Songs, likes, play counts and playlists are not touched, and neither are your files.
+ */
+private fun fixArtistTags(
+    context: android.content.Context,
+    database: com.convx.music.db.MusicDatabase,
+    songs: List<Song>,
+): Int {
+    var changed = 0
+    val retriever = android.media.MediaMetadataRetriever()
+    try {
+        for (s in songs) {
+            try {
+                retriever.setDataSource(context, Uri.parse(s.id))
+                val raw = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                    ?.takeIf { it.isNotBlank() } ?: continue
+                val names = com.convx.music.utils.ArtistSplitter.split(raw)
+                    .ifEmpty { listOf(raw) }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                val current = s.artists.map { it.name.lowercase() }
+                if (names.isEmpty() || names.map { it.lowercase() } == current) continue
+                database.transaction {
+                    s.artists.forEach { delete(com.convx.music.db.entities.SongArtistMap(s.song.id, it.id, 0)) }
+                    names.forEachIndexed { i, name ->
+                        val id = "local_artist_${name.hashCode()}"
+                        insert(com.convx.music.db.entities.ArtistEntity(id = id, name = name, isLocal = true))
+                        insert(com.convx.music.db.entities.SongArtistMap(songId = s.song.id, artistId = id, position = i))
+                    }
+                }
+                changed++
+            } catch (e: Exception) {
+                // unreadable file: leave its artists as they are
+            }
+        }
+    } finally {
+        retriever.release()
+    }
+    return changed
+}

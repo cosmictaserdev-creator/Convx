@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,8 +97,8 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
     val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
     val artistPage = viewModel.artistPage
     val libraryArtist by viewModel.libraryArtist.collectAsStateWithLifecycle()
-    val librarySongs by viewModel.librarySongs.collectAsStateWithLifecycle()
-    val libraryAlbums by viewModel.libraryAlbums.collectAsStateWithLifecycle()
+    val librarySongs by remember(viewModel.artistId) { database.artistSongsByNameAsc(viewModel.artistId) }
+        .collectAsState(initial = emptyList())
 
     val name = (artistPage?.artist?.title ?: libraryArtist?.artist?.name)?.takeIf { it.isNotBlank() } ?: "Artist"
     val hero = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl ?: viewModel.thumbArg
@@ -140,7 +141,7 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
 
     // Shows only albums you own. The service is asked just for how the artist released each one
     // (Albums, Singles & EPs, ...); an album it does not recognise stays under plain "Albums".
-    val releaseGroups = remember(releasePage, libraryAlbums) {
+    val releaseGroups = remember(releasePage, librarySongs) {
         val sections = releasePage?.sections.orEmpty().filter { it.items.firstOrNull() is AlbumItem }
         fun label(id: String, title: String): String {
             for (sec in sections) {
@@ -148,13 +149,19 @@ fun LucidArtistScreen(navController: NavController, viewModel: ArtistViewModel =
             }
             return "Albums"
         }
-        val cards = libraryAlbums.map {
-            val a = it.album
-            label(a.id, a.title) to AlbumCardData(
-                a.id, a.title, a.thumbnailUrl,
-                listOfNotNull(a.year?.toString(), "${a.songCount} tracks").joinToString(" · "), a.year,
-            )
-        }
+        val cards = librarySongs
+            .filter { it.song.albumId != null }
+            .groupBy { it.song.albumId!! }
+            .map { (albumId, list) ->
+                val first = list.first().song
+                val title = first.albumName ?: first.title
+                val year = list.mapNotNull { it.song.year }.maxOrNull()
+                label(albumId, title) to AlbumCardData(
+                    albumId, title, first.thumbnailUrl ?: list.firstNotNullOfOrNull { it.song.thumbnailUrl },
+                    listOfNotNull(year?.toString(), "${list.size} tracks").joinToString(" · "), year,
+                )
+            }
+            .sortedWith(compareByDescending<Pair<String, AlbumCardData>> { it.second.year ?: 0 }.thenBy { it.second.title.lowercase() })
         val order = (sections.map { it.title } + "Albums").distinct()
         order.mapNotNull { t -> cards.filter { it.first == t }.map { it.second }.takeIf { it.isNotEmpty() }?.let { t to it } }
     }
