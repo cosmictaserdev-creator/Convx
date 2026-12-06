@@ -187,8 +187,10 @@ object LocalAudioScanner {
                         }
                         existingIds.add(songId)
 
+                        val tagArtists = LocalArtistTags.read(context, songId)
                         val inserted = insertNewSong(
                             database = database,
+                            tagArtists = tagArtists,
                             songId = songId,
                             title = title,
                             artistName = artistName,
@@ -255,8 +257,10 @@ object LocalAudioScanner {
         trackNumber: Int,
         dateAdded: Long,
         dateModified: Long,
+        tagArtists: List<String>? = null,
     ): Boolean {
-        val artistNames = ArtistSplitter.split(artistName).ifEmpty { listOf(artistName) }
+        val artistNames = tagArtists?.takeIf { it.isNotEmpty() }
+            ?: ArtistSplitter.split(artistName).ifEmpty { listOf(artistName) }
         val albumId = "local_album_${albumName.hashCode()}"
         val durationSeconds = (durationMs / 1000).toInt()
         val song = SongEntity(

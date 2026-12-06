@@ -249,11 +249,15 @@ fun LucidHomeScreen(navController: NavController) {
     val top by remember { database.mostPlayedSongs(0L, 24) }.collectAsState(initial = emptyList())
     val events by remember { database.recentEvents(4000) }.collectAsState(initial = emptyList())
 
+    val genreTags by produceState<Map<String, String>>(emptyMap()) {
+        value = kotlinx.coroutines.withContext(Dispatchers.IO) { LocalGenres.load(context) }
+    }
+
     val recent = remember(events) { events.map { it.song }.distinctBy { it.id }.take(16) }
     val newest = remember(added) { added.asReversed().take(20) }
 
     // How much each song was played in the last 90 days (the last two weeks count double), and before that.
-    val mixes by produceState<List<LibMix>>(emptyList(), added, events) {
+    val mixes by produceState<List<LibMix>>(emptyList(), added, events, genreTags) {
         value = kotlinx.coroutines.withContext(Dispatchers.Default) {
             val now = LocalDateTime.now()
             val plays = HashMap<String, Double>()
@@ -264,7 +268,7 @@ fun LucidHomeScreen(navController: NavController) {
                 if (age < 90) plays[id] = (plays[id] ?: 0.0) + if (age < 14) 2.0 else 1.0
                 else past[id] = (past[id] ?: 0.0) + 1.0
             }
-            runCatching { buildLibraryMixes(added, plays, past) }.getOrDefault(emptyList())
+            runCatching { buildLibraryMixes(added, plays, past, genreTags) }.getOrDefault(emptyList())
         }
     }
 

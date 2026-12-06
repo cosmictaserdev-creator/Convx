@@ -391,38 +391,25 @@ private fun Card(content: @Composable () -> Unit) =
 
 @Composable
 private fun ValueRow(title: String, value: String, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Text("$value ›", color = Dim, fontSize = 15.sp)
     }
 
 @Composable
 private fun ToggleRow(title: String, value: Boolean, onChange: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().rowDivider().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Switch(checked = value, onCheckedChange = onChange)
     }
 
 @Composable
 private fun ActionRow(title: String, color: Color, onClick: () -> Unit) =
-    Text(title, color = color, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp))
+    Text(title, color = color, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp))
 
 @Composable
 private fun Segmented(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(title, color = Color.White, fontSize = 16.sp)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(2.dp)) {
-            options.forEach { o ->
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                        .background(if (o == selected) Blue else Color.Transparent)
-                        .clickable { onSelect(o) }.padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(o, color = Color.White, fontSize = 14.sp) }
-            }
-        }
-    }
+    LucidSegmented(title, options, selected, onSelect)
 
 @Composable
 private fun Picker(title: String, options: List<String>, selected: String, onDismiss: () -> Unit, onPick: (String) -> Unit) =
@@ -456,9 +443,8 @@ private fun Confirm(title: String, body: String, action: String, onDismiss: () -
 
 
 /**
- * MediaStore keeps a single artist per file, so songs tagged with several artists lose all but one.
- * This reads the artist tag from the file itself and rewrites only the song-to-artist links.
- * Songs, likes, play counts and playlists are not touched, and neither are your files.
+ * MediaStore keeps a single artist per file. This reads every artist from the file's own tags and rewrites only
+ * the song-to-artist links. Songs, likes, play counts and playlists are not touched, and neither are your files.
  */
 private fun fixArtistTags(
     context: android.content.Context,
@@ -466,36 +452,22 @@ private fun fixArtistTags(
     songs: List<Song>,
 ): Int {
     var changed = 0
-    val retriever = android.media.MediaMetadataRetriever()
-    try {
-        for (s in songs) {
-            try {
-                retriever.setDataSource(context, Uri.parse(s.id))
-                val raw = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                    ?.takeIf { it.isNotBlank() } ?: continue
-                val names = com.convx.music.utils.ArtistSplitter.split(raw)
-                    .ifEmpty { listOf(raw) }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-                val current = s.artists.map { it.name.lowercase() }
-                if (names.isEmpty() || names.map { it.lowercase() } == current) continue
-                database.transaction {
-                    s.artists.forEach { delete(com.convx.music.db.entities.SongArtistMap(s.song.id, it.id, 0)) }
-                    names.forEachIndexed { i, name ->
-                        val id = "local_artist_${name.hashCode()}"
-                        insert(com.convx.music.db.entities.ArtistEntity(id = id, name = name, isLocal = true))
-                        insert(com.convx.music.db.entities.SongArtistMap(songId = s.song.id, artistId = id, position = i))
-                    }
-                }
-                changed++
-            } catch (e: Exception) {
-                // unreadable file: leave its artists as they are
+    for (s in songs) {
+        val names = com.convx.music.utils.LocalArtistTags.read(context, s.id) ?: continue
+        val current = s.artists.map { it.name.lowercase() }
+        if (names.map { it.lowercase() } == current) continue
+        database.transaction {
+            s.artists.forEach { delete(com.convx.music.db.entities.SongArtistMap(s.song.id, it.id, 0)) }
+            names.forEachIndexed { i, name ->
+                val id = "local_artist_${name.hashCode()}"
+                insert(com.convx.music.db.entities.ArtistEntity(id = id, name = name, isLocal = true))
+                insert(com.convx.music.db.entities.SongArtistMap(songId = s.song.id, artistId = id, position = i))
             }
         }
-    } finally {
-        retriever.release()
+        changed++
     }
     return changed
 }
-
 
 private fun isLyricFile(path: String): Boolean {
     val p = path.lowercase()
