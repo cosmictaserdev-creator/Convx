@@ -1209,7 +1209,7 @@ fun Queue(
                             val isActive = window.uid == currentPlayingUid
                             val dismissBoxState =
                                 rememberSwipeToDismissBoxState(
-                                    positionalThreshold = { totalDistance -> totalDistance }
+                                    positionalThreshold = { totalDistance -> totalDistance * 0.4f } /* lucidSwipeRemove */
                                 )
 
                             var processedDismiss by remember { mutableStateOf(false) }
@@ -1376,7 +1376,22 @@ fun Queue(
                             } else {
                                 SwipeToDismissBox(
                                     state = dismissBoxState,
-                                    backgroundContent = {},
+                                    enableDismissFromStartToEnd = false,
+                                    backgroundContent = {
+                                        androidx.compose.foundation.layout.Box(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .background(androidx.compose.ui.graphics.Color(0xFFFF453A))
+                                                .padding(horizontal = 24.dp),
+                                            contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
+                                        ) {
+                                            Text(
+                                                text = "Remove",
+                                                color = androidx.compose.ui.graphics.Color.White,
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                            )
+                                        }
+                                    },
                                 ) {
                                     content()
                                 }

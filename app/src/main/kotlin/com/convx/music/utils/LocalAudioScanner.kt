@@ -96,9 +96,11 @@ object LocalAudioScanner {
             } else {
                 ""
             }
+            val lyricExclusion = listOf("lrc", "srt", "txt", "vtt", "ass", "ttml", "jpg", "png", "cue")
+                .joinToString("") { " AND ${MediaStore.MediaColumns.DISPLAY_NAME} NOT LIKE '%.$it'" }
             val selection =
                 "(${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%')" +
-                    " AND ${MediaStore.Audio.Media.DURATION} >= ?" + downloadExclusion
+                    " AND ${MediaStore.Audio.Media.DURATION} >= ?" + lyricExclusion + downloadExclusion
             val selectionArgs = arrayOf(MIN_DURATION_MS.toString())
             val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 

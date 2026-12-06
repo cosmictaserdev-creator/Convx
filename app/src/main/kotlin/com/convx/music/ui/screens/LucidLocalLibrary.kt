@@ -210,7 +210,7 @@ fun LucidLocalLibraryScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    LucidGlassPage {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
                 .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -218,7 +218,7 @@ fun LucidLocalLibraryScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).background(CardBg)
+                    Modifier.size(38.dp).lucidGlass(RoundedCornerShape(19.dp))
                         .clickable { navController.navigateUp() },
                     contentAlignment = Alignment.Center,
                 ) { Text("‹", color = Color.White, fontSize = 24.sp) }
@@ -227,7 +227,7 @@ fun LucidLocalLibraryScreen(
             }
 
             // Stats hero
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(24.dp)).padding(18.dp)) {
                 Text("${songs.size} tracks", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (isScanning) "Scanning…" else "Last scanned: ${ago(lastScan)}",
@@ -277,7 +277,7 @@ fun LucidLocalLibraryScreen(
                     if (!permission.granted) {
                         Toast.makeText(context, "Allow audio access first", Toast.LENGTH_SHORT).show()
                     } else scope.launch {
-                        val gone = withContext(Dispatchers.IO) { songs.filter { !songExists(context, it.id) } }
+                        val gone = withContext(Dispatchers.IO) { songs.filter { !songExists(context, it.id) || isLyricFile(pathOf(context, it.id)) } }
                         if (gone.isEmpty()) Toast.makeText(context, "No missing files", Toast.LENGTH_SHORT).show()
                         else { missing = gone; confirm = "missing" }
                     }
@@ -293,7 +293,7 @@ fun LucidLocalLibraryScreen(
                 ActionRow("Clear Library", Red) { confirm = "clear" }
             }
 
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(20.dp)).padding(16.dp)) {
                 Text("About Local Library", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -387,7 +387,7 @@ private fun Label(t: String) =
 
 @Composable
 private fun Card(content: @Composable () -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)) { content() }
+    Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(22.dp))) { content() }
 
 @Composable
 private fun ValueRow(title: String, value: String, onClick: () -> Unit) =
@@ -412,7 +412,7 @@ private fun Segmented(title: String, options: List<String>, selected: String, on
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(title, color = Color.White, fontSize = 16.sp)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2C2C2E)).padding(2.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(2.dp)) {
             options.forEach { o ->
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
@@ -494,4 +494,10 @@ private fun fixArtistTags(
         retriever.release()
     }
     return changed
+}
+
+
+private fun isLyricFile(path: String): Boolean {
+    val p = path.lowercase()
+    return listOf(".lrc", ".srt", ".txt", ".vtt", ".ass", ".ttml", ".jpg", ".png", ".cue").any { p.endsWith(it) }
 }
