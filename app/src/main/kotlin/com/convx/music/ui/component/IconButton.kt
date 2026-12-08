@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
@@ -43,6 +44,7 @@ import com.convx.music.ui.player.customize.rememberPlayerIcon
 /**
  * @param slot when non-null, the button honours the user's custom glyph for that player control
  *   and falls back to [icon] when none is set. Leave it null everywhere outside the player.
+ * @param contentDescription what screen readers announce; defaults to the [slot] label when set.
  */
 @Composable
 fun ResizableIconButton(
@@ -53,6 +55,7 @@ fun ResizableIconButton(
     enabled: Boolean = true,
     indication: Indication? = null,
     slot: PlayerIconSlot? = null,
+    contentDescription: String? = slot?.let { stringResource(it.labelRes) },
     onClick: () -> Unit = {},
 ) {
     val custom = if (slot != null) rememberPlayerIcon(slot) else null
@@ -67,7 +70,7 @@ fun ResizableIconButton(
         painter = if (custom != null) custom.painter else {
             if (iconVector != null) rememberVectorPainter(iconVector) else painterResource(icon)
         },
-        contentDescription = null,
+        contentDescription = contentDescription,
         colorFilter = if (custom == null) ColorFilter.tint(color) else custom.colorFilterFor(color),
         modifier = modifier
             .graphicsLayer {
@@ -78,6 +81,7 @@ fun ResizableIconButton(
                 indication = indication,
                 interactionSource = interactionSource,
                 enabled = enabled,
+                role = Role.Button,
                 onClick = onClick,
             )
             .alpha(if (enabled) 1f else 0.5f),
