@@ -101,7 +101,7 @@ Convx is a Gradle multi-module Android project. Keep code in the module that own
 | `spine/` | Add-on module hosting and lifecycle. |
 | `listen-together-server/` | Server component for Listen Together. |
 
-The Android app uses Jetpack Compose for UI, Media3 for playback, Room for the local library, and DataStore for preferences. App modules are wired through the existing Hilt setup.
+The Android app uses Jetpack Compose for UI, Media3 for playback, Room for the local library, and DataStore for preferences. App modules are wired through Koin, the single dependency injection container.
 
 ## Build locally
 

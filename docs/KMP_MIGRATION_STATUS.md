@@ -14,7 +14,7 @@ This tracker records execution against the proposed plan. Android remains the sh
   settings categories/module entry and player controls. Native Windows file
   handoff to the existing player advances a silent WAV beyond five seconds.
   Exact reference parity, actual default-association activation and source-precision/
-  exclusive audio remain open; see [desktop refinement checklist](DESKTOP_REFINEMENT_CHECKLIST.md).
+  exclusive audio remain open; see `DESKTOP_REFINEMENT_CHECKLIST.md` (not yet in the repository).
 
 - Normal Gradle validation passes 283 tests across 88 shared/desktop suites, builds
   the KMP Android host APK and packages the complete Windows desktop JAR.
@@ -27,7 +27,7 @@ This tracker records execution against the proposed plan. Android remains the sh
   fallbacks. The add-on VM's initialization and cancellation tests now pass.
 - The packaged Windows app passes an isolated native launch and Mica check.
   Complete source-backed details and evidence are in
-  [KMP_REFERENCE_PARITY.md](KMP_REFERENCE_PARITY.md).
+  `KMP_REFERENCE_PARITY.md` (not yet in the repository).
 - Full feature/UI parity, iOS/watchOS native verification, other desktop runtime
   checks and release/device gates remain open. The historical entries below
   describe earlier checkpoints and are not proof for the current unverified gates.
@@ -175,7 +175,7 @@ These decisions do not need to block an isolated toolchain proof, but they must 
 
 ## Modules and add-ons integration — 2026-10-26
 
-The active client tree now has shared modules core/runtime/presentation projects. AndroidHost and iOS expose the management screen, desktop exposes a Modules settings section, and module search results enter the existing native player/queue. The online resolver also tries enabled modules in priority order for matching recordings before falling back to YouTube Music. The shipping Android Spine module consumes the same protocol model/parser artifact. See [implementation and validation](SHARED_MODULES.md).
+The active client tree now has shared modules core/runtime/presentation projects. AndroidHost and iOS expose the management screen, desktop exposes a Modules settings section, and module search results enter the existing native player/queue. The online resolver also tries enabled modules in priority order for matching recordings before falling back to YouTube Music. The shipping Android Spine module consumes the same protocol model/parser artifact. Implementation and validation notes are in `SHARED_MODULES.md` (not yet in the repository).
 
 The actual client build passed 28 common/core tests, modules presentation compilation, InnerTube compilation and catalog presentation compilation. Full runtime/client compilation is blocked by the uncached QuickJS 1.0.15 artifact and denied Maven network access. The new native runtime and host call sites remain unverified; existing earlier client build/runtime evidence does not establish that this new batch passes. The old outer-workspace proof-host work is superseded by this application integration.
 

@@ -1,7 +1,7 @@
 # Desktop parity implementation — 2026-10-26
 
 Current reference-driven changes and verification limits are recorded in
-[KMP_REFERENCE_PARITY.md](KMP_REFERENCE_PARITY.md). The visual descriptions below
+`KMP_REFERENCE_PARITY.md` (not yet in the repository). The visual descriptions below
 are historical and do not describe every part of the latest preview.
 
 The requested order is desktop first, then iOS. The production Android client is the visual reference for the shared typography, symbols, detail compositions, artwork colors, and customization behavior. Full Android feature parity is still incomplete.
