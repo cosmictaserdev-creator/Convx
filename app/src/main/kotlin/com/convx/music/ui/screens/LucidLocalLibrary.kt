@@ -285,9 +285,13 @@ fun LucidLocalLibraryScreen(
                 ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue) {
                     if (!fixing) scope.launch {
                         fixing = true
-                        val n = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
+                        val (changed, readable, total) = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
                         fixing = false
-                        Toast.makeText(context, "Updated artists on $n songs", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            "Fixed $changed songs. Artist tags were readable in $readable of $total.",
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                 }
                 ActionRow("Clear Library", Red) { confirm = "clear" }
@@ -445,15 +449,18 @@ private fun Confirm(title: String, body: String, action: String, onDismiss: () -
 /**
  * MediaStore keeps a single artist per file. This reads every artist from the file's own tags and rewrites only
  * the song-to-artist links. Songs, likes, play counts and playlists are not touched, and neither are your files.
+ * Returns songs changed, songs whose tags could be read, and songs checked.
  */
 private fun fixArtistTags(
     context: android.content.Context,
     database: com.convx.music.db.MusicDatabase,
     songs: List<Song>,
-): Int {
+): Triple<Int, Int, Int> {
     var changed = 0
+    var readable = 0
     for (s in songs) {
         val names = com.convx.music.utils.LocalArtistTags.read(context, s.id) ?: continue
+        readable++
         val current = s.artists.map { it.name.lowercase() }
         if (names.map { it.lowercase() } == current) continue
         database.transaction {
@@ -466,7 +473,7 @@ private fun fixArtistTags(
         }
         changed++
     }
-    return changed
+    return Triple(changed, readable, songs.size)
 }
 
 private fun isLyricFile(path: String): Boolean {
