@@ -841,6 +841,17 @@ fun Lyrics(
 
         if (lyrics == LYRICS_NOT_FOUND || (lyrics != null && lines.all { it.text.isBlank() })) {
             LyricsEmptyNote(fontFamily = lyricsFontFamily, color = AppTheme.colorScheme.secondary)
+        } else if ((lyricsAnimationStyle == LyricsAnimationStyle.DOT_KINETIC ||
+                lyricsAnimationStyle == LyricsAnimationStyle.DOT_CASCADE ||
+                lyricsAnimationStyle == LyricsAnimationStyle.DOT_FADE) &&
+            isSynced && lines.isNotEmpty() && !isSelectionModeActive) {
+            val dotOffset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L
+            val dotPos: () -> Long = { (sliderPositionProvider() ?: playerConnection.player.currentPosition) + dotOffset }
+            when (lyricsAnimationStyle) {
+                LyricsAnimationStyle.DOT_KINETIC -> DotKineticLyrics(lines, lyricsFontFamily, dotPos, Color.White, textColor, Modifier.fillMaxSize())
+                LyricsAnimationStyle.DOT_CASCADE -> DotCascadeLyrics(lines, lyricsFontFamily, dotPos, Color.White, textColor, Modifier.fillMaxSize())
+                else -> DotFadeLyrics(lines, dotPos, Color.White, textColor, Modifier.fillMaxSize())
+            }
         } else if (lyricsAnimationStyle == LyricsAnimationStyle.FISHEYE &&
             lines.any { !it.words.isNullOrEmpty() } && !isSelectionModeActive) {
             val offset = currentSong?.song?.lyricsOffset?.toLong() ?: 0L

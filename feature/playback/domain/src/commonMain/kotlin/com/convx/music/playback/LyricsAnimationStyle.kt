@@ -31,4 +31,7 @@ enum class LyricsAnimationStyle {
      */
     FISHEYE,
     STAR_CRAWL,
+    DOT_KINETIC,
+    DOT_CASCADE,
+    DOT_FADE,
 }

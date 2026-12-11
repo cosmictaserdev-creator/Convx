@@ -22,4 +22,7 @@ fun lyricsStyleLabel(style: LyricsAnimationStyle): String = when (style) {
     LyricsAnimationStyle.ARCHIVE_TUNE -> stringResource(R.string.lyrics_animation_karaoke_apple)
     LyricsAnimationStyle.FISHEYE -> stringResource(R.string.lyrics_animation_fisheye)
     LyricsAnimationStyle.STAR_CRAWL -> stringResource(R.string.lyrics_animation_star_crawl)
+    LyricsAnimationStyle.DOT_KINETIC -> stringResource(R.string.lyrics_animation_dot_kinetic)
+    LyricsAnimationStyle.DOT_CASCADE -> stringResource(R.string.lyrics_animation_dot_cascade)
+    LyricsAnimationStyle.DOT_FADE -> stringResource(R.string.lyrics_animation_dot_fade)
 }
