@@ -76,14 +76,14 @@ fun SwipeToSongBox(
                 onDragStopped = {
                     when {
                         offset.floatValue >= threshold -> {
-                            player?.playNext(listOf(mediaItem))
-                            Toast.makeText(ctx, R.string.play_next, Toast.LENGTH_SHORT).show()
+                            player?.addToQueue(listOf(mediaItem))
+                            Toast.makeText(ctx, R.string.add_to_queue, Toast.LENGTH_SHORT).show()
                             reset(offset, scope)
                         }
 
                         offset.floatValue <= -threshold -> {
-                            player?.addToQueue(listOf(mediaItem))
-                            Toast.makeText(ctx, R.string.add_to_queue, Toast.LENGTH_SHORT).show()
+                            player?.playNext(listOf(mediaItem))
+                            Toast.makeText(ctx, R.string.play_next, Toast.LENGTH_SHORT).show()
                             reset(offset, scope)
                         }
 
@@ -95,13 +95,13 @@ fun SwipeToSongBox(
         if (offset.floatValue != 0f) {
             val (iconRes, bg, tint, align) = if (offset.floatValue > 0)
                 Quadruple(
-                    R.drawable.playlist_play,
+                    R.drawable.queue_music,
                     AppTheme.colorScheme.secondary,
                     AppTheme.colorScheme.onSecondary,
                     Alignment.CenterStart
                 ) else
                 Quadruple(
-                    R.drawable.queue_music,
+                    R.drawable.playlist_play,
                     AppTheme.colorScheme.primary,
                     AppTheme.colorScheme.onPrimary,
                     Alignment.CenterEnd

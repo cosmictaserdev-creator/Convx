@@ -501,8 +501,28 @@ private fun SectionHeader(
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 private fun SongListItem(
+    song: Song,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val swipeOn = com.convx.music.ui.component.LocalItemPrefs.current.swipeToSong
+    if (swipeOn) {
+        val mediaItem = androidx.compose.runtime.remember(song.song.id) { song.toMediaItem() }
+        com.convx.music.ui.component.SwipeToSongBox(
+            mediaItem = mediaItem,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SongRowBody(song, onClick, onLongClick)
+        }
+    } else {
+        SongRowBody(song, onClick, onLongClick)
+    }
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun SongRowBody(
     song: Song,
     onClick: () -> Unit,
     onLongClick: () -> Unit,

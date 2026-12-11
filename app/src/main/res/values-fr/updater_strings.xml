@@ -20,7 +20,7 @@
     <string name="installing_system_update">Installation de la mise à jour\nsystème…</string>
     <string name="making_update_ready">Préparation de la mise à jour, cela peut prendre un moment</string>
     <string name="your_app_getting_better">Votre application s\'améliore encore…</string>
-    <string name="update_includes_features">Cette mise à jour inclut de nouvelles fonctionnalités et les dernières nouveautés de Convx %1$s, rendant votre application encore plus utile. En savoir plus sur %2$s.</string>
+    <string name="update_includes_features">Cette mise à jour inclut de nouvelles fonctionnalités et les dernières nouveautés de Lucid %1$s, rendant votre application encore plus utile. En savoir plus sur %2$s.</string>
     <string name="whats_new">Quoi de neuf ?</string>
     <string name="update_available">Mettre à jour</string>
     <string name="checking_for_updates">Recherche de mises à jour…</string>

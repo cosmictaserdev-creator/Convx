@@ -948,6 +948,11 @@ internal fun AppRootContent(
                             }
                         }
 
+                        com.convx.music.ui.onboarding.AndroidOnboardingHost(
+                            navController = navController,
+                            onYouTubeLoginRequest = { navController.navigate("login") },
+                        )
+
                         com.convx.music.ui.component.RingtoneTrimmerDialog(
                             isVisible = ringtoneUiState.showTrimmer,
                             songId = ringtoneUiState.targetSongId,
@@ -970,7 +975,6 @@ internal fun AppRootContent(
                             )
                         }
 
-                        com.convx.music.ui.component.DonationPromptHost()
                         // Keep full-screen tools clear of the rail overlay.
 
                         if (showRail && !isSettingsRoute && currentRoute != "ambient_mode") {

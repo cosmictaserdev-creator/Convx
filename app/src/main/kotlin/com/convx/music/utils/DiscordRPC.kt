@@ -52,7 +52,7 @@ class DiscordRPC(
         val buttonsList = mutableListOf<Pair<String, String>>()
         if (button1Visible) {
             val resolvedText = resolveVariables(
-                button1Text.ifEmpty { "Listen on Convx" },
+                button1Text.ifEmpty { "Listen on Lucid" },
                 song
             )
             buttonsList.add(resolvedText to ShareUtils.songUrl(song.song.id))

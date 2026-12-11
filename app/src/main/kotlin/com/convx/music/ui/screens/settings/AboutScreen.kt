@@ -6,6 +6,11 @@
 package com.convx.music.ui.screens.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.convx.music.ui.utils.bounceClick
@@ -78,6 +83,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private val LucidFont = FontFamily(Font(R.font.hardsign_layered))
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutScreen(
@@ -115,13 +122,14 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.convx_title),
+                text = "Lucid",
+                fontFamily = LucidFont,
                 style = AppTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 48.sp,
-                    letterSpacing = 2.sp
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 60.sp,
+                    letterSpacing = 0.sp
                 ),
-                color = AppTheme.colorScheme.onSurface
+                color = Color(0xFFF2EADF)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -138,14 +146,13 @@ fun AboutScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Image(
-                    painter = painterResource(R.drawable.convx_logo),
+                    painter = painterResource(R.drawable.lucid_logo),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(AppTheme.colorScheme.primary)
+                    modifier = Modifier.size(24.dp).clip(CircleShape)
                 )
 
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME} • ${stringResource(if (BuildConfig.IS_NIGHTLY) R.string.build_nightly else R.string.build_stable)}",
+                    text = "v${BuildConfig.VERSION_NAME}",
                     style = AppTheme.typography.titleMedium,
                     color = AppTheme.colorScheme.primary
                 )
@@ -158,11 +165,11 @@ fun AboutScreen(
             items = listOf(
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFPersonCropCircleBadgeExclamationmark),
-                    title = { Text(stringResource(R.string.developer_name)) },
-                    description = { Text(stringResource(R.string.app_developer), color = AppTheme.colorScheme.primary) },
+                    title = { Text("Singh-prxj") },
+                    description = { Text("github.com/Singh-prxj", color = AppTheme.colorScheme.primary) },
                     tintIcon = false,
                     iconShape = cookieShape,
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator") }
+                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/Singh-prxj") }
                 )
             )
         )
@@ -176,37 +183,11 @@ fun AboutScreen(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFChevronLeftForwardslashChevronRight),
                     title = { Text(stringResource(R.string.github_repository)) },
                     description = { Text(stringResource(R.string.view_source_code)) },
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator/Convx") }
-                ),
-                IosSettingsItem(
-                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFEllipsisBubble),
-                    title = { Text(stringResource(R.string.discord_channel)) },
-                    description = { Text(stringResource(R.string.join_discord)) },
-                    onClick = { uriHandler.safeOpenUri(context, "https://discord.gg/Ejeb4cmzfd") }
+                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/Singh-prxj/lucid") }
                 )
             )
         )
 
-        Spacer(modifier = Modifier.height(27.dp))
-
-        // Support Section
-        IosSettingsGroup(
-            title = stringResource(R.string.support_section),
-            items = listOf(
-                IosSettingsItem(
-                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFHeart),
-                    title = { Text(stringResource(R.string.support_upi)) },
-                    description = { Text(DonationUpiId) },
-                    onClick = { uriHandler.safeOpenUri(context, DonationUpiUri) }
-                ),
-                IosSettingsItem(
-                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFHeart),
-                    title = { Text(stringResource(R.string.support_kofi)) },
-                    description = { Text(stringResource(R.string.support_kofi_desc)) },
-                    onClick = { uriHandler.safeOpenUri(context, DonationKofiUrl) }
-                ),
-            )
-        )
         Spacer(modifier = Modifier.height(27.dp))
 
         // App Information Section
@@ -221,7 +202,7 @@ fun AboutScreen(
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFInfoCircle),
                     title = { Text(stringResource(R.string.version_code)) },
-                    description = { Text(BuildConfig.VERSION_CODE.toString()) }
+                    description = { Text("61 · Midnight Pressing") }
                 ),
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFTextDocument),
@@ -232,6 +213,24 @@ fun AboutScreen(
             )
         )
         Spacer(modifier = Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = "It is a fork of ",
+                color = AppTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            )
+            Text(
+                text = "Convx",
+                color = Color(0xFF3D8BFF),
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable {
+                    uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator/Convx")
+                },
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
     
     }
 }
