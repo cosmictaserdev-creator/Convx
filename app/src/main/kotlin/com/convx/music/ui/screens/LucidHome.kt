@@ -308,8 +308,9 @@ fun LucidHomeScreen(navController: NavController) {
     val hiddenSet = parse(hidden).toSet()
     val inset = LocalPlayerAwareWindowInsets.current.asPaddingValues()
 
+    LucidBackdrop(Color.Black) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color.Black),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = maxOf(inset.calculateTopPadding(), 116.dp), bottom = inset.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
@@ -373,6 +374,7 @@ fun LucidHomeScreen(navController: NavController) {
                 )
             }
         }
+    }
     }
 }
 

@@ -6,6 +6,7 @@
 package com.convx.music.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,8 +90,9 @@ fun LucidExploreScreen(
     val songs = state.exploreSongs.take(30)
     val playable = songs.mapNotNull { it.local }
 
+    LucidBackdrop(AppTheme.colorScheme.background) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = insets.calculateTopPadding() + 8.dp,
             bottom = insets.calculateBottomPadding() + 24.dp,
@@ -384,8 +386,9 @@ fun LucidExploreScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(150.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(AppTheme.colorScheme.surfaceContainerLow),
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(AppTheme.colorScheme.surfaceContainerLow)
+                                    .border(0.75.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.04f))), RoundedCornerShape(22.dp)),
                                 error = painterResource(R.drawable.spotify),
                                 placeholder = painterResource(R.drawable.spotify),
                             )
@@ -404,6 +407,7 @@ fun LucidExploreScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -461,8 +465,9 @@ private fun ExploreSongRowBody(song: SpotifyExploreSong, onClick: () -> Unit) {
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(AppTheme.colorScheme.surfaceContainerLow),
+                .clip(RoundedCornerShape(14.dp))
+                .background(AppTheme.colorScheme.surfaceContainerLow)
+                .border(0.75.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.04f))), RoundedCornerShape(14.dp)),
             error = painterResource(R.drawable.spotify),
             placeholder = painterResource(R.drawable.spotify),
         )

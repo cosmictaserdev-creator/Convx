@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.convx.music.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -223,11 +226,11 @@ fun LucidLocalLibraryScreen(
                     contentAlignment = Alignment.Center,
                 ) { Text("‹", color = Color.White, fontSize = 24.sp) }
                 Spacer(Modifier.size(12.dp))
-                Text("Local Library", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Local Library", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
 
             // Stats hero
-            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(24.dp)).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0x662E7BFF), Color(0x00000000)))).padding(20.dp)) {
                 Text("${songs.size} tracks", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (isScanning) "Scanning…" else "Last scanned: ${ago(lastScan)}",
@@ -239,17 +242,17 @@ fun LucidLocalLibraryScreen(
             }
 
             Card {
-                ValueRow("Default view", defaultView) { sheet = "view" }
-                ValueRow("Audio quality", quality) { sheet = "quality" }
-                ToggleRow("Show file format in albums", showFormat) { showFormat = it }
-                Segmented("Track duration in albums", listOf("3:46", "03:46", "Off"), duration) { duration = it }
-                ToggleRow("Swipe songs to queue", swipe) { swipe = it }
-                Segmented("Tapping a song", listOf("Open details", "Play song"), tap) { tap = it }
+                ValueRow("Default view", defaultView, RowIcon(R.drawable.grid_view, Color(0xFF5E5CE6))) { sheet = "view" }
+                ValueRow("Audio quality", quality, RowIcon(R.drawable.equalizer, Color(0xFFFF9F0A))) { sheet = "quality" }
+                ToggleRow("Show file format in albums", showFormat, RowIcon(R.drawable.music_note, Color(0xFFFF375F))) { showFormat = it }
+                Segmented("Track duration in albums", listOf("3:46", "03:46", "Off"), duration, RowIcon(R.drawable.timer, Color(0xFF30B0C7))) { duration = it }
+                ToggleRow("Swipe songs to queue", swipe, RowIcon(R.drawable.swipe, Color(0xFF34C759))) { swipe = it }
+                Segmented("Tapping a song", listOf("Open details", "Play song"), tap, RowIcon(R.drawable.queue_music, Color(0xFF0A84FF))) { tap = it }
             }
 
             Label("Scan Settings")
             Card {
-                ToggleRow("Enable Local Library", enabled) { enabled = it }
+                ToggleRow("Enable Local Library", enabled, RowIcon(R.drawable.library_music, Color(0xFF34C759))) { enabled = it }
                 if (included.isEmpty()) {
                     Text("No folder added yet. Add the folder where your music is stored.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
                 }
@@ -260,20 +263,20 @@ fun LucidLocalLibraryScreen(
                         Text("${folderCounts[path] ?: 0} tracks · tap to remove", color = Dim, fontSize = 12.sp)
                     }
                 }
-                ActionRow("Add library folder", Blue) { pickFolder.launch(null) }
-                ToggleRow("Show Duplicate Indicator", dupIndicator) { dupIndicator = it }
-                ValueRow("Review duplicates", if (duplicateGroups.isEmpty()) "None" else "${duplicateGroups.size} groups") {
+                ActionRow("Add library folder", Blue, RowIcon(R.drawable.add, Color(0xFF0A84FF))) { pickFolder.launch(null) }
+                ToggleRow("Show Duplicate Indicator", dupIndicator, RowIcon(R.drawable.content_copy, Color(0xFFFF9F0A))) { dupIndicator = it }
+                ValueRow("Review duplicates", if (duplicateGroups.isEmpty()) "None" else "${duplicateGroups.size} groups", RowIcon(R.drawable.clear_all, Color(0xFFFF453A))) {
                     if (duplicateGroups.isEmpty()) Toast.makeText(context, "No duplicates found", Toast.LENGTH_SHORT).show()
                     else sheet = "dups"
                 }
-                ValueRow("Auto Scan", autoScan) { sheet = "auto" }
+                ValueRow("Auto Scan", autoScan, RowIcon(R.drawable.sync, Color(0xFF64D2FF))) { sheet = "auto" }
             }
 
             Label("Actions")
             Card {
-                ActionRow(if (isScanning) "Scanning…" else "Scan Library", Blue) { if (!isScanning) runScan() }
-                ActionRow("Force Full Scan", Blue) { if (!isScanning) runScan() }
-                ActionRow("Cleanup Missing Files", Blue) {
+                ActionRow(if (isScanning) "Scanning…" else "Scan Library", Blue, RowIcon(R.drawable.refresh, Color(0xFF0A84FF))) { if (!isScanning) runScan() }
+                ActionRow("Force Full Scan", Blue, RowIcon(R.drawable.sync, Color(0xFF5E5CE6))) { if (!isScanning) runScan() }
+                ActionRow("Cleanup Missing Files", Blue, RowIcon(R.drawable.delete_history, Color(0xFFFF9F0A))) {
                     if (!permission.granted) {
                         Toast.makeText(context, "Allow audio access first", Toast.LENGTH_SHORT).show()
                     } else scope.launch {
@@ -282,7 +285,7 @@ fun LucidLocalLibraryScreen(
                         else { missing = gone; confirm = "missing" }
                     }
                 }
-                ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue) {
+                ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue, RowIcon(R.drawable.person, Color(0xFF30B0C7))) {
                     if (!fixing) scope.launch {
                         fixing = true
                         val (changed, readable, total) = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
@@ -294,7 +297,7 @@ fun LucidLocalLibraryScreen(
                         ).show()
                     }
                 }
-                ActionRow("Clear Library", Red) { confirm = "clear" }
+                ActionRow("Clear Library", Red, RowIcon(R.drawable.delete, Color(0xFFFF453A))) { confirm = "clear" }
             }
 
             Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(20.dp)).padding(16.dp)) {
@@ -387,33 +390,38 @@ fun LucidLocalLibraryScreen(
 
 @Composable
 private fun Label(t: String) =
-    Text(t.uppercase(), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+    Text(t.uppercase(), color = Color(0xFF9A9AA2), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
 
 @Composable
 private fun Card(content: @Composable () -> Unit) =
-    Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(22.dp))) { content() }
+    Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(26.dp))) { content() }
 
 @Composable
-private fun ValueRow(title: String, value: String, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ValueRow(title: String, value: String, icon: RowIcon? = null, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { LucidIconChip(icon); Spacer(Modifier.width(12.dp)) }
         Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Text("$value ›", color = Dim, fontSize = 15.sp)
     }
 
 @Composable
-private fun ToggleRow(title: String, value: Boolean, onChange: (Boolean) -> Unit) =
+private fun ToggleRow(title: String, value: Boolean, icon: RowIcon? = null, onChange: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().rowDivider().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { LucidIconChip(icon); Spacer(Modifier.width(12.dp)) }
         Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Switch(checked = value, onCheckedChange = onChange)
     }
 
 @Composable
-private fun ActionRow(title: String, color: Color, onClick: () -> Unit) =
-    Text(title, color = color, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp))
+private fun ActionRow(title: String, color: Color, icon: RowIcon? = null, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().rowDivider().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { LucidIconChip(icon); Spacer(Modifier.width(12.dp)) }
+        Text(title, color = color, fontSize = 16.sp)
+    }
 
 @Composable
-private fun Segmented(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) =
-    LucidSegmented(title, options, selected, onSelect)
+private fun Segmented(title: String, options: List<String>, selected: String, icon: RowIcon? = null, onSelect: (String) -> Unit) =
+    LucidSegmented(title, options, selected, icon, onSelect)
 
 @Composable
 private fun Picker(title: String, options: List<String>, selected: String, onDismiss: () -> Unit, onPick: (String) -> Unit) =

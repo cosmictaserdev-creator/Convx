@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.convx.music.R
 import com.convx.music.constants.VisualizerDelayKey
 import com.convx.music.constants.VisualizerEnabledKey
@@ -168,15 +169,27 @@ class DpModel(val words: List<DpWord>, val track: DpTrack, val mood: DotMood) {
     val cube: DotK.CubeTrack by lazy { DotK.buildCube(words, track) }
 
     companion object {
-        fun of(lines: List<LyricsEntry>): DpModel {
-            val sorted = lines.sortedBy { it.time }
-            val hasWords = sorted.any { !it.words.isNullOrEmpty() }
-            val words = if (hasWords) DotK.buildWords(sorted) else DotK.buildLineUnits(sorted)
+        fun of(lines: List<LyricsEntry>, romans: List<String?> = emptyList()): DpModel {
+            // lines arrive in time order; the romanized text is looked up by line index
+            val roman: (Int) -> String? = { i -> romans.getOrNull(i) }
+            val hasWords = lines.any { !it.words.isNullOrEmpty() }
+            val words = if (hasWords) DotK.buildWords(lines, roman) else DotK.buildLineUnits(lines, roman)
             val mood = DotMoods.fromWords(words)
             val track = DotK.buildTrack(words, DotOptions(mood.motion, mood.entrances, mood.layouts))
             return DpModel(words, track, mood)
         }
     }
+}
+
+/**
+ * The model for these lines. Romanized lyrics (Hindi, Punjabi, Japanese and so on) fill in after
+ * the lines load, so it is rebuilt when they arrive; when a line has a romanization, that is
+ * what is shown, as it is the readable form.
+ */
+@Composable
+private fun rememberDpModel(lines: List<LyricsEntry>): DpModel {
+    val romans = lines.map { it.romanizedTextFlow.collectAsStateWithLifecycle().value }
+    return remember(lines, romans) { DpModel.of(lines, romans) }
 }
 
 /** Song time in seconds, refreshed every frame. Read it inside graphicsLayer blocks, not in composition. */
@@ -265,7 +278,7 @@ fun DotFadeLyrics(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val model = remember(lines) { DpModel.of(lines) }
+    val model = rememberDpModel(lines)
     if (model.words.isEmpty()) return
     val time = rememberDpClock(positionMs)
     val beat = rememberDotBeat()
@@ -398,7 +411,7 @@ fun DotCascadeLyrics(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val model = remember(lines) { DpModel.of(lines) }
+    val model = rememberDpModel(lines)
     if (model.words.isEmpty()) return
     val cube = model.cube
     val moodFont = rememberMoodFamily(model.mood.id)
@@ -719,7 +732,7 @@ fun DotKineticLyrics(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val model = remember(lines) { DpModel.of(lines) }
+    val model = rememberDpModel(lines)
     if (model.words.isEmpty()) return
     val track = model.track
     val mood = model.mood

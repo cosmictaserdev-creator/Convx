@@ -174,7 +174,8 @@ object DotK {
 
     // ---------------------------------------------------------------- words
 
-    fun buildWords(lines: List<LyricsEntry>): List<DpWord> {
+    /** [roman] gives a line's romanized text, when there is one: it is shown in place of the original script. */
+    fun buildWords(lines: List<LyricsEntry>, roman: (Int) -> String? = { null }): List<DpWord> {
         val out = ArrayList<DpWord>()
         for (li in lines.indices) {
             val line = lines[li]
@@ -194,13 +195,28 @@ object DotK {
                     }
                     lw += DpWord(text, w.startTime, end, li)
                 }
+                val romanTokens = roman(li)?.trim()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }
+                if (lw.isNotEmpty() && !romanTokens.isNullOrEmpty()) {
+                    if (romanTokens.size == lw.size) {
+                        // same word count: each word keeps its own timing
+                        for (k in lw.indices) lw[k] = DpWord(romanTokens[k], lw[k].start, lw[k].end, li)
+                    } else {
+                        // the word counts differ: spread the romanized words across the line's span
+                        val s0 = lw.first().start
+                        val e0 = lw.last().end
+                        val span = max(e0 - s0, 0.3)
+                        lw.clear()
+                        val n = romanTokens.size
+                        for (k in 0 until n) lw += DpWord(romanTokens[k], s0 + span * k / n, s0 + span * (k + 1) / n, li)
+                    }
+                }
                 if (lw.isNotEmpty()) {
                     lw.first().first = true
                     lw.last().last = true
                     out += lw
                 }
             } else {
-                val tokens = line.text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+                val tokens = (roman(li)?.takeIf { it.isNotBlank() } ?: line.text).trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                 if (tokens.isEmpty()) continue
                 val s = line.time / 1000.0
                 val e = if (li + 1 < lines.size) lines[li + 1].time / 1000.0 else s + 4.0
@@ -241,12 +257,12 @@ object DotK {
     }
 
     /** For songs with only line timing: each line becomes 1-3 balanced rows that arrive together. */
-    fun buildLineUnits(lines: List<LyricsEntry>): List<DpWord> {
+    fun buildLineUnits(lines: List<LyricsEntry>, roman: (Int) -> String? = { null }): List<DpWord> {
         val out = ArrayList<DpWord>()
         for (li in lines.indices) {
             val line = lines[li]
             if (line.text.isBlank() || INSTRUMENTAL.matches(line.text)) continue
-            val text = line.text.trim()
+            val text = (roman(li)?.takeIf { it.isNotBlank() } ?: line.text).trim()
             val tokens = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
             if (tokens.isEmpty()) continue
             val n = if (text.length <= 18) 1 else if (text.length <= 36) 2 else 3

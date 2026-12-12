@@ -11,6 +11,14 @@ package com.convx.music.ui.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import com.convx.music.ui.component.hasCustomHomeBackground
+import com.convx.music.ui.component.HomeImageBackground
+import com.convx.music.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -60,23 +68,43 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val PageGrey = Color(0xFF1B1A1D)
+private val PageGlow = Color(0xFF2B2A33)
 private val CardGrey = Color(0xFF2C2B2E)
-private val TrackGrey = Color(0xFF1D1C1F)
-private val ThumbGrey = Color(0xFF3C3B3E)
-private val Rim = Color.White.copy(alpha = 0.08f)
+private val TrackGrey = Color(0xFF232226)
+private val ThumbGrey = Color(0xFF4A494E)
 
 val LocalLucidBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/** Mornye's dark grey settings page. */
+/** A page that shows the user's chosen home background when there is one, and [base] otherwise. */
 @Composable
-fun LucidGlassPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().background(PageGrey)) { content() }
+fun LucidBackdrop(base: Color, content: @Composable BoxScope.() -> Unit) {
+    val custom = hasCustomHomeBackground()
+    Box(Modifier.fillMaxSize().background(if (custom) Color.Black else base)) {
+        if (custom) HomeImageBackground()
+        content()
+    }
 }
 
-/** Mornye's grey card with a faint rim. */
+/** Mornye's dark grey settings page, with a soft glow at the top so the glass cards have something to catch. */
 @Composable
-fun Modifier.lucidGlass(shape: Shape, tint: Color = Color.Unspecified): Modifier =
-    this.clip(shape).background(CardGrey).border(0.5.dp, Rim, shape)
+fun LucidGlassPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val custom = hasCustomHomeBackground()
+    Box(modifier.fillMaxSize().background(if (custom) Color.Black else PageGrey)) {
+        if (custom) HomeImageBackground()
+        else Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to PageGlow, 0.45f to PageGrey)))
+        content()
+    }
+}
+
+/** A frosted card: translucent fill, a top-lit gradient and a bright-to-faint rim, like iOS glass. */
+@Composable
+fun Modifier.lucidGlass(shape: Shape, tint: Color = Color.Unspecified): Modifier {
+    val custom = hasCustomHomeBackground()
+    val fill = if (custom) CardGrey.copy(alpha = 0.66f) else CardGrey
+    val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.04f)))
+    val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))
+    return this.clip(shape).background(fill).background(sheen).border(0.75.dp, rim, shape)
+}
 
 /** A hairline under a settings row. */
 fun Modifier.rowDivider(): Modifier = drawBehind {
@@ -84,20 +112,46 @@ fun Modifier.rowDivider(): Modifier = drawBehind {
     drawLine(Color.White.copy(alpha = 0.07f), Offset(16.dp.toPx(), y), Offset(size.width, y), strokeWidth = 1f)
 }
 
+/** An iOS Settings style icon: white glyph on a coloured rounded square. */
+class RowIcon(val res: Int, val color: Color)
+
+@Composable
+fun LucidIconChip(icon: RowIcon) {
+    Box(
+        Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(icon.color.copy(alpha = 0.95f), icon.color.copy(alpha = 0.7f)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(icon.res), contentDescription = null,
+            colorFilter = ColorFilter.tint(Color.White), modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
 private val Pill = RoundedCornerShape(50)
 
 /**
- * Mornye's segmented control: the selected pill is a liquid-glass lens you can drag, and the labels under it
- * bend as it passes over them.
+ * Mornye's segmented control: the selected pill is a glass lens you can drag. The labels sit above the glass,
+ * so they stay sharp instead of being blurred by the lens.
  */
 @Composable
-fun LucidSegmented(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+fun LucidSegmented(
+    title: String,
+    options: List<String>,
+    selected: String,
+    icon: RowIcon? = null,
+    onSelect: (String) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().rowDivider().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(title, color = Color.White, fontSize = 16.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { LucidIconChip(icon); Spacer(Modifier.width(12.dp)) }
+            Text(title, color = Color.White, fontSize = 16.sp)
+        }
         Spacer(Modifier.height(12.dp))
         val scope = rememberCoroutineScope()
         val backdrop = rememberLayerBackdrop()
-        BoxWithConstraints(Modifier.fillMaxWidth().height(46.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp)) {
             val density = LocalDensity.current
             val n = options.size
             val segW = constraints.maxWidth / n
@@ -105,31 +159,44 @@ fun LucidSegmented(title: String, options: List<String>, selected: String, onSel
             val x = remember { Animatable(index * segW.toFloat()) }
             var dragging by remember { mutableStateOf(false) }
             LaunchedEffect(index, segW) {
-                if (!dragging) x.animateTo(index * segW.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f))
+                if (!dragging) x.animateTo(index * segW.toFloat(), spring(dampingRatio = 0.75f, stiffness = 380f))
             }
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop).clip(Pill).background(TrackGrey).border(0.5.dp, Rim, Pill)) {
-                Row(Modifier.fillMaxSize()) {
-                    options.forEach { o ->
-                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                            Text(
-                                o, color = Color.White, fontSize = 15.sp,
-                                fontWeight = if (o == selected) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        }
-                    }
-                }
-            }
+            // The track only: no text, so the lens has nothing to smear.
+            Box(
+                Modifier.fillMaxSize().layerBackdrop(backdrop).clip(Pill).background(TrackGrey)
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), Pill),
+            )
+            val thumbShape = RoundedCornerShape(50)
             Box(
                 Modifier.offset { IntOffset(x.value.roundToInt(), 0) }
-                    .width(with(density) { segW.toDp() }).fillMaxHeight().padding(2.dp)
+                    .width(with(density) { segW.toDp() }).fillMaxHeight().padding(3.dp)
                     .iosGlass(
-                        shape = Pill,
+                        shape = thumbShape,
                         style = IosGlassStyle.Regular,
                         spec = IosGlassSpec.Control,
                         backdrop = backdrop,
-                        wash = ThumbGrey.copy(alpha = 0.78f),
+                        wash = ThumbGrey.copy(alpha = 0.92f),
+                    )
+                    .border(
+                        0.75.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))),
+                        thumbShape,
                     ),
             )
+            Row(Modifier.fillMaxSize()) {
+                options.forEachIndexed { i, o ->
+                    val near = kotlin.math.abs(x.value / segW - i) < 0.5f
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Text(
+                            o,
+                            color = if (near) Color.White else Color.White.copy(alpha = 0.55f),
+                            fontSize = 15.sp,
+                            fontWeight = if (near) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
             Box(
                 Modifier.fillMaxSize()
                     .pointerInput(options, segW) {
@@ -141,7 +208,7 @@ fun LucidSegmented(title: String, options: List<String>, selected: String, onSel
                             onDragEnd = {
                                 dragging = false
                                 val i = (x.value / segW).roundToInt().coerceIn(0, n - 1)
-                                scope.launch { x.animateTo(i * segW.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f)) }
+                                scope.launch { x.animateTo(i * segW.toFloat(), spring(dampingRatio = 0.75f, stiffness = 380f)) }
                                 onSelect(options[i])
                             },
                             onDragCancel = { dragging = false },

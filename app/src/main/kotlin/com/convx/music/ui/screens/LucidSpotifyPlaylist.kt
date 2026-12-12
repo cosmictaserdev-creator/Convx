@@ -8,6 +8,7 @@ package com.convx.music.ui.screens
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -106,9 +108,14 @@ fun LucidSpotifyPlaylistScreen(
 
     val list = songs.orEmpty()
     val playable = list.mapNotNull { it.local }
+    val isPlaying = playerConnection?.isEffectivelyPlaying?.collectAsStateWithLifecycle()?.value ?: false
+    val nowId = playerConnection?.mediaMetadata?.collectAsStateWithLifecycle()?.value?.id
+    val isCurrent = nowId != null && playable.any { it.id == nowId }
+    val showPause = isCurrent && isPlaying
 
+    LucidBackdrop(AppTheme.colorScheme.background) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(AppTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp,
             bottom = insets.calculateBottomPadding() + 24.dp,
@@ -122,8 +129,10 @@ fun LucidSpotifyPlaylistScreen(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .border(0.75.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f))), RoundedCornerShape(20.dp))
                     .clickable { navController.navigateUp() }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
         item(key = "head") {
@@ -196,15 +205,16 @@ fun LucidSpotifyPlaylistScreen(
                             .clip(androidx.compose.foundation.shape.CircleShape)
                             .background(Cream)
                             .clickable(enabled = playable.isNotEmpty()) {
-                                playerConnection?.playQueue(
+                                if (isCurrent) playerConnection?.togglePlayPause()
+                                else playerConnection?.playQueue(
                                     ListQueue(items = playable.map { it.toMediaItem() }, startIndex = 0),
                                 )
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.foundation.Image(
-                            painterResource(R.drawable.play),
-                            contentDescription = "Play",
+                            painterResource(if (showPause) R.drawable.pause else R.drawable.play),
+                            contentDescription = if (showPause) "Pause" else "Play",
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black),
                             modifier = Modifier.size(30.dp),
                         )
@@ -233,6 +243,7 @@ fun LucidSpotifyPlaylistScreen(
             }
         }
     }
+    }
 }
 
 
@@ -243,6 +254,8 @@ private fun HeaderIcon(res: Int, description: String, enabled: Boolean, onClick:
             .size(48.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Color.White.copy(alpha = 0.10f))
+            .border(0.75.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f))), androidx.compose.foundation.shape.CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
