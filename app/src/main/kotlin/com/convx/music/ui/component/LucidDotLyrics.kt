@@ -165,16 +165,33 @@ private fun rememberMoodFamily(id: DotMoodId): FontFamily = remember(id) {
 
 // ------------------------------------------------------------------ shared
 
+/** "auto" lets the song pick its mood; otherwise the name of a [DotMoodId] to force. */
+val DotMoodKey = androidx.datastore.preferences.core.stringPreferencesKey("lucidDotMood")
+val DotMoodChoices: List<String> = listOf("auto") + DotMoodId.entries.map { it.name }
+
+fun dotMoodLabel(id: String): String = when (id) {
+    "auto" -> "Auto (match the song)"
+    "HIPHOP" -> "Hip hop"
+    "ROMANTIC" -> "Romantic"
+    "ROCK" -> "Rock"
+    "POP" -> "Pop"
+    "ELECTRONIC" -> "Electronic"
+    "INDIE" -> "Indie"
+    "DESI" -> "Desi"
+    "SUFI" -> "Sufi"
+    else -> id
+}
+
 class DpModel(val words: List<DpWord>, val track: DpTrack, val mood: DotMood) {
     val cube: DotK.CubeTrack by lazy { DotK.buildCube(words, track) }
 
     companion object {
-        fun of(lines: List<LyricsEntry>, romans: List<String?> = emptyList()): DpModel {
+        fun of(lines: List<LyricsEntry>, romans: List<String?> = emptyList(), forced: DotMoodId? = null): DpModel {
             // lines arrive in time order; the romanized text is looked up by line index
             val roman: (Int) -> String? = { i -> romans.getOrNull(i) }
             val hasWords = lines.any { !it.words.isNullOrEmpty() }
             val words = if (hasWords) DotK.buildWords(lines, roman) else DotK.buildLineUnits(lines, roman)
-            val mood = DotMoods.fromWords(words)
+            val mood = forced?.let { DotMoods[it] } ?: DotMoods.fromWords(words)
             val track = DotK.buildTrack(words, DotOptions(mood.motion, mood.entrances, mood.layouts))
             return DpModel(words, track, mood)
         }
@@ -189,7 +206,9 @@ class DpModel(val words: List<DpWord>, val track: DpTrack, val mood: DotMood) {
 @Composable
 private fun rememberDpModel(lines: List<LyricsEntry>): DpModel {
     val romans = lines.map { it.romanizedTextFlow.collectAsStateWithLifecycle().value }
-    return remember(lines, romans) { DpModel.of(lines, romans) }
+    val (moodPref) = rememberPreference(DotMoodKey, defaultValue = "auto")
+    val forced = DotMoodId.entries.firstOrNull { it.name == moodPref }
+    return remember(lines, romans, forced) { DpModel.of(lines, romans, forced) }
 }
 
 /** Song time in seconds, refreshed every frame. Read it inside graphicsLayer blocks, not in composition. */

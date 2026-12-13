@@ -88,10 +88,8 @@ fun LucidBackdrop(base: Color, content: @Composable BoxScope.() -> Unit) {
 /** Mornye's dark grey settings page, with a soft glow at the top so the glass cards have something to catch. */
 @Composable
 fun LucidGlassPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val custom = hasCustomHomeBackground()
-    Box(modifier.fillMaxSize().background(if (custom) Color.Black else PageGrey)) {
-        if (custom) HomeImageBackground()
-        else Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to PageGlow, 0.45f to PageGrey)))
+    Box(modifier.fillMaxSize().background(PageGrey)) {
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to PageGlow, 0.45f to PageGrey)))
         content()
     }
 }
@@ -99,8 +97,7 @@ fun LucidGlassPage(modifier: Modifier = Modifier, content: @Composable BoxScope.
 /** A frosted card: translucent fill, a top-lit gradient and a bright-to-faint rim, like iOS glass. */
 @Composable
 fun Modifier.lucidGlass(shape: Shape, tint: Color = Color.Unspecified): Modifier {
-    val custom = hasCustomHomeBackground()
-    val fill = if (custom) CardGrey.copy(alpha = 0.66f) else CardGrey
+    val fill = CardGrey
     val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.04f)))
     val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))
     return this.clip(shape).background(fill).background(sheen).border(0.75.dp, rim, shape)

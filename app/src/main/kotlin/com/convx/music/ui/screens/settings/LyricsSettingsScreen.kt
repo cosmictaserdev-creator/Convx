@@ -60,6 +60,18 @@ fun LyricsSettingsScreen(navController: NavController) {
             valueText = { lyricsStyleLabel(it) },
         )
     }
+    val (dotMood, onDotMoodChange) = rememberPreference(com.convx.music.ui.component.DotMoodKey, defaultValue = "auto")
+    var showMoodDialog by rememberSaveable { mutableStateOf(false) }
+    if (showMoodDialog) {
+        EnumDialog(
+            onDismiss = { showMoodDialog = false },
+            onSelect = { onDotMoodChange(it); showMoodDialog = false },
+            title = "Style mood",
+            current = dotMood,
+            values = com.convx.music.ui.component.DotMoodChoices,
+            valueText = { com.convx.music.ui.component.dotMoodLabel(it) },
+        )
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val credentials = remember(context) { context.getSharedPreferences("lyrics_credentials", android.content.Context.MODE_PRIVATE) }
     var paxKey by remember { mutableStateOf(credentials.getString("paxsenix_api_key", "").orEmpty()) }
@@ -99,6 +111,19 @@ fun LyricsSettingsScreen(navController: NavController) {
             ),
         ))
         LyricsFontSettings()
+        if (animationStyle == LyricsAnimationStyle.DOT_KINETIC ||
+            animationStyle == LyricsAnimationStyle.DOT_CASCADE ||
+            animationStyle == LyricsAnimationStyle.DOT_FADE
+        ) {
+            IosSettingsGroup(title = "Style mood", items = listOf(
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(com.convx.music.ui.component.dotMoodLabel(dotMood)) },
+                    description = { Text("Auto picks a mood from the song. Choose one to force its fonts, motion and layouts; it applies to the lyrics straight away.") },
+                    onClick = { showMoodDialog = true },
+                ),
+            ))
+        }
         if (animationStyle == LyricsAnimationStyle.FLAMINGO) {
             IosSettingsGroup(title = stringResource(R.string.lyrics_style_flamingo), items = listOf(
                 IosSettingsItem(
