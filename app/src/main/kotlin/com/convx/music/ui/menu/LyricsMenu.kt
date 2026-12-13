@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
 import com.convx.music.LocalDatabase
+import kotlinx.coroutines.launch
 import com.convx.music.R
 import com.convx.music.db.entities.LyricsEntity
 import com.convx.music.db.entities.SongEntity
@@ -425,6 +426,27 @@ fun LyricsMenu(
                         text = stringResource(R.string.search),
                         onClick = {
                             showSearchDialog = true
+                        }
+                    ),
+                    NewAction(
+                        icon = {
+                            SymbolIcon(symbol = sf("waveform"), contentDescription = null, size = 28.dp, tint = AppTheme.colorScheme.onSurfaceVariant)
+                        },
+                        text = "Generate",
+                        onClick = {
+                            onDismiss()
+                            val appContext = context.applicationContext
+                            val songId = mediaMetadataProvider().id
+                            val main = android.os.Handler(android.os.Looper.getMainLooper())
+                            fun say(msg: String) = main.post { Toast.makeText(appContext, msg, Toast.LENGTH_LONG).show() }
+                            say("Generating lyrics from the audio. This can take a minute.")
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                                val lrc = com.convx.music.lyrics.LucidLyricsGen.generate(appContext, songId) { say(it) }
+                                if (lrc != null) {
+                                    database.query { upsert(LyricsEntity(songId, lrc, "Generated")) }
+                                    say("Lyrics generated. Check them and fix anything wrong with Edit.")
+                                }
+                            }
                         }
                     )
                 ),
