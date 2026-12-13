@@ -72,6 +72,30 @@ fun LyricsSettingsScreen(navController: NavController) {
             valueText = { com.convx.music.ui.component.dotMoodLabel(it) },
         )
     }
+    val (genLang, onGenLangChange) = rememberPreference(com.convx.music.lyrics.GenLangKey, defaultValue = "auto")
+    val (genModel, onGenModelChange) = rememberPreference(com.convx.music.lyrics.GenModelKey, defaultValue = "best")
+    var showGenLangDialog by rememberSaveable { mutableStateOf(false) }
+    var showGenModelDialog by rememberSaveable { mutableStateOf(false) }
+    if (showGenLangDialog) {
+        EnumDialog(
+            onDismiss = { showGenLangDialog = false },
+            onSelect = { onGenLangChange(it); showGenLangDialog = false },
+            title = "Generated lyrics language",
+            current = genLang,
+            values = com.convx.music.lyrics.GenLangChoices,
+            valueText = { com.convx.music.lyrics.genLangLabel(it) },
+        )
+    }
+    if (showGenModelDialog) {
+        EnumDialog(
+            onDismiss = { showGenModelDialog = false },
+            onSelect = { onGenModelChange(it); showGenModelDialog = false },
+            title = "Generated lyrics accuracy",
+            current = genModel,
+            values = com.convx.music.lyrics.GenModelChoices,
+            valueText = { com.convx.music.lyrics.genModelLabel(it) },
+        )
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val credentials = remember(context) { context.getSharedPreferences("lyrics_credentials", android.content.Context.MODE_PRIVATE) }
     var paxKey by remember { mutableStateOf(credentials.getString("paxsenix_api_key", "").orEmpty()) }
@@ -124,6 +148,20 @@ fun LyricsSettingsScreen(navController: NavController) {
                 ),
             ))
         }
+        IosSettingsGroup(title = "Generate lyrics", items = listOf(
+            IosSettingsItem(
+                icon = painterResource(R.drawable.translate),
+                title = { Text("Language: " + com.convx.music.lyrics.genLangLabel(genLang)) },
+                description = { Text("Tell it what the song is sung in. Auto-detect often picks the wrong language on music. Latin letters writes Hindi, Punjabi or Urdu in Roman script.") },
+                onClick = { showGenLangDialog = true },
+            ),
+            IosSettingsItem(
+                icon = painterResource(R.drawable.speed),
+                title = { Text("Accuracy: " + com.convx.music.lyrics.genModelLabel(genModel)) },
+                description = { Text("Best accuracy is slower but gets more words right on songs.") },
+                onClick = { showGenModelDialog = true },
+            ),
+        ))
         if (animationStyle == LyricsAnimationStyle.FLAMINGO) {
             IosSettingsGroup(title = stringResource(R.string.lyrics_style_flamingo), items = listOf(
                 IosSettingsItem(

@@ -14,6 +14,7 @@ import com.convx.music.constants.OpenRouterBaseUrlKey
 import com.convx.music.ai.AiDefaults
 import com.convx.music.utils.dataStore
 import com.convx.music.utils.get
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -34,6 +35,57 @@ import java.util.concurrent.TimeUnit
  * Apple Music styles already read. Speech recognition on sung audio is imperfect, so the text should be
  * checked and can be corrected with the lyrics Edit option.
  */
+/** Language hint for generated lyrics: "auto", an ISO code such as "hi", or a code plus "-latin" for Roman letters. */
+val GenLangKey = stringPreferencesKey("lucidGenLang")
+
+/** "best" uses whisper-large-v3, "fast" the quicker turbo model. */
+val GenModelKey = stringPreferencesKey("lucidGenModel")
+
+val GenLangChoices = listOf(
+    "auto", "en", "hi", "hi-latin", "pa", "pa-latin", "ur", "ur-latin", "bn", "ta", "te", "mr", "gu",
+    "es", "pt", "fr", "de", "it", "ko", "ja", "zh", "ar", "ru", "tr", "id",
+)
+
+fun genLangLabel(code: String): String = when (code) {
+    "auto" -> "Auto-detect"
+    "en" -> "English"
+    "hi" -> "Hindi (Devanagari)"
+    "hi-latin" -> "Hindi (Latin letters)"
+    "pa" -> "Punjabi (Gurmukhi)"
+    "pa-latin" -> "Punjabi (Latin letters)"
+    "ur" -> "Urdu (Arabic script)"
+    "ur-latin" -> "Urdu (Latin letters)"
+    "bn" -> "Bengali"
+    "ta" -> "Tamil"
+    "te" -> "Telugu"
+    "mr" -> "Marathi"
+    "gu" -> "Gujarati"
+    "es" -> "Spanish"
+    "pt" -> "Portuguese"
+    "fr" -> "French"
+    "de" -> "German"
+    "it" -> "Italian"
+    "ko" -> "Korean"
+    "ja" -> "Japanese"
+    "zh" -> "Chinese"
+    "ar" -> "Arabic"
+    "ru" -> "Russian"
+    "tr" -> "Turkish"
+    "id" -> "Indonesian"
+    else -> code
+}
+
+val GenModelChoices = listOf("best", "fast")
+fun genModelLabel(code: String) = if (code == "fast") "Fast (turbo)" else "Best accuracy (large-v3)"
+
+/** Whisper has no setting for the writing system, so a short sample in Roman letters nudges it to use them. */
+private fun latinPrompt(code: String): String? = when (code) {
+    "hi" -> "Yeh ek gaana hai. Hum Roman Hindi mein likhte hain, jaise: tum mere paas ho, dil se dil tak."
+    "pa" -> "Eh ik Punjabi gaana hai. Asi Roman Punjabi vich likhde haan, jivein: tu mere kol hai, dil naal dil."
+    "ur" -> "Yeh ek gaana hai. Hum Roman Urdu mein likhte hain, jaise: tum mere paas ho, dil se dil tak."
+    else -> null
+}
+
 object LucidLyricsGen {
     /** Groq's file limit on the free tier. */
     private const val MAX_BYTES = 24L * 1024 * 1024
@@ -60,7 +112,15 @@ object LucidLyricsGen {
                 return@withContext null
             }
             val url = base.replace("/chat/completions", "/audio/transcriptions")
-            val model = if (url.contains("groq")) "whisper-large-v3-turbo" else "whisper-1"
+            val quality = app.dataStore.get(GenModelKey, "best")
+            val langChoice = app.dataStore.get(GenLangKey, "auto")
+            val model = when {
+                !url.contains("groq") -> "whisper-1"
+                quality == "fast" -> "whisper-large-v3-turbo"
+                else -> "whisper-large-v3"
+            }
+            val langCode = langChoice.substringBefore("-latin")
+            val prompt = if (langChoice.endsWith("-latin")) latinPrompt(langCode) else null
 
             val uri = try { Uri.parse(songId) } catch (e: Exception) { null }
             if (uri == null || uri.scheme != "content") {
@@ -96,6 +156,10 @@ object LucidLyricsGen {
                 .addFormDataPart("model", model)
                 .addFormDataPart("response_format", "verbose_json")
                 .addFormDataPart("temperature", "0")
+                .apply {
+                    if (langChoice != "auto") addFormDataPart("language", langCode)
+                    if (prompt != null) addFormDataPart("prompt", prompt)
+                }
                 .addFormDataPart("timestamp_granularities[]", "word")
                 .addFormDataPart("timestamp_granularities[]", "segment")
                 .build()
@@ -136,22 +200,40 @@ object LucidLyricsGen {
         }
         val out = StringBuilder()
         var wi = 0
+        var lastLineStart = -1.0
+        var lastText = ""
+        var repeats = 0
         for (i in 0 until segs.length()) {
             val s = segs.getJSONObject(i)
             val text = s.optString("text").trim()
-            if (text.isEmpty() || s.optDouble("no_speech_prob", 0.0) > 0.6) continue
             val start = s.optDouble("start", 0.0)
             val end = s.optDouble("end", start)
+            // Consume this segment's words first, so the word cursor stays in step even for dropped lines.
             val inLine = ArrayList<W>()
             while (wi < words.size && words[wi].start < end - 0.001) {
                 if (words[wi].start >= start - 0.05) inLine += words[wi]
                 wi++
             }
-            out.append('[').append(stamp(start)).append(']')
+            if (text.isEmpty()) continue
+            // Whisper marks lines it is unsure about; lines it loops or invents over music are the usual ones.
+            if (s.optDouble("no_speech_prob", 0.0) > 0.6) continue
+            if (s.optDouble("compression_ratio", 0.0) > 2.4) continue
+            if (s.optDouble("avg_logprob", 0.0) < -1.3) continue
+            // A line said again and again in a row is a loop, not a chorus: keep the first two.
+            if (text.equals(lastText, ignoreCase = true)) repeats++ else { repeats = 0; lastText = text }
+            if (repeats >= 2) continue
+
+            // Times only ever move forward, so the highlighted line can never get stuck or jump back.
+            var cursor = maxOf(start, lastLineStart + 0.05)
+            val lineStart = if (inLine.isNotEmpty()) maxOf(inLine.first().start, cursor) else cursor
+            lastLineStart = lineStart
+            out.append('[').append(stamp(lineStart)).append(']')
             if (inLine.isNotEmpty()) {
+                cursor = lineStart
                 inLine.forEachIndexed { k, w ->
+                    cursor = maxOf(cursor, w.start)
                     if (k > 0) out.append(' ')
-                    out.append('<').append(stamp(w.start)).append('>').append(w.text)
+                    out.append('<').append(stamp(cursor)).append('>').append(w.text)
                 }
             } else out.append(text)
             out.append('\n')
