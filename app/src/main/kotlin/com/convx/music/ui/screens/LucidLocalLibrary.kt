@@ -205,10 +205,17 @@ fun LucidLocalLibraryScreen(
     var missing by remember { mutableStateOf<List<Song>>(emptyList()) }
     var removeFolder by remember { mutableStateOf<String?>(null) }
     var fixing by remember { mutableStateOf(false) }
+    var watchReport by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(songs.size) {
+        if (songs.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { VanishWatch.run(context, songs) } }
+    }
 
     fun removeEntries(list: List<Song>, done: String) {
         scope.launch {
-            withContext(Dispatchers.IO) { list.forEach { s -> database.query { delete(s.song) } } }
+            withContext(Dispatchers.IO) {
+                list.forEach { s -> database.query { delete(s.song) } }
+                runCatching { VanishWatch.forget(context, list.map { it.song.id }) }
+            }
             Toast.makeText(context, done, Toast.LENGTH_SHORT).show()
         }
     }
@@ -297,6 +304,9 @@ fun LucidLocalLibraryScreen(
                         ).show()
                     }
                 }
+                ActionRow("Check for vanished songs", Blue, RowIcon(R.drawable.search, Color(0xFF30D158))) {
+                    scope.launch { watchReport = withContext(Dispatchers.IO) { VanishWatch.run(context, songs) } }
+                }
                 ActionRow("Clear Library", Red, RowIcon(R.drawable.delete, Color(0xFFFF453A))) { confirm = "clear" }
             }
 
@@ -371,6 +381,15 @@ fun LucidLocalLibraryScreen(
         ) { val all = songs; confirm = null; removeEntries(all, "Library cleared") }
     }
 
+    watchReport?.let { report ->
+        AlertDialog(
+            onDismissRequest = { watchReport = null },
+            containerColor = CardBg,
+            title = { Text("Vanished songs", color = Color.White) },
+            text = { Text(report, color = Dim, fontSize = 13.sp, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { watchReport = null }) { Text("Close", color = Blue) } },
+        )
+    }
     removeFolder?.let { path ->
         Confirm(
             "Stop scanning this folder?",
