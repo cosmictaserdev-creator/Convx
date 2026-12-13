@@ -77,10 +77,12 @@ fun buildLibraryMixes(
     /** Ranked by how much it is played, a little daily variety, and at most [ARTIST_SHARE] of the mix per artist. */
     fun pick(pool: List<Song>, salt: String, capArtists: Boolean = true): List<Song> {
         val rnd = Random(day xor salt.hashCode())
-        val ranked = pool.sortedByDescending { s ->
+        // Each song's score is worked out once. Drawing a new random number on every comparison made the
+        // sort inconsistent and crashed it.
+        val ranked = pool.map { s ->
             val play = if (heard(s) > 0 && maxPlays > 0) 2.5 * ln(1 + heard(s)) / ln(1 + maxPlays) else 0.0
-            play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 0.8
-        }
+            s to (play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 0.8)
+        }.sortedByDescending { it.second }.map { it.first }
         if (!capArtists) return ranked.take(TARGET_SONGS)
         val cap = maxOf(2, (TARGET_SONGS * ARTIST_SHARE).toInt())
         val perArtist = HashMap<String, Int>()
