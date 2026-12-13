@@ -46,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -257,6 +258,7 @@ fun LucidHomeScreen(navController: NavController) {
     val newest = remember(added) { added.asReversed().take(20) }
 
     // How much each song was played in the last 90 days (the last two weeks count double), and before that.
+    var mixNote by remember { mutableStateOf("") }
     val mixes by produceState<List<LibMix>>(emptyList(), added, events, genreTags) {
         value = kotlinx.coroutines.withContext(Dispatchers.Default) {
             val now = LocalDateTime.now()
@@ -268,7 +270,24 @@ fun LucidHomeScreen(navController: NavController) {
                 if (age < 90) plays[id] = (plays[id] ?: 0.0) + if (age < 14) 2.0 else 1.0
                 else past[id] = (past[id] ?: 0.0) + 1.0
             }
-            runCatching { buildLibraryMixes(added, plays, past, genreTags) }.getOrDefault(emptyList())
+            try {
+                buildLibraryMixes(added, plays, past, genreTags).also {
+                    mixNote = if (it.isEmpty()) "No mix could be made from ${added.size} songs (Lucid needs 30 songs, and 20 for each mix)." else ""
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                try {
+                    buildLibraryMixes(added, plays, past, emptyMap()).also {
+                        mixNote = "Genre mixes were skipped (${e.javaClass.simpleName}: ${e.message})."
+                    }
+                } catch (e2: kotlinx.coroutines.CancellationException) {
+                    throw e2
+                } catch (e2: Throwable) {
+                    mixNote = "Top Picks failed (${e2.javaClass.simpleName}: ${e2.message})."
+                    emptyList()
+                }
+            }
         }
     }
 
@@ -322,13 +341,17 @@ fun LucidHomeScreen(navController: NavController) {
         }
         orderedIds(order).filter { it !in hiddenSet }.forEach { id ->
             when (id) {
-                "top_picks" -> if (mixes.isNotEmpty()) item(key = id) {
+                "top_picks" -> if (mixes.isEmpty() && mixNote.isNotEmpty() && added.isNotEmpty()) item(key = id) {
+                    Header("Top Picks for You")
+                    Text(mixNote, color = Dim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                } else if (mixes.isNotEmpty()) item(key = id) {
                     Header("Top Picks for You")
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         itemsIndexed(mixes) { i, m ->
                             MixBanner(m, seeds.getOrElse(i) { 0L }, bannerWidth, phase) { play(m.songs, 0, m.title) }
                         }
                     }
+                    if (mixNote.isNotEmpty()) Text(mixNote, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
                 }
                 "recent" -> if (recent.isNotEmpty()) item(key = id) {
                     Header("Recently Played")
