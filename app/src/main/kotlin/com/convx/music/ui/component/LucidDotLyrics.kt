@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.convx.music.LocalPlayerConnection
 import com.convx.music.R
 import com.convx.music.constants.VisualizerDelayKey
 import com.convx.music.constants.VisualizerEnabledKey
@@ -205,7 +206,10 @@ class DpModel(val words: List<DpWord>, val track: DpTrack, val mood: DotMood) {
  */
 @Composable
 private fun rememberDpModel(lines: List<LyricsEntry>): DpModel {
-    val romans = lines.map { it.romanizedTextFlow.collectAsStateWithLifecycle().value }
+    val allRomans = lines.map { it.romanizedTextFlow.collectAsStateWithLifecycle().value }
+    // "Romanize current track" in the lyrics menu: when it is off, show the original script, as the other styles do.
+    val song = LocalPlayerConnection.current?.currentSong?.collectAsStateWithLifecycle()?.value
+    val romans = if (song?.romanizeLyrics ?: true) allRomans else emptyList()
     val (moodPref) = rememberPreference(DotMoodKey, defaultValue = "auto")
     val forced = DotMoodId.entries.firstOrNull { it.name == moodPref }
     return remember(lines, romans, forced) { DpModel.of(lines, romans, forced) }
