@@ -72,6 +72,42 @@ fun LyricsSettingsScreen(navController: NavController) {
             valueText = { com.convx.music.ui.component.dotMoodLabel(it) },
         )
     }
+    val (dotFontMode, onDotFontModeChange) = rememberPreference(com.convx.music.ui.component.DotFontModeKey, defaultValue = "mood")
+    val (dotFontPick, onDotFontPickChange) = rememberPreference(com.convx.music.ui.component.DotFontPickKey, defaultValue = "katmandu")
+    val (dotAccent, onDotAccentChange) = rememberPreference(com.convx.music.ui.component.DotAccentKey, defaultValue = "random")
+    var showFontModeDialog by rememberSaveable { mutableStateOf(false) }
+    var showFontPickDialog by rememberSaveable { mutableStateOf(false) }
+    var showAccentDialog by rememberSaveable { mutableStateOf(false) }
+    if (showFontModeDialog) {
+        EnumDialog(
+            onDismiss = { showFontModeDialog = false },
+            onSelect = { onDotFontModeChange(it); showFontModeDialog = false },
+            title = "Devanagari font",
+            current = dotFontMode,
+            values = com.convx.music.ui.component.DotFontModeChoices,
+            valueText = { com.convx.music.ui.component.dotFontModeLabel(it) },
+        )
+    }
+    if (showFontPickDialog) {
+        EnumDialog(
+            onDismiss = { showFontPickDialog = false },
+            onSelect = { onDotFontPickChange(it); showFontPickDialog = false },
+            title = "Devanagari font",
+            current = dotFontPick,
+            values = com.convx.music.ui.component.DevFonts.ids,
+            valueText = { com.convx.music.ui.component.DevFonts.label(it) },
+        )
+    }
+    if (showAccentDialog) {
+        EnumDialog(
+            onDismiss = { showAccentDialog = false },
+            onSelect = { onDotAccentChange(it); showAccentDialog = false },
+            title = "Album colour word",
+            current = dotAccent,
+            values = com.convx.music.ui.component.DotAccentChoices,
+            valueText = { com.convx.music.ui.component.dotAccentLabel(it) },
+        )
+    }
     val (genLang, onGenLangChange) = rememberPreference(com.convx.music.lyrics.GenLangKey, defaultValue = "auto")
     val (genModel, onGenModelChange) = rememberPreference(com.convx.music.lyrics.GenModelKey, defaultValue = "best")
     var showGenLangDialog by rememberSaveable { mutableStateOf(false) }
@@ -126,28 +162,56 @@ fun LyricsSettingsScreen(navController: NavController) {
     }
 
     SettingsPage(navController = navController, title = stringResource(R.string.lyrics), horizontalPadding = 16.dp) {
-        IosSettingsGroup(title = stringResource(R.string.lyrics_animation_style), items = listOf(
-            IosSettingsItem(
-                icon = painterResource(R.drawable.lyrics),
-                title = { Text(lyricsStyleLabel(animationStyle)) },
-                description = { Text(stringResource(R.string.lyrics_centered_scroll_description)) },
-                onClick = { showStyleDialog = true },
-            ),
-        ))
-        LyricsFontSettings()
-        if (animationStyle == LyricsAnimationStyle.DOT_KINETIC ||
+        val isDotStyle = animationStyle == LyricsAnimationStyle.DOT_KINETIC ||
             animationStyle == LyricsAnimationStyle.DOT_CASCADE ||
             animationStyle == LyricsAnimationStyle.DOT_FADE
-        ) {
-            IosSettingsGroup(title = "Style mood", items = listOf(
+        IosSettingsGroup(title = stringResource(R.string.lyrics_animation_style), items = buildList<IosSettingsItem> {
+            add(
                 IosSettingsItem(
                     icon = painterResource(R.drawable.lyrics),
-                    title = { Text(com.convx.music.ui.component.dotMoodLabel(dotMood)) },
-                    description = { Text("Auto picks a mood from the song. Choose one to force its fonts, motion and layouts; it applies to the lyrics straight away.") },
-                    onClick = { showMoodDialog = true },
+                    title = { Text(lyricsStyleLabel(animationStyle)) },
+                    description = { Text(stringResource(R.string.lyrics_centered_scroll_description)) },
+                    onClick = { showStyleDialog = true },
                 ),
-            ))
-        }
+            )
+            if (isDotStyle) {
+                add(
+                    IosSettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text("Style mood: " + com.convx.music.ui.component.dotMoodLabel(dotMood)) },
+                        description = { Text("Auto picks a mood from the song. Choose one to force its fonts, motion and layouts; it applies to the lyrics straight away.") },
+                        onClick = { showMoodDialog = true },
+                    ),
+                )
+                add(
+                    IosSettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text("Devanagari font: " + com.convx.music.ui.component.dotFontModeLabel(dotFontMode)) },
+                        description = { Text("Applies to Hindi, Marathi and other Devanagari words shown in their own script (turn Romanize off for the song). Random per song or per line picks from the six bundled fonts. Latin and Gurmukhi words keep the mood's font.") },
+                        onClick = { showFontModeDialog = true },
+                    ),
+                )
+                if (dotFontMode == "manual") {
+                    add(
+                        IosSettingsItem(
+                            icon = painterResource(R.drawable.lyrics),
+                            title = { Text("Font: " + com.convx.music.ui.component.DevFonts.label(dotFontPick)) },
+                            description = { Text("Katmandu, Noorisha, Ganga, CV Bihani, Chandra Head or Annapurna.") },
+                            onClick = { showFontPickDialog = true },
+                        ),
+                    )
+                }
+                add(
+                    IosSettingsItem(
+                        icon = painterResource(R.drawable.lyrics),
+                        title = { Text("Album colour word: " + com.convx.music.ui.component.dotAccentLabel(dotAccent)) },
+                        description = { Text("One word of each line takes a bright colour from the song's cover. Random picks a word of the line; the other choice uses the big word.") },
+                        onClick = { showAccentDialog = true },
+                    ),
+                )
+            }
+        })
+        LyricsFontSettings()
         IosSettingsGroup(title = "Generate lyrics", items = listOf(
             IosSettingsItem(
                 icon = painterResource(R.drawable.translate),

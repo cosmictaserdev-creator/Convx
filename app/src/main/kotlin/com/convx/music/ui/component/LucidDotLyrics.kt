@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.DoubleState
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +47,10 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -64,6 +69,7 @@ import com.convx.music.constants.VisualizerEnabledKey
 import com.convx.music.lyrics.LyricsEntry
 import com.convx.music.playback.audio.LiveSpectrum
 import com.convx.music.utils.rememberPreference
+import coil3.toBitmap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -294,7 +300,7 @@ private val FADE_SCRIPT = FontFamily.Cursive
  * the bass when the live visualizer is on.
  */
 @Composable
-fun DotFadeLyrics(
+private fun DotFadeLyricsBody(
     lines: List<LyricsEntry>,
     positionMs: () -> Long,
     ink: Color,
@@ -361,21 +367,26 @@ private fun FadeCard(
                     val indic = DotK.isIndic(word.text)
                     val lead = model.track.motion[i].lead
                     val glow = !out && i == active
+                    val ds = LocalDotStyle.current
+                    val dev = if (indic) ds.devFont(card.from) else null
+                    val tintC = ds.tint(i, card.from, card.to, card.hero, model.words)
                     val base = TextStyle(
-                        fontFamily = if (indic) FontFamily.Default else if (row.tier == 0) FADE_SCRIPT else FADE_SERIF,
+                        fontFamily = dev?.family ?: if (indic) FontFamily.Default else if (row.tier == 0) FADE_SCRIPT else FADE_SERIF,
                         fontStyle = if (row.tier == 1 && !indic) FontStyle.Italic else FontStyle.Normal,
                         fontWeight = when {
+                            dev != null -> FontWeight.Normal
                             row.tier == 0 -> FontWeight.Normal
                             row.tier == 1 && row.heavy -> FontWeight.SemiBold
                             else -> FontWeight.Medium
                         },
                         fontSize = with(density) { sizePx.toSp() },
                         letterSpacing = if (row.tier == 2 && !indic) 0.32.em else 0.em,
-                        color = if (row.tier == 2) ink.copy(alpha = ink.alpha * 0.78f) else ink,
-                        shadow = if (glow) Shadow(accent, Offset.Zero, (1.6f + 1.4f * breath) * vmin) else null,
+                        color = tintC ?: if (row.tier == 2) ink.copy(alpha = ink.alpha * 0.78f) else ink,
+                        shadow = if (glow) Shadow(tintC ?: accent, Offset.Zero, (1.6f + 1.4f * breath) * vmin) else null,
                     )
                     Text(
-                        text = if (row.tier == 2 && !indic) word.text.uppercase() else word.text,
+                        text = if (dev != null) Preeti.convert(word.text, dev.missing)
+                        else if (row.tier == 2 && !indic) word.text.uppercase() else word.text,
                         style = base,
                         maxLines = 1,
                         softWrap = false,
@@ -392,6 +403,131 @@ private fun FadeCard(
         }
     }
 }
+
+
+// ------------------------------------------------------------------ FONT + ACCENT SETTINGS
+
+val DotFontModeKey = androidx.datastore.preferences.core.stringPreferencesKey("lucidDotFontMode")
+val DotFontPickKey = androidx.datastore.preferences.core.stringPreferencesKey("lucidDotFontPick")
+val DotAccentKey = androidx.datastore.preferences.core.stringPreferencesKey("lucidDotAccent")
+
+val DotFontModeChoices = listOf("mood", "song", "line", "manual")
+fun dotFontModeLabel(id: String) = when (id) {
+    "song" -> "Random per song"
+    "line" -> "Random per line"
+    "manual" -> "Manual"
+    else -> "Mood's own font"
+}
+
+val DotAccentChoices = listOf("random", "focal", "off")
+fun dotAccentLabel(id: String) = when (id) {
+    "focal" -> "The big word of each line"
+    "off" -> "Off"
+    else -> "A random word of each line"
+}
+
+/** What the three Dot styles need beyond the lyrics: a Devanagari font choice and one album-coloured word. */
+class DotStyle(
+    private val fontMode: String,
+    private val fontPick: String,
+    private val accentMode: String,
+    val art: Color?,
+    private val seed: Int,
+) {
+    /** The Devanagari font for a card or line (`unit` is its first word), or null to keep the mood's font. */
+    fun devFont(unit: Int): DevFont? = when (fontMode) {
+        "manual" -> DevFonts.byId(fontPick)
+        "song" -> DevFonts.all[Math.floorMod(seed, DevFonts.all.size)]
+        "line" -> DevFonts.all[Math.floorMod(seed + unit * 31 + 7, DevFonts.all.size)]
+        else -> null
+    }
+
+    /** The album colour when word `i` is the one picked for the bar `from..to`, else null. */
+    fun tint(i: Int, from: Int, to: Int, hero: Int, words: List<DpWord>): Color? {
+        val c = art ?: return null
+        if (accentMode == "off") return null
+        val pick = if (accentMode == "focal") hero else {
+            val cands = (from..to).filter { it in words.indices && !DotK.isFiller(words[it].text) && DotK.glyphUnits(words[it].text) >= 3.0 }
+            if (cands.isEmpty()) hero
+            else cands[Math.floorMod(DotK.hash32(from, words[from].text).toInt(), cands.size)]
+        }
+        return if (i == pick) c else null
+    }
+
+    companion object { val Off = DotStyle("mood", "katmandu", "off", null, 0) }
+}
+
+val LocalDotStyle = compositionLocalOf { DotStyle.Off }
+
+/** A bright colour taken from the current song's cover, or null until it is read. */
+@Composable
+private fun rememberArtAccent(): Color? {
+    val context = LocalContext.current
+    val playerConnection = LocalPlayerConnection.current ?: return null
+    val meta by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val url = meta?.thumbnailUrl
+    val color by produceState<Color?>(null, url) {
+        value = null
+        if (url == null) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val loader = coil3.ImageLoader(context)
+                val req = coil3.request.ImageRequest.Builder(context).data(url).allowHardware(false).build()
+                val bmp = loader.execute(req).image?.let { it.toBitmap() }
+                if (bmp == null) null else {
+                    val pal = androidx.palette.graphics.Palette.from(bmp).generate()
+                    val rgb = pal.vibrantSwatch?.rgb ?: pal.lightVibrantSwatch?.rgb ?: pal.mutedSwatch?.rgb
+                        ?: pal.dominantSwatch?.rgb
+                    if (rgb == null) null else brighten(Color(rgb))
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    return color
+}
+
+/** The lyrics sit on a dark, blurred cover, so a dull colour is lifted until it reads. */
+private fun brighten(c: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+    hsv[1] = max(hsv[1], 0.55f)
+    hsv[2] = max(hsv[2], 0.92f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+@Composable
+private fun ProvideDotStyle(lines: List<LyricsEntry>, content: @Composable () -> Unit) {
+    val (fontMode) = rememberPreference(DotFontModeKey, defaultValue = "mood")
+    val (fontPick) = rememberPreference(DotFontPickKey, defaultValue = "katmandu")
+    val (accentMode) = rememberPreference(DotAccentKey, defaultValue = "random")
+    val art = if (accentMode == "off") null else rememberArtAccent()
+    val seed = remember(lines) {
+        var h = lines.size
+        for (l in lines.take(6)) h = h * 31 + l.text.hashCode()
+        h
+    }
+    val style = remember(fontMode, fontPick, accentMode, art, seed) { DotStyle(fontMode, fontPick, accentMode, art, seed) }
+    CompositionLocalProvider(LocalDotStyle provides style, content = content)
+}
+
+@Composable
+fun DotFadeLyrics(
+    lines: List<LyricsEntry>, positionMs: () -> Long, ink: Color, accent: Color, modifier: Modifier = Modifier,
+) = ProvideDotStyle(lines) { DotFadeLyricsBody(lines, positionMs, ink, accent, modifier) }
+
+@Composable
+fun DotCascadeLyrics(
+    lines: List<LyricsEntry>, fontFamily: FontFamily, positionMs: () -> Long, ink: Color, accent: Color,
+    modifier: Modifier = Modifier,
+) = ProvideDotStyle(lines) { DotCascadeLyricsBody(lines, fontFamily, positionMs, ink, accent, modifier) }
+
+@Composable
+fun DotKineticLyrics(
+    lines: List<LyricsEntry>, fontFamily: FontFamily, positionMs: () -> Long, ink: Color, accent: Color,
+    modifier: Modifier = Modifier,
+) = ProvideDotStyle(lines) { DotKineticLyricsBody(lines, fontFamily, positionMs, ink, accent, modifier) }
 
 // ------------------------------------------------------------------ CASCADE
 
@@ -426,7 +562,7 @@ private const val GONE = 2
  * Words arrive letter by letter. The hero word is hollow with a small handwritten copy.
  */
 @Composable
-fun DotCascadeLyrics(
+private fun DotCascadeLyricsBody(
     lines: List<LyricsEntry>,
     fontFamily: FontFamily,
     positionMs: () -> Long,
@@ -562,7 +698,7 @@ private fun CubeFace(
                     val shown = if (state == FRONT) active else Int.MAX_VALUE
                     Row(horizontalArrangement = Arrangement.spacedBy(with(density) { (sizePx * 0.26f).toDp() })) {
                         for (i in cr.row.from..cr.row.to) {
-                            CascadeWord(model, i, cr, sizePx, shown, state == FRONT, time, fontFamily, ink, accent)
+                            CascadeWord(model, i, cr, sizePx, shown, state == FRONT, time, fontFamily, ink, accent, line.from, line.to, line.rows.first().hero)
                         }
                     }
                 }
@@ -597,7 +733,7 @@ private fun splitLetters(text: String): List<String> {
 @Composable
 private fun CascadeWord(
     model: DpModel, i: Int, cr: DotK.CubeRow, sizePx: Float, active: Int, live: Boolean, time: DoubleState,
-    fontFamily: FontFamily, ink: Color, accent: Color,
+    fontFamily: FontFamily, ink: Color, accent: Color, lineFrom: Int, lineTo: Int, lineHero: Int,
 ) {
     val density = LocalDensity.current
     val word = model.words[i]
@@ -605,15 +741,19 @@ private fun CascadeWord(
     val hero = i == cr.hero
     val indic = DotK.isIndic(word.text)
     val tier = cr.row.tier
+    val ds = LocalDotStyle.current
+    val dev = if (indic) ds.devFont(lineFrom) else null
+    val tintC = ds.tint(i, lineFrom, lineTo, lineHero, model.words)
+    val shownText = if (dev != null) Preeti.convert(word.text, dev.missing) else word.text
     val base = TextStyle(
-        fontFamily = fontFamily,
-        fontWeight = if (tier == 0 || cr.row.heavy) FontWeight.Black else FontWeight.Bold,
+        fontFamily = dev?.family ?: fontFamily,
+        fontWeight = if (dev != null) FontWeight.Normal else if (tier == 0 || cr.row.heavy) FontWeight.Black else FontWeight.Bold,
         fontSize = with(density) { sizePx.toSp() },
         letterSpacing = if (indic) 0.em else if (tier == 2) 0.06.em else (-0.02).em,
-        color = if (tier == 2) ink.copy(alpha = ink.alpha * 0.75f) else ink,
-        shadow = Shadow(ink.copy(alpha = 0.28f), Offset.Zero, sizePx * 0.35f),
+        color = tintC ?: if (tier == 2) ink.copy(alpha = ink.alpha * 0.75f) else ink,
+        shadow = Shadow((tintC ?: ink).copy(alpha = 0.28f), Offset.Zero, sizePx * 0.35f),
     )
-    val style = if (hero) base.copy(color = accent, drawStyle = Stroke(width = sizePx * 0.035f), shadow = null) else base
+    val style = if (hero) base.copy(color = tintC ?: accent, drawStyle = Stroke(width = sizePx * 0.035f), shadow = null) else base
     val popping = live && i == active
     val letters = remember(word.text) { splitLetters(word.text) }
     // The word starts `lead` before it is sung; its letters pop in across that lead and a moment more.
@@ -645,7 +785,7 @@ private fun CascadeWord(
                 }
             }
         } else {
-            Text(text = word.text, style = style, maxLines = 1, softWrap = false)
+            Text(text = shownText, style = style, maxLines = 1, softWrap = false)
         }
         if (hero && !indic && (i <= active)) {
             Text(
@@ -747,7 +887,7 @@ private fun Modifier.verticalText(flip: Boolean) = layout { measurable, _ ->
  * face, case, motion and which entrances and layouts are used.
  */
 @Composable
-fun DotKineticLyrics(
+private fun DotKineticLyricsBody(
     lines: List<LyricsEntry>,
     fontFamily: FontFamily,
     positionMs: () -> Long,
@@ -832,14 +972,16 @@ fun DotKineticLyrics(
                     }
                     val ghostText = model.words[card.ghost].text
                     val ghostIndic = DotK.isIndic(ghostText)
-                    val ghostShown = if (mood.upper && !ghostIndic) ghostText.uppercase() else ghostText
+                    val ghostDev = if (ghostIndic) LocalDotStyle.current.devFont(card.from) else null
+                    val ghostShown = if (ghostDev != null) Preeti.convert(ghostText, ghostDev.missing)
+                    else if (mood.upper && !ghostIndic) ghostText.uppercase() else ghostText
                     val gk = if (mood.condensed) 0.5f else 0.66f
                     val ghostSize = min(44f * vmin, 1.2f * w / (DotK.glyphUnits(ghostText).toFloat() * gk))
                     Text(
                         text = ghostShown,
                         style = TextStyle(
-                            fontFamily = moodFont,
-                            fontWeight = mood.heavy,
+                            fontFamily = ghostDev?.family ?: moodFont,
+                            fontWeight = if (ghostDev != null) FontWeight.Normal else mood.heavy,
                             fontSize = with(density) { ghostSize.toSp() },
                             letterSpacing = if (ghostIndic) 0.em else (-0.03).em,
                             color = ink.copy(alpha = 0.1f),
@@ -941,16 +1083,19 @@ private fun KineticCard(
         val mo = track.motion[i]
         val indic = DotK.isIndic(word.text)
         val isHero = i == card.hero
+        val ds = LocalDotStyle.current
+        val dev = if (indic) ds.devFont(card.from) else null
+        val tintC = ds.tint(i, card.from, card.to, card.hero, words)
         val upper = mood.upper && !indic
-        val shown = if (upper) word.text.uppercase() else word.text
-        val heroColor = accent
+        val shown = if (dev != null) Preeti.convert(word.text, dev.missing) else if (upper) word.text.uppercase() else word.text
+        val heroColor = tintC ?: accent
         val baseColor = when {
             row.tier == 2 -> ink.copy(alpha = ink.alpha * 0.7f)
             else -> ink.copy(alpha = ink.alpha * 0.96f)
         }
         val style = TextStyle(
-            fontFamily = family,
-            fontWeight = if (row.tier == 0 || row.heavy) mood.heavy else mood.weight,
+            fontFamily = dev?.family ?: family,
+            fontWeight = if (dev != null) FontWeight.Normal else if (row.tier == 0 || row.heavy) mood.heavy else mood.weight,
             fontStyle = if (mood.italic && !indic) FontStyle.Italic else FontStyle.Normal,
             fontSize = with(density) { sizePx.toSp() },
             letterSpacing = when {
@@ -959,12 +1104,12 @@ private fun KineticCard(
                 else -> mood.tracking.em
             },
             color = when {
-                echo -> if (isHero) heroColor else ink.copy(alpha = 0.9f)
-                isHero -> heroColor
+                echo -> if (isHero || tintC != null) heroColor else ink.copy(alpha = 0.9f)
+                isHero || tintC != null -> heroColor
                 else -> baseColor
             },
             drawStyle = if (echo) Stroke(width = 1f * density.density) else null,
-            shadow = if (!echo && isHero && mood.glow) Shadow(heroColor.copy(alpha = 0.55f), Offset.Zero, sizePx * 0.35f) else null,
+            shadow = if (!echo && (isHero || tintC != null) && mood.glow) Shadow(heroColor.copy(alpha = 0.55f), Offset.Zero, sizePx * 0.35f) else null,
         )
         val held = isHero && mo.hold > 0
         val originX = when (card.align) { 0 -> 0f; 2 -> 1f; else -> 0.5f }
