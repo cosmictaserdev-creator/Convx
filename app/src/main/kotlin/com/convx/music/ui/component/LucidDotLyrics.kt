@@ -69,6 +69,7 @@ import com.convx.music.constants.VisualizerEnabledKey
 import com.convx.music.lyrics.LyricsEntry
 import com.convx.music.playback.audio.LiveSpectrum
 import com.convx.music.utils.rememberPreference
+import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlin.math.max
 import kotlin.math.min
@@ -214,7 +215,7 @@ class DpModel(val words: List<DpWord>, val track: DpTrack, val mood: DotMood) {
 private fun rememberDpModel(lines: List<LyricsEntry>): DpModel {
     val allRomans = lines.map { it.romanizedTextFlow.collectAsStateWithLifecycle().value }
     // "Romanize current track" in the lyrics menu: when it is off, show the original script, as the other styles do.
-    val song = LocalPlayerConnection.current?.currentSong?.collectAsStateWithLifecycle()?.value
+    val song = LocalPlayerConnection.current?.currentSong?.collectAsStateWithLifecycle(initialValue = null)?.value
     val romans = if (song?.romanizeLyrics ?: true) allRomans else emptyList()
     val (moodPref) = rememberPreference(DotMoodKey, defaultValue = "auto")
     val forced = DotMoodId.entries.firstOrNull { it.name == moodPref }
