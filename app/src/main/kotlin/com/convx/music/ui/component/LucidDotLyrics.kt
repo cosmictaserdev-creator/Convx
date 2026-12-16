@@ -369,7 +369,7 @@ private fun FadeCard(
                     val lead = model.track.motion[i].lead
                     val glow = !out && i == active
                     val ds = LocalDotStyle.current
-                    val dev = if (indic) ds.devFont(card.from) else null
+                    val dev = if (isDeva(word.text)) ds.devFont(card.from) else null
                     val tintC = ds.tint(i, card.from, card.to, card.hero, model.words)
                     val base = TextStyle(
                         fontFamily = dev?.family ?: if (indic) FontFamily.Default else if (row.tier == 0) FADE_SCRIPT else FADE_SERIF,
@@ -460,6 +460,9 @@ class DotStyle(
 
 val LocalDotStyle = compositionLocalOf { DotStyle.Off }
 
+/** The bundled fonts are Devanagari only. Gurmukhi and the other Indic scripts keep the mood's font. */
+private fun isDeva(t: String): Boolean = t.any { it.code in 0x0900..0x097F }
+
 /** A bright colour taken from the current song's cover, or null until it is read. */
 @Composable
 private fun rememberArtAccent(): Color? {
@@ -477,9 +480,17 @@ private fun rememberArtAccent(): Color? {
                 val bmp = loader.execute(req).image?.let { it.toBitmap() }
                 if (bmp == null) null else {
                     val pal = androidx.palette.graphics.Palette.from(bmp).generate()
-                    val rgb = pal.vibrantSwatch?.rgb ?: pal.lightVibrantSwatch?.rgb ?: pal.mutedSwatch?.rgb
-                        ?: pal.dominantSwatch?.rgb
-                    if (rgb == null) null else brighten(Color(rgb))
+                    val total = pal.swatches.sumOf { it.population }.coerceAtLeast(1)
+                    val hsv = FloatArray(3)
+                    // Only a colour the cover really has: clearly coloured and not a speck. A black and white
+                    // or washed-out cover gives none, and the words keep the neutral lyric colour.
+                    val sw = pal.swatches
+                        .filter { s ->
+                            android.graphics.Color.colorToHSV(s.rgb, hsv)
+                            hsv[1] >= 0.35f && hsv[2] >= 0.25f && s.population * 100 >= total * 2
+                        }
+                        .maxByOrNull { it.population }
+                    if (sw == null) null else brighten(Color(sw.rgb))
                 }
             } catch (_: Exception) {
                 null
@@ -743,7 +754,7 @@ private fun CascadeWord(
     val indic = DotK.isIndic(word.text)
     val tier = cr.row.tier
     val ds = LocalDotStyle.current
-    val dev = if (indic) ds.devFont(lineFrom) else null
+    val dev = if (isDeva(word.text)) ds.devFont(lineFrom) else null
     val tintC = ds.tint(i, lineFrom, lineTo, lineHero, model.words)
     val shownText = if (dev != null) Preeti.convert(word.text, dev.missing) else word.text
     val base = TextStyle(
@@ -973,7 +984,7 @@ private fun DotKineticLyricsBody(
                     }
                     val ghostText = model.words[card.ghost].text
                     val ghostIndic = DotK.isIndic(ghostText)
-                    val ghostDev = if (ghostIndic) LocalDotStyle.current.devFont(card.from) else null
+                    val ghostDev = if (isDeva(ghostText)) LocalDotStyle.current.devFont(card.from) else null
                     val ghostShown = if (ghostDev != null) Preeti.convert(ghostText, ghostDev.missing)
                     else if (mood.upper && !ghostIndic) ghostText.uppercase() else ghostText
                     val gk = if (mood.condensed) 0.5f else 0.66f
@@ -1085,7 +1096,7 @@ private fun KineticCard(
         val indic = DotK.isIndic(word.text)
         val isHero = i == card.hero
         val ds = LocalDotStyle.current
-        val dev = if (indic) ds.devFont(card.from) else null
+        val dev = if (isDeva(word.text)) ds.devFont(card.from) else null
         val tintC = ds.tint(i, card.from, card.to, card.hero, words)
         val upper = mood.upper && !indic
         val shown = if (dev != null) Preeti.convert(word.text, dev.missing) else if (upper) word.text.uppercase() else word.text

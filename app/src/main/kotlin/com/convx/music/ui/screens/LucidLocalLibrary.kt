@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 
-private val Blue = Color(0xFF0A84FF)
+private val Blue = Color(0xFFE5E5EA)
 private val Red = Color(0xFFFF453A)
 private val CardBg = Color(0xFF1C1C1E)
 private val Dim = Color(0xFF8E8E93)
@@ -237,7 +237,7 @@ fun LucidLocalLibraryScreen(
             }
 
             // Stats hero
-            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0x662E7BFF), Color(0x00000000)))).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().lucidGlass(RoundedCornerShape(28.dp)).padding(20.dp)) {
                 Text("${songs.size} tracks", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (isScanning) "Scanning…" else "Last scanned: ${ago(lastScan)}",
@@ -249,17 +249,17 @@ fun LucidLocalLibraryScreen(
             }
 
             Card {
-                ValueRow("Default view", defaultView, RowIcon(R.drawable.grid_view, Color(0xFF5E5CE6))) { sheet = "view" }
-                ValueRow("Audio quality", quality, RowIcon(R.drawable.equalizer, Color(0xFFFF9F0A))) { sheet = "quality" }
-                ToggleRow("Show file format in albums", showFormat, RowIcon(R.drawable.music_note, Color(0xFFFF375F))) { showFormat = it }
-                Segmented("Track duration in albums", listOf("3:46", "03:46", "Off"), duration, RowIcon(R.drawable.timer, Color(0xFF30B0C7))) { duration = it }
-                ToggleRow("Swipe songs to queue", swipe, RowIcon(R.drawable.swipe, Color(0xFF34C759))) { swipe = it }
-                Segmented("Tapping a song", listOf("Open details", "Play song"), tap, RowIcon(R.drawable.queue_music, Color(0xFF0A84FF))) { tap = it }
+                ValueRow("Default view", defaultView, RowIcon(R.drawable.grid_view, Color(0xFF48484A))) { sheet = "view" }
+                ValueRow("Audio quality", quality, RowIcon(R.drawable.equalizer, Color(0xFF48484A))) { sheet = "quality" }
+                ToggleRow("Show file format in albums", showFormat, RowIcon(R.drawable.music_note, Color(0xFF48484A))) { showFormat = it }
+                Segmented("Track duration in albums", listOf("3:46", "03:46", "Off"), duration, RowIcon(R.drawable.timer, Color(0xFF48484A))) { duration = it }
+                ToggleRow("Swipe songs to queue", swipe, RowIcon(R.drawable.swipe, Color(0xFF48484A))) { swipe = it }
+                Segmented("Tapping a song", listOf("Open details", "Play song"), tap, RowIcon(R.drawable.queue_music, Color(0xFF48484A))) { tap = it }
             }
 
             Label("Scan Settings")
             Card {
-                ToggleRow("Enable Local Library", enabled, RowIcon(R.drawable.library_music, Color(0xFF34C759))) { enabled = it }
+                ToggleRow("Enable Local Library", enabled, RowIcon(R.drawable.library_music, Color(0xFF48484A))) { enabled = it }
                 if (included.isEmpty()) {
                     Text("No folder added yet. Add the folder where your music is stored.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
                 }
@@ -270,20 +270,20 @@ fun LucidLocalLibraryScreen(
                         Text("${folderCounts[path] ?: 0} tracks · tap to remove", color = Dim, fontSize = 12.sp)
                     }
                 }
-                ActionRow("Add library folder", Blue, RowIcon(R.drawable.add, Color(0xFF0A84FF))) { pickFolder.launch(null) }
-                ToggleRow("Show Duplicate Indicator", dupIndicator, RowIcon(R.drawable.content_copy, Color(0xFFFF9F0A))) { dupIndicator = it }
+                ActionRow("Add library folder", Blue, RowIcon(R.drawable.add, Color(0xFF48484A))) { pickFolder.launch(null) }
+                ToggleRow("Show Duplicate Indicator", dupIndicator, RowIcon(R.drawable.content_copy, Color(0xFF48484A))) { dupIndicator = it }
                 ValueRow("Review duplicates", if (duplicateGroups.isEmpty()) "None" else "${duplicateGroups.size} groups", RowIcon(R.drawable.clear_all, Color(0xFFFF453A))) {
                     if (duplicateGroups.isEmpty()) Toast.makeText(context, "No duplicates found", Toast.LENGTH_SHORT).show()
                     else sheet = "dups"
                 }
-                ValueRow("Auto Scan", autoScan, RowIcon(R.drawable.sync, Color(0xFF64D2FF))) { sheet = "auto" }
+                ValueRow("Auto Scan", autoScan, RowIcon(R.drawable.sync, Color(0xFF48484A))) { sheet = "auto" }
             }
 
             Label("Actions")
             Card {
-                ActionRow(if (isScanning) "Scanning…" else "Scan Library", Blue, RowIcon(R.drawable.refresh, Color(0xFF0A84FF))) { if (!isScanning) runScan() }
-                ActionRow("Force Full Scan", Blue, RowIcon(R.drawable.sync, Color(0xFF5E5CE6))) { if (!isScanning) runScan() }
-                ActionRow("Cleanup Missing Files", Blue, RowIcon(R.drawable.delete_history, Color(0xFFFF9F0A))) {
+                ActionRow(if (isScanning) "Scanning…" else "Scan Library", Blue, RowIcon(R.drawable.refresh, Color(0xFF48484A))) { if (!isScanning) runScan() }
+                ActionRow("Force Full Scan", Blue, RowIcon(R.drawable.sync, Color(0xFF48484A))) { if (!isScanning) runScan() }
+                ActionRow("Cleanup Missing Files", Blue, RowIcon(R.drawable.delete_history, Color(0xFF48484A))) {
                     if (!permission.granted) {
                         Toast.makeText(context, "Allow audio access first", Toast.LENGTH_SHORT).show()
                     } else scope.launch {
@@ -292,7 +292,7 @@ fun LucidLocalLibraryScreen(
                         else { missing = gone; confirm = "missing" }
                     }
                 }
-                ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue, RowIcon(R.drawable.person, Color(0xFF30B0C7))) {
+                ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue, RowIcon(R.drawable.person, Color(0xFF48484A))) {
                     if (!fixing) scope.launch {
                         fixing = true
                         val (changed, readable, total) = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
@@ -304,7 +304,7 @@ fun LucidLocalLibraryScreen(
                         ).show()
                     }
                 }
-                ActionRow("Check for vanished songs", Blue, RowIcon(R.drawable.search, Color(0xFF30D158))) {
+                ActionRow("Check for vanished songs", Blue, RowIcon(R.drawable.search, Color(0xFF48484A))) {
                     scope.launch { watchReport = withContext(Dispatchers.IO) { VanishWatch.run(context, songs) } }
                 }
                 ActionRow("Clear Library", Red, RowIcon(R.drawable.delete, Color(0xFFFF453A))) { confirm = "clear" }

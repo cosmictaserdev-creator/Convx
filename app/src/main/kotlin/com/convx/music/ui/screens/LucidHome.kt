@@ -102,12 +102,16 @@ private val Tile = Color(0xFF2C2C2E)
 private val HomeOrderKey = stringPreferencesKey("lucidHomeOrder")
 private val HomeHiddenKey = stringPreferencesKey("lucidHomeHidden")
 private val HomeLastCountKey = intPreferencesKey("lucidHomeLastCount")
+private val HomeSwapKey = androidx.datastore.preferences.core.booleanPreferencesKey("lucidHomeSwapV1")
+
+/** How many Quick play tiles Home shows: 10 to 14 (Settings > Appearance). */
+val QuickPlayCountKey = intPreferencesKey("lucidQuickPlayCount")
 
 private val AllSections = listOf(
     Triple("top_picks", "Top Picks for You", "Mixes made from your own library, updated daily"),
-    Triple("recent", "Recently Played", "Songs you played lately"),
-    Triple("quick", "Quick play", "Your most played songs, one tap to play"),
     Triple("added", "Recently added", "The newest songs in your library"),
+    Triple("quick", "Quick play", "Your most played songs, one tap to play"),
+    Triple("recent", "Recently Played", "Songs you played lately"),
 )
 
 private fun parse(raw: String) = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -294,6 +298,26 @@ fun LucidHomeScreen(navController: NavController) {
     val order by rememberPreference(HomeOrderKey, "")
     val hidden by rememberPreference(HomeHiddenKey, "")
     val lastCount by rememberPreference(HomeLastCountKey, -1)
+    val quickCount by rememberPreference(QuickPlayCountKey, 12)
+    // Recently Played and Recently added trade places once, also in a Home order saved earlier.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        context.dataStore.edit { prefs ->
+            if (prefs[HomeSwapKey] != true) {
+                val raw = prefs[HomeOrderKey]
+                if (!raw.isNullOrBlank()) {
+                    val ids = orderedIds(raw).toMutableList()
+                    val a = ids.indexOf("recent")
+                    val b = ids.indexOf("added")
+                    if (a >= 0 && b >= 0) {
+                        ids[a] = "added"
+                        ids[b] = "recent"
+                        prefs[HomeOrderKey] = ids.joinToString(",")
+                    }
+                }
+                prefs[HomeSwapKey] = true
+            }
+        }
+    }
     val startCount = remember { lastCount }
     val newSince = if (startCount in 0 until added.size) added.size - startCount else 0
 
@@ -361,11 +385,27 @@ fun LucidHomeScreen(navController: NavController) {
                 }
                 "quick" -> if (top.isNotEmpty()) item(key = id) {
                     Header("Quick play")
+                    // Two rows. The most played songs come first and newer songs fill in when fewer are played.
+                    // An odd count ends with an "All songs" tile, so the grid is always full.
+                    val shown = remember(top, newest, quickCount) {
+                        (top + newest.filter { n -> top.none { it.id == n.id } }).take(quickCount.coerceIn(10, 14))
+                    }
+                    val cells = shown.size + shown.size % 2
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(top.chunked(3)) { ci, col ->
+                        items(cells / 2) { ci ->
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                col.forEachIndexed { ri, s ->
-                                    QuickTile(s, onLong = { openMenu(s) }) { play(top, ci * 3 + ri, "Quick play") }
+                                for (ri in 0..1) {
+                                    val idx = ci * 2 + ri
+                                    if (idx < shown.size) {
+                                        val s = shown[idx]
+                                        QuickTile(s, onLong = { openMenu(s) }) { play(shown, idx, "Quick play") }
+                                    } else {
+                                        Box(
+                                            Modifier.width(104.dp).height(120.dp).clip(RoundedCornerShape(10.dp)).background(Tile)
+                                                .clickable { navController.navigate("library") },
+                                            contentAlignment = Alignment.Center,
+                                        ) { Text("All songs", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                                    }
                                 }
                             }
                         }

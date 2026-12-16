@@ -319,6 +319,19 @@ fun AppearanceSettings(
         )
     }
 
+    val (quickPlayCount, onQuickPlayCountChange) = rememberPreference(com.convx.music.ui.screens.QuickPlayCountKey, defaultValue = 12)
+    var showQuickPlayDialog by rememberSaveable { mutableStateOf(false) }
+    if (showQuickPlayDialog) {
+        EnumDialog(
+            onDismiss = { showQuickPlayDialog = false },
+            onSelect = { onQuickPlayCountChange(it); showQuickPlayDialog = false },
+            title = "Quick play tiles",
+            current = quickPlayCount,
+            values = listOf(10, 11, 12, 13, 14),
+            valueText = { "$it tiles" },
+        )
+    }
+
     if (showAppLanguageDialog) {
         EnumDialog(
             onDismiss = { showAppLanguageDialog = false },
@@ -343,6 +356,20 @@ fun AppearanceSettings(
     ) {
         item(key = "all_appearance_settings") {
             Column {
+        IosSettingsGroup(
+            title = "Home",
+            items = listOf(
+                IosSettingsItem(
+                    icon = painterResource(R.drawable.palette),
+                    title = { Text("Quick play tiles: $quickPlayCount") },
+                    description = { Text("How many songs Quick play shows on Home, 10 to 14. An odd number ends with an All songs tile.") },
+                    onClick = { showQuickPlayDialog = true }
+                ),
+            )
+        )
+
+        Spacer(modifier = Modifier.height(27.dp))
+
         IosSettingsGroup(
             title = "Theme & colors",
             items = listOf(
