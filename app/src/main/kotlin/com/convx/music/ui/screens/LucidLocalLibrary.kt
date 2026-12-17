@@ -204,7 +204,9 @@ fun LucidLocalLibraryScreen(
     var confirm by remember { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf<List<Song>>(emptyList()) }
     var removeFolder by remember { mutableStateOf<String?>(null) }
-    var fixing by remember { mutableStateOf(false) }
+    // Running in LucidTasks, so it carries on when you leave this page, and cannot be started twice.
+    val activeTasks by com.convx.music.utils.LucidTasks.active.collectAsState()
+    val fixing = "fix_artists" in activeTasks
     var watchReport by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(songs.size) {
         if (songs.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { VanishWatch.run(context, songs) } }
@@ -293,15 +295,17 @@ fun LucidLocalLibraryScreen(
                     }
                 }
                 ActionRow(if (fixing) "Re-reading artist tags…" else "Fix Artist Names", Blue, RowIcon(R.drawable.person, Color(0xFF48484A))) {
-                    if (!fixing) scope.launch {
-                        fixing = true
-                        val (changed, readable, total) = withContext(Dispatchers.IO) { fixArtistTags(context, database, songs) }
-                        fixing = false
-                        Toast.makeText(
-                            context,
-                            "Fixed $changed songs. Artist tags were readable in $readable of $total.",
-                            Toast.LENGTH_LONG,
-                        ).show()
+                    val appContext = context.applicationContext
+                    val snapshot = songs
+                    com.convx.music.utils.LucidTasks.start("fix_artists") {
+                        val (changed, readable, total) = fixArtistTags(appContext, database, snapshot)
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                appContext,
+                                "Fixed $changed songs. Artist tags were readable in $readable of $total.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
                     }
                 }
                 ActionRow("Check for vanished songs", Blue, RowIcon(R.drawable.search, Color(0xFF48484A))) {

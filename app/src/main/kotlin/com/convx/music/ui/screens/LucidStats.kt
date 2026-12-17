@@ -169,21 +169,8 @@ fun LucidStatsScreen(navController: NavController) {
         }
         Spacer(Modifier.height(14.dp))
 
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(4.dp)) {
-            listOf("7 days", "30 days", LocalDate.now().year.toString()).forEachIndexed { i, label ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(if (period == i) Track else Color.Transparent)
-                        .clickable { period = i }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label, color = if (period == i) Color.White else Dim, fontSize = 15.sp, fontWeight = if (period == i) FontWeight.SemiBold else FontWeight.Normal)
-                }
-            }
-        }
+        val periodLabels = listOf("7 days", "30 days", LocalDate.now().year.toString())
+        LucidSegmentedBar(periodLabels, periodLabels[period], Modifier.fillMaxWidth()) { period = periodLabels.indexOf(it).coerceAtLeast(0) }
 
         val s = stats
         if (s == null || s.totalMs == 0L) {

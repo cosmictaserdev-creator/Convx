@@ -268,21 +268,23 @@ fun LucidHomeScreen(navController: NavController) {
             val now = LocalDateTime.now()
             val plays = HashMap<String, Double>()
             val past = HashMap<String, Double>()
+            val justPlayed = HashSet<String>()
             for (e in events) {
                 val age = ChronoUnit.DAYS.between(e.event.timestamp, now)
                 val id = e.event.songId
+                if (ChronoUnit.HOURS.between(e.event.timestamp, now) < 36) justPlayed.add(id)
                 if (age < 90) plays[id] = (plays[id] ?: 0.0) + if (age < 14) 2.0 else 1.0
                 else past[id] = (past[id] ?: 0.0) + 1.0
             }
             try {
-                buildLibraryMixes(added, plays, past, genreTags).also {
+                buildLibraryMixes(added, plays, past, genreTags, justPlayed = justPlayed).also {
                     mixNote = if (it.isEmpty()) "No mix could be made from ${added.size} songs (Lucid needs 30 songs, and 20 for each mix)." else ""
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 try {
-                    buildLibraryMixes(added, plays, past, emptyMap()).also {
+                    buildLibraryMixes(added, plays, past, emptyMap(), justPlayed = justPlayed).also {
                         mixNote = "Genre mixes were skipped (${e.javaClass.simpleName}: ${e.message})."
                     }
                 } catch (e2: kotlinx.coroutines.CancellationException) {

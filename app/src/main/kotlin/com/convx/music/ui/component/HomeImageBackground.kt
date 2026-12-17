@@ -86,7 +86,7 @@ fun rememberAppBackgroundColor(fallback: Color): Color {
  * Image blur is baked and cached to avoid full-screen blur work every frame; the bake is low-res only for strong blur.
  * Place inside a [BoxScope] so the backdrop can fill its parent.
  *
- * @param withGradient adds a primary-color wash at the bottom.
+ * @param withGradient adds a black wash at the bottom.
  * @param contentLoaded starts the image reveal after screen content appears.
  */
 @Composable
@@ -169,7 +169,7 @@ fun BoxScope.HomeImageBackground(
                 .background(
                     Brush.verticalGradient(
                         0.55f to Color.Transparent,
-                        1f to primary.copy(alpha = 0.55f),
+                        1f to Color.Black.copy(alpha = 0.55f),
                     ),
                 ),
         )

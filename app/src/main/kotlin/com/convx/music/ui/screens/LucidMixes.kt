@@ -67,6 +67,8 @@ fun buildLibraryMixes(
     /** Raw genre tags by the song's MediaStore audio id; empty when the phone has none. */
     genreTags: Map<String, String> = emptyMap(),
     today: LocalDate = LocalDate.now(),
+    /** Songs played in the last 36 hours: they rank lower, and a mix made mostly of them is left out. */
+    justPlayed: Set<String> = emptySet(),
 ): List<LibMix> {
     if (songs.size < MIN_LIBRARY) return emptyList()
     val day = today.year * 10000 + today.monthValue * 100 + today.dayOfMonth
@@ -81,7 +83,7 @@ fun buildLibraryMixes(
         // sort inconsistent and crashed it.
         val ranked = pool.map { s ->
             val play = if (heard(s) > 0 && maxPlays > 0) 2.5 * ln(1 + heard(s)) / ln(1 + maxPlays) else 0.0
-            s to (play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 0.8)
+            s to (play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 0.8 - (if (s.song.id in justPlayed) 1.2 else 0.0))
         }.sortedByDescending { it.second }.map { it.first }
         if (!capArtists) return ranked.take(TARGET_SONGS)
         val cap = maxOf(2, (TARGET_SONGS * ARTIST_SHARE).toInt())
@@ -110,6 +112,8 @@ fun buildLibraryMixes(
     /** Mixes sharing most of their songs are one mix twice; the earlier one keeps them. */
     fun accept(m: LibMix?): Boolean {
         if (m == null || made.size >= MAX_MIXES) return false
+        // A mix you have just played through is used up: skip it until it has had a day to rest.
+        if (m.kind != MixKind.Favorites && m.songs.count { it.song.id in justPlayed } * 100 >= m.songs.size * 60) return false
         val ids = m.songs.mapTo(HashSet()) { it.song.id }
         if (made.any { o -> o.songs.count { it.song.id in ids }.toDouble() / minOf(o.songs.size, m.songs.size) > MAX_OVERLAP }) return false
         made += m

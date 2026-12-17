@@ -1,6 +1,61 @@
 {
   "versions": [
     {
+      "tag": "v0.0.62",
+      "description": "A new Local Library page, a rebuilt Home, three new lyric styles and lyrics from audio.",
+      "changelog": [
+        {
+          "title": "Home",
+          "items": [
+            "Top Picks for You builds mixes from your own library: Favorites, Most Played, New Additions, Throwback, and genre mixes from your files' genre tags.",
+            "Quick play shows 10 to 14 of your most played songs (Settings > Appearance > Home).",
+            "Hold a song on Home for its menu. Recently added now sits above Recently Played.",
+            "Edit Home turns each section on or off and reorders them."
+          ]
+        },
+        {
+          "title": "Local Library",
+          "items": [
+            "A settings page for scan folders, auto scan, duplicate review, cleanup of missing files and Clear Library. Nothing here deletes files from your phone.",
+            "Check for vanished songs records when a song's file disappears, to help find what removed it.",
+            "Fix Artist Names re-reads artist tags from the files (Opus, Ogg, FLAC, MP3, M4A), so songs with several artists show all of them."
+          ]
+        },
+        {
+          "title": "Lyrics",
+          "items": [
+            "New styles: Kinetic, Cascade and Soft fade, with eight moods you can pick or leave on Auto.",
+            "Devanagari lyrics can use six bundled fonts: one you choose, or random per song or per line.",
+            "One word of each line takes a colour from the album cover. Covers without a clear colour keep neutral text.",
+            "Generate lyrics from a song's audio with Groq Whisper, with a language and accuracy setting. Needs a Groq key in Settings > AI.",
+            "The Romanize switch now works in the new styles."
+          ]
+        },
+        {
+          "title": "Player and queue",
+          "items": [
+            "A Cassette artwork shape for the player.",
+            "Swipe a song left in the queue to remove it, with Undo."
+          ]
+        },
+        {
+          "title": "Artists, Search and navigation",
+          "items": [
+            "The artist page lists all of the artist's songs and builds albums and releases from your library.",
+            "Search shows your wallpaper across the whole screen, with no coloured tint at the bottom.",
+            "The Songs tab is gone from the bottom bar. Songs is in Library."
+          ]
+        },
+        {
+          "title": "Speed and history",
+          "items": [
+            "Explore keeps the last feed for 30 minutes and loads its playlists in parallel.",
+            "Plays that could not be reported to YouTube Music while offline are sent with the next report that works."
+          ]
+        }
+      ]
+    },
+    {
       "tag": "v0.0.61",
       "description": "Lucid 0.0.61 — Convx gets a new name, a new look, and Disc Mode.",
       "changelog": [

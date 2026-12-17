@@ -17,6 +17,7 @@ import com.convx.music.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -146,76 +147,107 @@ fun LucidSegmented(
             Text(title, color = Color.White, fontSize = 16.sp)
         }
         Spacer(Modifier.height(12.dp))
-        val scope = rememberCoroutineScope()
-        val backdrop = rememberLayerBackdrop()
-        BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp)) {
-            val density = LocalDensity.current
-            val n = options.size
-            val segW = constraints.maxWidth / n
-            val index = options.indexOf(selected).coerceAtLeast(0)
-            val x = remember { Animatable(index * segW.toFloat()) }
-            var dragging by remember { mutableStateOf(false) }
-            LaunchedEffect(index, segW) {
-                if (!dragging) x.animateTo(index * segW.toFloat(), spring(dampingRatio = 0.75f, stiffness = 380f))
-            }
-            // The track only: no text, so the lens has nothing to smear.
-            Box(
-                Modifier.fillMaxSize().layerBackdrop(backdrop).clip(Pill).background(TrackGrey)
-                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), Pill),
-            )
-            val thumbShape = RoundedCornerShape(50)
-            Box(
-                Modifier.offset { IntOffset(x.value.roundToInt(), 0) }
-                    .width(with(density) { segW.toDp() }).fillMaxHeight().padding(3.dp)
-                    .iosGlass(
-                        shape = thumbShape,
-                        style = IosGlassStyle.Regular,
-                        spec = IosGlassSpec.Control,
-                        backdrop = backdrop,
-                        wash = ThumbGrey.copy(alpha = 0.92f),
+        LucidSegmentedBar(options, selected, Modifier, onSelect)
+    }
+}
+
+/**
+ * The segmented control on its own, used by Local Library and Listening Statistics. The glass lens bounces into
+ * place, swells like a bubble while it is pressed or dragged, and settles back with a spring when it lands.
+ */
+@Composable
+fun LucidSegmentedBar(
+    options: List<String>,
+    selected: String,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val backdrop = rememberLayerBackdrop()
+    BoxWithConstraints(modifier.fillMaxWidth().height(44.dp)) {
+        val density = LocalDensity.current
+        val n = options.size
+        val segW = constraints.maxWidth / n
+        val index = options.indexOf(selected).coerceAtLeast(0)
+        val x = remember { Animatable(index * segW.toFloat()) }
+        var dragging by remember { mutableStateOf(false) }
+        var pressed by remember { mutableStateOf(false) }
+        val bubble by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (pressed || dragging) 1.14f else 1f,
+            animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
+            label = "segBubble",
+        )
+        LaunchedEffect(index, segW) {
+            if (!dragging) x.animateTo(index * segW.toFloat(), spring(dampingRatio = 0.7f, stiffness = 380f))
+        }
+        // The track only: no text, so the lens has nothing to smear.
+        Box(
+            Modifier.fillMaxSize().layerBackdrop(backdrop).clip(Pill).background(TrackGrey)
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), Pill),
+        )
+        val thumbShape = RoundedCornerShape(50)
+        Box(
+            Modifier.offset { IntOffset(x.value.roundToInt(), 0) }
+                .width(with(density) { segW.toDp() }).fillMaxHeight().padding(3.dp)
+                .graphicsLayer {
+                    scaleX = bubble
+                    scaleY = 1f + (bubble - 1f) * 0.8f
+                }
+                .iosGlass(
+                    shape = thumbShape,
+                    style = IosGlassStyle.Regular,
+                    spec = IosGlassSpec.Control,
+                    backdrop = backdrop,
+                    wash = ThumbGrey.copy(alpha = 0.92f),
+                )
+                .border(
+                    0.75.dp,
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))),
+                    thumbShape,
+                ),
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { i, o ->
+                val near = kotlin.math.abs(x.value / segW - i) < 0.5f
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Text(
+                        o,
+                        color = if (near) Color.White else Color.White.copy(alpha = 0.55f),
+                        fontSize = 15.sp,
+                        fontWeight = if (near) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
                     )
-                    .border(
-                        0.75.dp,
-                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))),
-                        thumbShape,
-                    ),
-            )
-            Row(Modifier.fillMaxSize()) {
-                options.forEachIndexed { i, o ->
-                    val near = kotlin.math.abs(x.value / segW - i) < 0.5f
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Text(
-                            o,
-                            color = if (near) Color.White else Color.White.copy(alpha = 0.55f),
-                            fontSize = 15.sp,
-                            fontWeight = if (near) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
-            Box(
-                Modifier.fillMaxSize()
-                    .pointerInput(options, segW) {
-                        detectTapGestures { p -> onSelect(options[(p.x / segW).toInt().coerceIn(0, n - 1)]) }
-                    }
-                    .pointerInput(options, segW) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragging = true },
-                            onDragEnd = {
-                                dragging = false
-                                val i = (x.value / segW).roundToInt().coerceIn(0, n - 1)
-                                scope.launch { x.animateTo(i * segW.toFloat(), spring(dampingRatio = 0.75f, stiffness = 380f)) }
-                                onSelect(options[i])
-                            },
-                            onDragCancel = { dragging = false },
-                            onHorizontalDrag = { change, dx ->
-                                change.consume()
-                                scope.launch { x.snapTo((x.value + dx).coerceIn(0f, (n - 1) * segW.toFloat())) }
-                            },
-                        )
-                    },
-            )
         }
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(options, segW) {
+                    detectTapGestures(
+                        onPress = {
+                            pressed = true
+                            tryAwaitRelease()
+                            pressed = false
+                        },
+                        onTap = { p -> onSelect(options[(p.x / segW).toInt().coerceIn(0, n - 1)]) },
+                    )
+                }
+                .pointerInput(options, segW) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = {
+                            dragging = false
+                            val i = (x.value / segW).roundToInt().coerceIn(0, n - 1)
+                            scope.launch { x.animateTo(i * segW.toFloat(), spring(dampingRatio = 0.7f, stiffness = 380f)) }
+                            onSelect(options[i])
+                        },
+                        onDragCancel = { dragging = false },
+                        onHorizontalDrag = { change, dx ->
+                            change.consume()
+                            scope.launch { x.snapTo((x.value + dx).coerceIn(0f, (n - 1) * segW.toFloat())) }
+                        },
+                    )
+                },
+        )
     }
 }

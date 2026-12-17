@@ -117,6 +117,14 @@ class SpotifyImportViewModel(
     private var importJob: Job? = null
     private var homeFeedJob: Job? = null
     private var exploreSongsJob: Job? = null
+
+    private companion object {
+        /** The last home feed and the Explore songs built from it, kept while the app runs. */
+        class HomeCache(val shelves: List<SpotifyHomeShelf>, val songs: List<SpotifyExploreSong>, val at: Long)
+
+        @Volatile var homeCache: HomeCache? = null
+        const val HOME_CACHE_MS = 30 * 60 * 1000L
+    }
     private val authMutex = Mutex()
 
     private val json = Json {
@@ -307,8 +315,16 @@ class SpotifyImportViewModel(
         }
     }
 
-    fun loadHomeFeed() {
+    /** With [force] false, a feed fetched in the last 30 minutes is shown at once and nothing is requested. */
+    fun loadHomeFeed(force: Boolean = true) {
         if (homeFeedJob?.isActive == true) return
+        if (!force) {
+            val cached = homeCache
+            if (cached != null && System.currentTimeMillis() - cached.at < HOME_CACHE_MS) {
+                _uiState.update { it.copy(homeShelves = cached.shelves, isHomeFeedLoading = false, homeFeedErrorMessage = null) }
+                return
+            }
+        }
         homeFeedJob = viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isHomeFeedLoading = true, homeFeedErrorMessage = null) }
             try {
@@ -345,6 +361,7 @@ class SpotifyImportViewModel(
                         homeFeedErrorMessage = null,
                     )
                 }
+                homeCache = HomeCache(playlistShelves, emptyList(), System.currentTimeMillis())
             } catch (e: Exception) {
                 if (e !is kotlinx.coroutines.CancellationException) {
                     reportException(e)
@@ -362,11 +379,27 @@ class SpotifyImportViewModel(
     /** Pulls the first tracks of the top picks and marks which ones are already on this device. */
     fun loadExploreSongs() {
         if (exploreSongsJob?.isActive == true) return
+        val cached = homeCache
+        if (cached != null && cached.songs.isNotEmpty() && cached.shelves == _uiState.value.homeShelves &&
+            System.currentTimeMillis() - cached.at < HOME_CACHE_MS
+        ) {
+            if (_uiState.value.exploreSongs != cached.songs) {
+                _uiState.update { it.copy(exploreSongs = cached.songs, isExploreSongsLoading = false) }
+            }
+            return
+        }
         exploreSongsJob = viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isExploreSongsLoading = true) }
             try {
                 val picks = _uiState.value.homeShelves.flatMap { it.items }.distinctBy { it.uri }.take(5)
-                val local = database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded }
+                // The library and the five playlists are read at the same time, and only 10 tracks are asked for.
+                val (local, fetched) = coroutineScope {
+                    val libraryJob = async { database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded } }
+                    val trackJobs = picks.map { pick ->
+                        async { pick.playlistId?.let { id -> runCatching { fetchPlaylistTracks(id, 10) }.getOrDefault(emptyList()) }.orEmpty() }
+                    }
+                    libraryJob.await() to trackJobs.awaitAll()
+                }
                 val byFirstWord = HashMap<String, MutableList<Song>>()
                 for (candidate in local) {
                     val first = normTitle(candidate.song.title).substringBefore(' ')
@@ -374,9 +407,7 @@ class SpotifyImportViewModel(
                 }
                 val out = ArrayList<SpotifyExploreSong>()
                 val seen = HashSet<String>()
-                for (pick in picks) {
-                    val id = pick.playlistId ?: continue
-                    val tracks = runCatching { fetchPlaylistTracks(id) }.getOrDefault(emptyList()).take(10)
+                for (tracks in fetched) {
                     for (song in tracks) {
                         val title = normTitle(song.title)
                         val artistText = song.artists.joinToString(" ") { it.name }
@@ -412,6 +443,7 @@ class SpotifyImportViewModel(
                     }
                 }
                 _uiState.update { it.copy(exploreSongs = out, isExploreSongsLoading = false) }
+                homeCache = homeCache?.let { HomeCache(it.shelves, out, it.at) }
             } catch (e: Exception) {
                 if (e !is kotlinx.coroutines.CancellationException) {
                     _uiState.update { it.copy(isExploreSongsLoading = false) }
@@ -507,10 +539,10 @@ class SpotifyImportViewModel(
                 block()
             }
 
-    suspend fun fetchPlaylistTracks(playlistId: String): List<Song> = withContext(Dispatchers.IO) {
+    suspend fun fetchPlaylistTracks(playlistId: String, maxTracks: Int = Int.MAX_VALUE): List<Song> = withContext(Dispatchers.IO) {
         val tracks = mutableListOf<SpotifyTrack>()
         var offset = 0
-        val limit = 100
+        val limit = minOf(100, maxTracks)
         while (true) {
             val page = spotifyCallWithTokenRetry {
                 Spotify.playlistTracks(playlistId, limit = limit, offset = offset).getOrThrow()
@@ -518,10 +550,10 @@ class SpotifyImportViewModel(
             if (page.items.isEmpty()) break
             tracks.addAll(page.items.mapNotNull { it.track })
             offset += page.items.size
-            if (offset >= page.total || page.items.size < limit) break
+            if (tracks.size >= maxTracks || offset >= page.total || page.items.size < limit) break
         }
 
-        return@withContext tracks.map { track ->
+        return@withContext tracks.take(maxTracks).map { track ->
             Song(
                 song = SongEntity(
                     id = "",

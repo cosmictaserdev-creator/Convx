@@ -4244,15 +4244,27 @@ class MusicService :
         }
 
         if (playbackStats.totalPlayTimeMs >= historyDurationMs) {
+            val reportedSongId = mediaItem.mediaId
+            val isDeviceFile = mediaItem.metadata?.isLocalFile == true
+            val playedAt = System.currentTimeMillis()
             CoroutineScope(Dispatchers.IO).launch {
-                val playbackUrl = database.format(mediaItem.mediaId).first()?.playbackUrl
-                    ?: YTPlayerUtils.playerResponseForMetadata(mediaItem.mediaId, null)
-                        .getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl
-                playbackUrl?.let {
-                    YouTube.registerPlayback(null, playbackUrl)
-                        .onFailure {
-                            reportException(it)
+                // Songs from this device have nothing to report. Online songs that could not be reported
+                // (offline, or no tracking link) wait in PendingPlays and go out with the next report that works.
+                suspend fun report(songId: String): Boolean {
+                    val playbackUrl = database.format(songId).first()?.playbackUrl
+                        ?: YTPlayerUtils.playerResponseForMetadata(songId, null)
+                            .getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+                    return playbackUrl != null &&
+                        YouTube.registerPlayback(null, playbackUrl).onFailure { reportException(it) }.isSuccess
+                }
+                if (!isDeviceFile) {
+                    if (report(reportedSongId)) {
+                        for ((songId, at) in PendingPlays.all(this@MusicService)) {
+                            if (report(songId)) PendingPlays.remove(this@MusicService, songId, at) else break
                         }
+                    } else {
+                        PendingPlays.add(this@MusicService, reportedSongId, playedAt)
+                    }
                 }
             }
         }

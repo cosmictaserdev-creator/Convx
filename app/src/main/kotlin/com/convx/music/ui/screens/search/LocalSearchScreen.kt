@@ -175,15 +175,16 @@ fun LocalSearchScreen(
         )
     }
 
+    // With a custom wallpaper the parent screen draws it behind everything, so this page stays see-through.
+    val customBg = com.convx.music.ui.component.hasCustomHomeBackground()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(tint),
+            .background(if (customBg) Color.Transparent else tint),
     ) {
       // Matches Home/Library/OnlineSearchResult: the user's own picture/color
       // background, drawn unconditionally like SearchScreen.kt — HomeImageBackground
       // already no-ops when no custom image is set.
-      HomeImageBackground(withGradient = true)
       HeroTintedContent(tint = tint, backdrop = heroBackdrop) {
         val chromeShape = ContinuousRoundedRectangle(percent = 50)
         val chromeBackgroundModifier = if (useGlass) {
@@ -213,7 +214,7 @@ fun LocalSearchScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(com.convx.music.ui.ios.foundation.IosTheme.colors.systemBackground)
+                        .background(if (customBg) Color.Black.copy(alpha = 0.35f) else com.convx.music.ui.ios.foundation.IosTheme.colors.systemBackground)
                 ) {
                     AppleScopePills(
                         pills = listOf(

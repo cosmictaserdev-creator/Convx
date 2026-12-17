@@ -840,5 +840,5 @@ private fun NavGraphBuilder.sharedComposable(
     }
 }
 
-private const val PageEnterMillis = 400
-private const val PageExitMillis = 400
+private const val PageEnterMillis = 300
+private const val PageExitMillis = 260

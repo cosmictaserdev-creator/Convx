@@ -72,7 +72,7 @@ fun LucidExploreScreen(
     val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
 
     LaunchedEffect(state.isAuthenticated) {
-        if (state.isAuthenticated && state.homeShelves.isEmpty()) viewModel.loadHomeFeed()
+        if (state.isAuthenticated && state.homeShelves.isEmpty()) viewModel.loadHomeFeed(force = false)
     }
     LaunchedEffect(state.homeShelves) {
         if (state.homeShelves.isNotEmpty()) viewModel.loadExploreSongs()

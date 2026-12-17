@@ -440,13 +440,14 @@ fun LyricsMenu(
                             val main = android.os.Handler(android.os.Looper.getMainLooper())
                             fun say(msg: String) = main.post { Toast.makeText(appContext, msg, Toast.LENGTH_LONG).show() }
                             say("Generating lyrics from the audio. This can take a minute.")
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                            val started = com.convx.music.utils.LucidTasks.start("lyrics:$songId") {
                                 val lrc = com.convx.music.lyrics.LucidLyricsGen.generate(appContext, songId) { say(it) }
                                 if (lrc != null) {
                                     database.query { upsert(LyricsEntity(songId, lrc, "Generated")) }
                                     say("Lyrics generated. Check them and fix anything wrong with Edit.")
                                 }
                             }
+                            if (!started) say("Lyrics for this song are already being generated.")
                         }
                     )
                 ),

@@ -772,28 +772,7 @@ object LyricsUtils {
     }
 
     suspend fun romanizeHindi(text: String): String = withContext(Dispatchers.Default) {
-        val sb = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            var consumed = false
-            // Check for 2-character sequences (e.g. char + nukta)
-            if (i + 1 < text.length) {
-                val twoCharCandidate = text.substring(i, i + 2)
-                val mappedTwoChar = DEVANAGARI_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    sb.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-
-            if (!consumed) {
-                val charStr = text[i].toString()
-                sb.append(DEVANAGARI_ROMAJI_MAP[charStr] ?: charStr)
-                i += 1
-            }
-        }
-        sb.toString()
+        LucidRomanize.hindi(text)
     }
 
     fun isPunjabi(text: String): Boolean {
@@ -803,44 +782,7 @@ object LyricsUtils {
     }
 
     suspend fun romanizePunjabi(text: String): String = withContext(Dispatchers.Default) {
-        val sb = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            val char = text[i]
-            var consumed = false
-
-            // Check for Adhak (Gemination)
-            if (char == '\u0A71') {
-                 // Double next consonant if possible
-                 if (i + 1 < text.length) {
-                     val nextCharStr = text[i+1].toString()
-                     val nextMapped = GURMUKHI_ROMAJI_MAP[nextCharStr]
-                     if (nextMapped != null && nextMapped.isNotEmpty()) {
-                         sb.append(nextMapped[0])
-                     }
-                 }
-                 i++
-                 continue
-            }
-
-            // Check for 2-character sequences (e.g. char + nukta)
-            if (i + 1 < text.length) {
-                val twoCharCandidate = text.substring(i, i + 2)
-                val mappedTwoChar = GURMUKHI_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    sb.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-
-            if (!consumed) {
-                val str = char.toString()
-                sb.append(GURMUKHI_ROMAJI_MAP[str] ?: str)
-                i++
-            }
-        }
-        sb.toString()
+        LucidRomanize.punjabi(text)
     }
 
     private fun isCyrillicVowel(char: Char): Boolean {

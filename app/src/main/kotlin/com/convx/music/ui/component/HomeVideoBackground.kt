@@ -149,7 +149,7 @@ fun BoxScope.HomeVideoBackground(
                 .background(
                     Brush.verticalGradient(
                         0.55f to Color.Transparent,
-                        1f to primary.copy(alpha = 0.55f),
+                        1f to Color.Black.copy(alpha = 0.55f),
                     ),
                 ),
         )

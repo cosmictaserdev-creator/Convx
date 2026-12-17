@@ -223,6 +223,8 @@ fun SearchScreen(
             .fillMaxSize()
             .background(colors.systemBackground),
     ) {
+        // One wallpaper under everything: the status bar, the source switch, the pills and the results.
+        HomeImageBackground()
         if (!searching) {
             // Frosted strip under the status bar once tiles scroll up into it.
             val browseHaze = remember { HazeState() }
