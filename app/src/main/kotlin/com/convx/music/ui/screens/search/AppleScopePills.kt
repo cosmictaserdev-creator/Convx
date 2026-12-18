@@ -6,6 +6,7 @@
 package com.convx.music.ui.screens.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,19 +55,40 @@ fun <T> AppleScopePills(
     ) {
         pills.forEach { (value, label) ->
             val on = value == selected
+            // Liquid glass: a pastel body, a bright top edge and a gloss band; the selected pill is
+            // pastel gold with a soft glow. No dark fills, no hard shadows.
+            val body = if (on) {
+                Brush.verticalGradient(listOf(Color(0xFFFBE9B7), Color(0xFFEBC77E)))
+            } else {
+                Brush.verticalGradient(listOf(Color(0xFFE9E3FF).copy(alpha = 0.26f), Color(0xFFFFE9F2).copy(alpha = 0.12f)))
+            }
+            val gloss = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = if (on) 0.55f else 0.28f),
+                0.5f to Color.White.copy(alpha = 0.05f),
+                1f to Color.Transparent,
+            )
+            val rim = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (on) 0.9f else 0.5f), Color.White.copy(alpha = 0.08f)),
+            )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .height(32.dp)
+                    .then(
+                        if (on) Modifier.shadow(10.dp, CircleShape, ambientColor = Color(0xFFFFD27A), spotColor = Color(0xFFFFD27A))
+                        else Modifier
+                    )
                     .clip(CircleShape)
-                    .background(if (on) IosTheme.tint else Color(0xFF767680).copy(alpha = 0.12f))
+                    .background(body)
+                    .background(gloss)
+                    .border(0.75.dp, rim, CircleShape)
                     .clickable(interactionSource = null, indication = null) { onSelect(value) }
                     .padding(horizontal = 14.dp),
             ) {
                 Text(
                     text = label,
                     style = SfStyle(15.sp, 20.sp, if (on) FontWeight.SemiBold else FontWeight.Medium, (-0.23).sp),
-                    color = if (on) Color.White else colors.label,
+                    color = if (on) Color(0xFF3A2C12) else colors.label,
                     maxLines = 1,
                 )
             }

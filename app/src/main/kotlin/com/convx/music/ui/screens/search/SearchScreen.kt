@@ -244,8 +244,11 @@ fun SearchScreen(
             )
         } else {
             val pageColor = colors.systemBackground
+            val customWallpaper = com.convx.music.ui.component.hasCustomHomeBackground()
             val searchBackdrop = com.convx.music.ui.component.backdrop.backdrops.rememberLayerBackdrop(
-                onDraw = remember(pageColor) { { drawRect(pageColor); drawContent() } },
+                onDraw = remember(pageColor, customWallpaper) {
+                    { if (!customWallpaper) drawRect(pageColor); drawContent() }
+                },
             )
             val focusedTop = if (tabletLayout) statusTop + 10.dp else maxOf(statusTop, 58.dp)
             Column(Modifier.fillMaxSize().padding(top = focusedTop)) {
