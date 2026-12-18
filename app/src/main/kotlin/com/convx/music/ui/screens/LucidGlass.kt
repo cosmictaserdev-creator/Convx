@@ -68,10 +68,10 @@ import com.convx.music.ui.ios.foundation.iosGlass
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val PageGrey = Color(0xFF1C1C1E)
-private val PageGlow = Color(0xFF1C1C1E)
-private val CardGrey = Color(0xFF2C2C2E)
-private val TrackGrey = Color(0xFF1C1C1E)
+private val PageGrey = Color(0xFF000000)
+private val PageGlow = Color(0xFF000000)
+private val CardGrey = Color(0xFF1C1C1E)
+private val TrackGrey = Color(0xFF0E0E10)
 private val ThumbGrey = Color(0xFF48484A)
 
 val LocalLucidBackdrop = staticCompositionLocalOf<Backdrop?> { null }
