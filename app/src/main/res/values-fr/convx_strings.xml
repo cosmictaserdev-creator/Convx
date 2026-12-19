@@ -161,7 +161,7 @@
     <string name="canvas_source_apple_music">Apple Music</string>
     <string name="canvas_source_apple_music_desc">Utilise exclusivement les visuels animés d\'Apple Music. N\'affiche un Canvas que si Apple Music en possède un pour le titre</string>
     <string name="canvas_source_convx">Lucid</string>
-    <string name="canvas_source_convx_desc">Utilise exclusivement la bibliothèque Canvas sélectionnée par Convx. N\'affiche un Canvas que s\'il a été ajouté pour le titre</string>
+    <string name="canvas_source_convx_desc">Utilise exclusivement la bibliothèque Canvas sélectionnée par Lucid. N\'affiche un Canvas que s\'il a été ajouté pour le titre</string>
     <string name="canvas_source_tidal">Tidal</string>
     <string name="canvas_source_tidal_desc">Utilise exclusivement les visuels animés de Tidal. N\'affiche un Canvas que si Tidal en possède un pour le titre</string>
     <string name="canvas_source_spotify">Spotify</string>
@@ -256,7 +256,7 @@
     <string name="slim">Mince</string>
     <string name="waveform">Forme d\'onde</string>
     <string name="brand_font">Police d\'affichage</string>
-    <string name="brand_font_desc">Utiliser Chillax pour le nom CONVX et le titre de la page d\'artiste</string>
+    <string name="brand_font_desc">Utiliser Chillax pour le nom LUCID et le titre de la page d\'artiste</string>
     <string name="custom_font">Police personnalisée</string>
     <string name="custom_font_none">Appuyez pour installer une police .ttf ou .otf, appliquée à toute l\'application</string>
     <string name="custom_font_set">Police personnalisée installée — appuyez pour remplacer</string>
@@ -1089,7 +1089,7 @@
 
     <string name="perm_required">Requis</string>
     <string name="perm_permissions">Autorisations</string>
-    <string name="perm_intro_text">Ces autorisations sont nécessaires au bon fonctionnement de Convx. Veuillez les accorder pour continuer.</string>
+    <string name="perm_intro_text">Ces autorisations sont nécessaires au bon fonctionnement de Lucid. Veuillez les accorder pour continuer.</string>
 
     <string name="perm_notif_title">Notifications</string>
     <string name="perm_notif_desc">Sachez immédiatement quand votre musique est en cours de lecture et contrôlez-la depuis la barre de notification.</string>
@@ -1409,7 +1409,7 @@
     <string name="network_storage_scanned">%1$d chansons ajoutées, %2$d déjà présentes dans la bibliothèque.</string>
     <string name="network_storage_truncated"> L\'analyse s\'est arrêtée à la limite autorisée.</string>
     <string name="network_storage_remove_title">Supprimer %1$s ?</string>
-    <string name="network_storage_remove_text">Le serveur sera retiré de Convx. Les chansons déjà ajoutées resteront dans la bibliothèque.</string>
+    <string name="network_storage_remove_text">Le serveur sera retiré de Lucid. Les chansons déjà ajoutées resteront dans la bibliothèque.</string>
     <string name="network_storage_err_auth">Nom d\'utilisateur ou mot de passe incorrect.</string>
     <string name="network_storage_err_not_found">Dossier ou partage introuvable.</string>
     <string name="network_storage_err_connection">Impossible d\'atteindre le serveur.</string>

@@ -234,7 +234,7 @@
     <string name="scrobble_delay_percent">نسبة تأخير سكرابل</string>
     <string name="scrobble_delay_minutes">دقائق تأخير سكرابل</string>
     <string name="swipe_song_to_remove">مرر الأغنية لإزالتها من قائمة التشغيل</string>
-    عندما تعجبك أغنية أو تلغي إعجابك بها في Convx سيتم تلقائيًا وضع علامة (أحببت) أو (غير محبوب) على نفس الأغنية في Last.fm
+    عندما تعجبك أغنية أو تلغي إعجابك بها في Lucid سيتم تلقائيًا وضع علامة (أحببت) أو (غير محبوب) على نفس الأغنية في Last.fm
     <string name="last_fm_send_likes">إرسال الإعجابات/إلغاء الإعجابات</string>
     <string name="lyrics_romanize_chinese">كلمات الأغاني الصينية بالحروف اللاتينية</string>
     <string name="hide_video_songs">إخفاء أغاني الفيديو</string>
@@ -322,7 +322,7 @@
     <string name="wrapped_top_artist_listening_time">لقد استمعت إليهم لمدة %d دقيقة</string>
     <string name="wrapped_top_song_title">أغنيتك الأكثر استماعاً هي</string>
     <string name="wrapped_top_song_listening_time">لقد استمعت لمدة %d دقيقة</string>
-    Convx
+    Lucid
     <string name="wrapped_playlist_title">ملخصك السنوي لـ %s</string>
     <string name="wrapped_create_playlist">إنشاء قائمة تشغيل</string>
     <string name="wrapped_playlist_saved">تم حفظ قائمة التشغيل</string>
@@ -330,7 +330,7 @@
     <string name="progress_percent">التقدم %s%%</string>
     <string name="listening_to_convx">الاستماع إلى متروليست</string>
     <string name="listen_on_youtube_music">استمع عبر يوتيوب ميوزك</string>
-    قم بزيارة Convx
+    قم بزيارة Lucid
     <string name="open">فتح</string>
     <string name="failed_to_create_image">فشل إنشاء الصورة: %s</string>
     <string name="failed_to_parse_proxy">فشل تحليل عنوان URL للوكيل.</string>
@@ -485,7 +485,7 @@
     <string name="crash_description">حدث خطأ غير متوقع يرجى مشاركة تقرير العطل لمساعدتنا في حل المشكلة.</string>
     <string name="crash_share_logs">مشاركة السجلات</string>
     <string name="crash_share_title">مشاركة تقرير التعطل</string>
-    تقرير تعطل تطبيق Convx
+    تقرير تعطل تطبيق Lucid
     <string name="crash_close">إغلاق</string>
     <string name="crash_no_log">لا يوجد سجل أعطال متاح</string>
     <string name="palette_dynamic">ديناميكي</string>
@@ -515,7 +515,7 @@
     <string name="cd_system_mode">وضع النظام</string>
     <string name="cd_palette_item">لوحة ألوان %1$s</string>
     <string name="not_playing">لا يتم تشغيل أي أغنية</string>
-    اضغط لفتح Convx
+    اضغط لفتح Lucid
     <string name="widget_music_player">مشغل موسيقى</string>
     <string name="widget_turntable">القرص الدوار</string>
     <string name="listen_together_choose_server">اختر خادمًا</string>
@@ -583,7 +583,7 @@
     <string name="recently_converted">تم تحويله مؤخرًا</string>
     <string name="csv_import_failed">فشل استيراد ملف CSV</string>
     <string name="importing_csv">استيراد ملف CSV</string>
-    تشغيل على Convx
+    تشغيل على Lucid
     <string name="listening">الاستماع…</string>
     <string name="ai_api_key_required">مفتاح API مطلوب</string>
     <string name="ai_error_unexpected">نتيجة ترجمة غير متوقعة</string>
@@ -647,9 +647,9 @@
     <string name="discord_rpc_preview">معاينة الحالة الغنية</string>
     <string name="discord_presence">التواجد</string>
     <string name="discord_connect_description">سجّل الدخول باستخدام Discord للمشاركة ما تستمع إليه</string>
-    تشغيل Convx
-    مشاهدة Convx
-    التنافس في Convx
+    تشغيل Lucid
+    مشاهدة Lucid
+    التنافس في Lucid
     <string name="discord_activity_name">اسم النشاط</string>
     <string name="discord_activity_name_description">اسم مخصص للنشاط (اتركه فارغًا للافتراضي)</string>
     <string name="discord_advanced_mode">الوضع المتقدم</string>

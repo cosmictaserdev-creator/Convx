@@ -719,7 +719,7 @@
     <string name="preset_imported">Preset imported</string>
     <string name="preset_import_failed">That file is not a valid preset.</string>
     <string name="preset_import_too_large">That preset is too large to import.</string>
-    <string name="preset_import_newer_version">That preset was made with a newer version of Convx.</string>
+    <string name="preset_import_newer_version">That preset was made with a newer version of Lucid.</string>
     <string name="preset_category_colors">Colors</string>
     <string name="preset_category_layout">Layout and sizing</string>
     <string name="preset_category_font">Fonts</string>
@@ -788,7 +788,7 @@
     <string name="diy_size">Size</string>
     <string name="local_permission_title">Allow access to your music</string>
     <string name="local_permission_body">Lucid needs permission to read audio files on this device so it can build your local library. Nothing leaves your phone.</string>
-    <string name="local_permission_blocked_body">Access was turned off for Convx. Open Settings, then allow Music and audio to see the music on this device.</string>
+    <string name="local_permission_blocked_body">Access was turned off for Lucid. Open Settings, then allow Music and audio to see the music on this device.</string>
     <string name="local_permission_allow">Allow access</string>
     <string name="local_permission_open_settings">Open Settings</string>
     <string name="local_empty_title">No music found</string>

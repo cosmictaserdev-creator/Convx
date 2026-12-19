@@ -240,7 +240,7 @@
     <string name="enable_scrobbling">Scrobbling engedélyezése</string>
     <string name="lastfm_now_playing">\"Épp hallgatott\" állapot küldése</string>
     <string name="last_fm_send_likes">Kedvelések küldése</string>
-    Dalok kedvencnek jelölése/törlése a Last.fm-en, ha a Convx-ben kedveled/nem kedveled őket
+    Dalok kedvencnek jelölése/törlése a Last.fm-en, ha a Lucid-ben kedveled/nem kedveled őket
     <string name="logging_in">Bejelentkezés…</string>
     <string name="scrobbling_configuration">Scrobbling beállítása</string>
     <string name="scrobble_min_track_duration">Ennél hosszabb számok scrobble-olása</string>

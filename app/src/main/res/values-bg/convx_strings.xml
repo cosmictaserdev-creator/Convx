@@ -229,7 +229,7 @@
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Активиране на предаване на звук към Chromecast и други устройства поддържащи Cast</string>
     <string name="last_fm_send_likes">Изпращане на харесвания/нехаресвания</string>
-    Добавяне/премахване на любимо в Last.fm, когато харесате/премахнете песен в Convx
+    Добавяне/премахване на любимо в Last.fm, когато харесате/премахнете песен в Lucid
     <string name="logging_in">Влизане…</string>
     <string name="hide_video_songs">Скриване на видео</string>
     <string name="details_desc">Преглед на информацията за песента</string>

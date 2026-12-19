@@ -15,7 +15,7 @@ import com.convx.music.constants.BrandFontEnabledKey
 import com.convx.music.utils.rememberPreference
 
 /** The product wordmark, always set in caps. */
-const val BrandName = "CONVX"
+const val BrandName = "LUCID"
 
 /** Chillax — the display face used for the wordmark and artist names. */
 val ChillaxFontFamily = FontFamily(

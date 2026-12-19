@@ -229,7 +229,7 @@
     <string name="scrobble_delay_minutes">Затримка Scrobble у хвилинах</string>
     <string name="swipe_song_to_remove">Проведіть пальцем по пісні, щоб вилучити її зі списку відтворення</string>
     <string name="last_fm_send_likes">Надіслати вподобання/не вподобання</string>
-    Пісні, які подобається/не подобається, на Last.fm, коли вони вподобані/зняті з Convx
+    Пісні, які подобається/не подобається, на Last.fm, коли вони вподобані/зняті з Lucid
     <string name="lyrics_romanize_chinese">Романізація китайських текстів</string>
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Увімкнути трансляцію аудіо на Chromecast та інші пристрої з підтримкою Cast</string>
@@ -305,28 +305,28 @@
     <string name="wrapped_total_artists_subtitle">унікальні митці</string>
     <string name="wrapped_total_songs_title">Ти слухав/слухала</string>
     <string name="wrapped_total_songs_subtitle">унікальні пісні</string>
-    Convx
+    Lucid
     <string name="wrapped_intro_subtitle">час подивитися, що ви слухали</string>
     <string name="wrapped_intro_button">Ходімо!</string>
-    Дякую, що вислухали Convx!
+    Дякую, що вислухали Lucid!
     <string name="wrapped_end_create_playlist">Створіть свій підсумковий список відтворення</string>
     <string name="wrapped_end_creating_playlist">Створення...</string>
     <string name="wrapped_end_playlist_saved">Список відтворення збережено</string>
-    Логотип Convx
+    Логотип Lucid
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">ВАШ АУДІОПІДСУМОК ЗА РІК ГОТОВИЙ!</string>
     <string name="wrapped_ready_subtitle">Час подивитися, що вам сподобалося цього року.</string>
     <string name="wrapped_thank_you">Дякую, що вислухали</string>
-    Особлива подяка MO Agamy за створення Convx
+    Особлива подяка MO Agamy за створення Lucid
     <string name="wrapped_close">Закрити обгорнуте</string>
     <string name="wrapped_playlist_title">Ваш %s загорнутий</string>
     <string name="wrapped_create_playlist">Створити плейлист</string>
     <string name="wrapped_playlist_saved">Список відтворення збережено</string>
     <string name="casting_to">Трансляція на %s</string>
     <string name="progress_percent">Прогрес %s%%</string>
-    Слухаючи Convx
+    Слухаючи Lucid
     <string name="listen_on_youtube_music">Слухайте далі YouTube Music</string>
-    Відвідайте Convx
+    Відвідайте Lucid
     <string name="open">Відкрити</string>
     <string name="failed_to_create_image">Не вдалося створити зображення: %s</string>
     <string name="copied_title">Скопійована назва</string>
@@ -362,7 +362,7 @@
     <string name="system_equalizer">Системний еквалайзер</string>
     <string name="album_art">Обкладинка альбому</string>
     <string name="no_song_playing">Пісня не відтворюється</string>
-    Натисніть, щоб відкрити Convx
+    Натисніть, щоб відкрити Lucid
     <string name="previous">Попередній</string>
     <string name="play_pause">Відтворення/Пауза</string>
     <string name="next">Далі</string>

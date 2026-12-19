@@ -256,7 +256,7 @@
     <string name="slim">Slim</string>
     <string name="waveform">Waveform</string>
     <string name="brand_font">Display font</string>
-    <string name="brand_font_desc">Use Chillax for the CONVX wordmark and the artist page title</string>
+    <string name="brand_font_desc">Use Chillax for the LUCID wordmark and the artist page title</string>
     <string name="custom_font">Custom font</string>
     <string name="custom_font_none">Tap to install a .ttf or .otf font, applied app-wide</string>
     <string name="custom_font_set">Custom font installed — tap to replace</string>
@@ -1433,7 +1433,7 @@
     <string name="network_storage_scanned">Added %1$d songs, updated %2$d already in the library.</string>
     <string name="network_storage_truncated"> The scan stopped at its limit.</string>
     <string name="network_storage_remove_title">Remove %1$s?</string>
-    <string name="network_storage_remove_text">The server is removed from Convx. Songs already added stay in the library.</string>
+    <string name="network_storage_remove_text">The server is removed from Lucid. Songs already added stay in the library.</string>
     <string name="network_storage_err_auth">Wrong username or password.</string>
     <string name="network_storage_err_not_found">Folder or share not found.</string>
     <string name="network_storage_err_connection">Could not reach the server.</string>
