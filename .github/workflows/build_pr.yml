@@ -56,24 +56,24 @@ jobs:
       - name: Test network storage and playback routing
         run: |
           ./gradlew :network-storage-core:desktopTest :network-storage-transports:desktopTest :network-storage-presentation:desktopTest --no-configuration-cache --console=plain
-          ./gradlew :app:testUniversalFossDebugUnitTest --tests com.convx.music.playback.NetworkPlaybackRoutingTest --no-configuration-cache --console=plain
+          ./gradlew :app:testUniversalFossDebugUnitTest --tests com.prxjs.lucid.playback.NetworkPlaybackRoutingTest --no-configuration-cache --console=plain
 
       - name: Test restored Android integration
         run: >-
           ./gradlew :app:testUniversalFossDebugUnitTest
-          --tests 'com.convx.music.data.settings.*'
-          --tests com.convx.music.NetworkEmbeddedArtTest
-          --tests com.convx.music.playback.ChunkedDataSourceRetryTest
-          --tests com.convx.music.playback.CacheWriteBudgetTest
-          --tests com.convx.music.playback.HistoryShuffleOrderTest
-          --tests com.convx.music.playback.PlayerLyricsPreviewTest
-          --tests com.convx.music.ui.component.PlaylistCoverFileTest
-          --tests com.convx.music.ui.component.VisualEffectsTest
-          --tests com.convx.music.ui.screens.HomePrefsTest
-          --tests com.convx.music.utils.VideoFormatCandidatesTest
-          --tests com.convx.music.utils.LocalArtistTagsTest
-          --tests com.convx.music.playback.queues.LocalAlbumRadioTest
-          --tests com.convx.music.ui.screens.settings.DiscordBrowserUserAgentTest
+          --tests 'com.prxjs.lucid.data.settings.*'
+          --tests com.prxjs.lucid.NetworkEmbeddedArtTest
+          --tests com.prxjs.lucid.playback.ChunkedDataSourceRetryTest
+          --tests com.prxjs.lucid.playback.CacheWriteBudgetTest
+          --tests com.prxjs.lucid.playback.HistoryShuffleOrderTest
+          --tests com.prxjs.lucid.playback.PlayerLyricsPreviewTest
+          --tests com.prxjs.lucid.ui.component.PlaylistCoverFileTest
+          --tests com.prxjs.lucid.ui.component.VisualEffectsTest
+          --tests com.prxjs.lucid.ui.screens.HomePrefsTest
+          --tests com.prxjs.lucid.utils.VideoFormatCandidatesTest
+          --tests com.prxjs.lucid.utils.LocalArtistTagsTest
+          --tests com.prxjs.lucid.playback.queues.LocalAlbumRadioTest
+          --tests com.prxjs.lucid.ui.screens.settings.DiscordBrowserUserAgentTest
           --no-configuration-cache --console=plain
 
       - name: Upload APK

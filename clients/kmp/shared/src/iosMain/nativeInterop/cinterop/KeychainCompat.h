@@ -6,7 +6,7 @@
 static inline CFMutableDictionaryRef convx_keychain_query(const char *account) {
     if (account == NULL) return NULL;
     CFStringRef serviceString = CFStringCreateWithCString(
-        kCFAllocatorDefault, "com.convx.music.youtube", kCFStringEncodingUTF8
+        kCFAllocatorDefault, "com.prxjs.lucid.youtube", kCFStringEncodingUTF8
     );
     CFStringRef accountString = CFStringCreateWithCString(
         kCFAllocatorDefault, account, kCFStringEncodingUTF8

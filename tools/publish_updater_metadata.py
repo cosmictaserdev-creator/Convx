@@ -73,7 +73,7 @@ def main():
         value = re.sub(r"[`*_~]", "", value)
         summary_parts.append(value)
     summary = " ".join(summary_parts)[:800]
-    result = {"schemaVersion": 1, "packageName": "com.convx.music", "version": args.display_version or args.version,
+    result = {"schemaVersion": 1, "packageName": "com.prxjs.lucid", "version": args.display_version or args.version,
               "channel": "nightly" if args.nightly_run else "stable",
               "versionCode": args.version_code + args.nightly_run,
               "description": summary or f"Convx {args.version}", "changelog": changelog,

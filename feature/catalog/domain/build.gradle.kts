@@ -3,12 +3,12 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
-group = "com.convx.shared"
+group = "com.prxjs.lucid.shared"
 version = "0.1.0"
 
 kotlin {
     android {
-        namespace = "com.convx.shared.catalog"
+        namespace = "com.prxjs.lucid.shared.catalog"
         compileSdk = 37
         minSdk = 26
     }

@@ -1,7 +1,7 @@
 package com.music.innertube.library
 
-import com.convx.music.library.MusicLibraryMutationError
-import com.convx.music.library.MusicLibraryMutationResult
+import com.prxjs.lucid.library.MusicLibraryMutationError
+import com.prxjs.lucid.library.MusicLibraryMutationResult
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException

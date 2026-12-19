@@ -6,8 +6,8 @@
         android:shortcutId="search"
         android:shortcutShortLabel="@string/search">
         <intent
-            android:action="com.convx.music.action.SEARCH"
-            android:targetClass="com.convx.music.MainActivity"
+            android:action="com.prxjs.lucid.action.SEARCH"
+            android:targetClass="com.prxjs.lucid.MainActivity"
             android:targetPackage="com.prxjs.lucid" />
     </shortcut>
     <shortcut
@@ -16,8 +16,8 @@
         android:shortcutId="library"
         android:shortcutShortLabel="@string/filter_library">
         <intent
-            android:action="com.convx.music.action.LIBRARY"
-            android:targetClass="com.convx.music.MainActivity"
+            android:action="com.prxjs.lucid.action.LIBRARY"
+            android:targetClass="com.prxjs.lucid.MainActivity"
             android:targetPackage="com.prxjs.lucid" />
     </shortcut>
 </shortcuts>

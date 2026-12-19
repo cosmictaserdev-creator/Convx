@@ -4,11 +4,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.convx.shared.data"
+group = "com.prxjs.lucid.shared.data"
 version = "0.1.0"
 kotlin {
     android {
-        namespace = "com.convx.storage.transports"
+        namespace = "com.prxjs.lucid.storage.transports"
         compileSdk = 37
         minSdk = 26
     }

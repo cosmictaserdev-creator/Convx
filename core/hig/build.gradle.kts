@@ -6,17 +6,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.convx.shared"
+group = "com.prxjs.lucid.shared"
 version = "0.1.0"
 
 compose.resources {
-    packageOfResClass = "com.convx.music.hig.resources"
+    packageOfResClass = "com.prxjs.lucid.hig.resources"
     generateResClass = always
 }
 
 kotlin {
     androidLibrary {
-        namespace = "com.convx.music.hig"
+        namespace = "com.prxjs.lucid.hig"
         compileSdk = 37
         minSdk = 26
     }

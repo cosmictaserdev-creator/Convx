@@ -1,10 +1,10 @@
 package com.music.innertube
 
-import com.convx.music.playback.AudioStreamResolver
-import com.convx.music.account.MusicAccountRepository
-import com.convx.music.catalog.MusicCatalogRepository
-import com.convx.music.library.MusicLibraryRemoteDataSource
-import com.convx.music.library.MusicPlaylistRemoteDataSource
+import com.prxjs.lucid.playback.AudioStreamResolver
+import com.prxjs.lucid.account.MusicAccountRepository
+import com.prxjs.lucid.catalog.MusicCatalogRepository
+import com.prxjs.lucid.library.MusicLibraryRemoteDataSource
+import com.prxjs.lucid.library.MusicPlaylistRemoteDataSource
 import com.music.innertube.account.InnertubeMusicAccountRepository
 import com.music.innertube.catalog.InnertubeMusicCatalogRepository
 import com.music.innertube.library.InnertubeMusicLibraryDataSource

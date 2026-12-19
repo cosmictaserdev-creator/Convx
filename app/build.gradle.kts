@@ -27,7 +27,7 @@ plugins {
 }
 
 android {
-    namespace = "com.convx.music"
+    namespace = "com.prxjs.lucid"
     compileSdk = 37
     ndkVersion = "27.0.12077973"
 

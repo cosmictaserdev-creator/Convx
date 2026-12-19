@@ -6,13 +6,13 @@ plugins {
 }
 
 compose.resources {
-    packageOfResClass = "com.convx.music.designsystem.resources"
+    packageOfResClass = "com.prxjs.lucid.designsystem.resources"
     generateResClass = always
 }
 
 kotlin {
     android {
-        namespace = "com.convx.shared.design.system"
+        namespace = "com.prxjs.lucid.shared.design.system"
         compileSdk = 37
         minSdk = 26
     }

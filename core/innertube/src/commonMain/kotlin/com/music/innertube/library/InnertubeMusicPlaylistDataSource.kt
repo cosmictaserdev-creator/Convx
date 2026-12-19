@@ -1,9 +1,9 @@
 package com.music.innertube.library
 
-import com.convx.music.library.MusicLibraryMutationError
-import com.convx.music.library.MusicLibraryMutationResult
-import com.convx.music.library.MusicPlaylistCreationResult
-import com.convx.music.library.MusicPlaylistRemoteDataSource
+import com.prxjs.lucid.library.MusicLibraryMutationError
+import com.prxjs.lucid.library.MusicLibraryMutationResult
+import com.prxjs.lucid.library.MusicPlaylistCreationResult
+import com.prxjs.lucid.library.MusicPlaylistRemoteDataSource
 import com.music.innertube.InnertubeRepository
 import kotlinx.coroutines.CancellationException
 
