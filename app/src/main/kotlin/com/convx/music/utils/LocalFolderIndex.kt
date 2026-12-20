@@ -42,6 +42,14 @@ object LocalFolderIndex {
             MediaStore.Audio.Media.DATA
         }
 
+    /** Keeps 0/NULL durations when the platform could not read an audio file's duration. */
+    val durationSelection: String
+        get() = "(${MediaStore.Audio.Media.DURATION} >= ? OR " +
+            "((${MediaStore.Audio.Media.DURATION} <= 0 OR ${MediaStore.Audio.Media.DURATION} IS NULL) " +
+            "AND ${MediaStore.Audio.Media.IS_RINGTONE} = 0 " +
+            "AND ${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 " +
+            "AND ${MediaStore.Audio.Media.IS_ALARM} = 0))"
+
     /** RELATIVE_PATH is already a directory ("Music/Rock/"); DATA is the file
      *  itself, so drop the file name. */
     fun folderPathOf(raw: String): String {
@@ -59,7 +67,7 @@ object LocalFolderIndex {
         // Same predicate as the scanner, so folder counts match what was imported.
         val selection =
             "(${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%')" +
-                " AND ${MediaStore.Audio.Media.DURATION} >= ?"
+                " AND $durationSelection"
         val selectionArgs = arrayOf(MIN_DURATION_MS.toString())
 
         val collections = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

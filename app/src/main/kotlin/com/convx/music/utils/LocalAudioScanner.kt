@@ -69,7 +69,8 @@ object LocalAudioScanner {
 
             // IS_MUSIC alone misses files whose scanner flag isn't set (common
             // for FLAC/OGG/OPUS from downloads) — accept anything with an
-            // audio/* mime type too. Duration floor still filters ringtones.
+            // audio/* mime type too. Duration floor filters ringtones, but
+            // unreadable durations (0/NULL) are kept.
             // Exported downloads are already stored as online songs in the library.
             val downloadExclusion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 " AND (${MediaStore.MediaColumns.RELATIVE_PATH} IS NULL OR (" +
@@ -80,7 +81,7 @@ object LocalAudioScanner {
             }
             val selection =
                 "(${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%')" +
-                    " AND ${MediaStore.Audio.Media.DURATION} >= ?" + downloadExclusion
+                    " AND ${LocalFolderIndex.durationSelection}" + downloadExclusion
             val selectionArgs = arrayOf(MIN_DURATION_MS.toString())
             val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
