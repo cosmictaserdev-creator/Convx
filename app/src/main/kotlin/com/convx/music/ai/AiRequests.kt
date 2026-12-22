@@ -69,6 +69,9 @@ object AiRequests {
         } else {
             if (apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${apiKey.trim()}")
             builder.header("HTTP-Referer", "https://github.com/cosmictaserdev-creator/Convx").header("X-Title", "convx")
+            if (baseUrl.trim().toHttpUrlOrNull()?.host.equals("api.perplexity.ai", ignoreCase = true)) {
+                builder.header("X-Pplx-Integration", "convx")
+            }
             buildJsonObject {
                 if (model.isNotBlank()) put("model", model)
                 put("messages", buildJsonArray {
