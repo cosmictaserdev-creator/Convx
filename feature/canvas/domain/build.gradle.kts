@@ -4,12 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.convx.shared"
+group = "com.prxjs.lucid.shared"
 version = "0.1.0"
 
 kotlin {
     android {
-        namespace = "com.convx.shared.canvas"
+        namespace = "com.prxjs.lucid.shared.canvas"
         compileSdk = 37
         minSdk = 26
     }
@@ -28,6 +28,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

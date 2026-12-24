@@ -5,12 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-group = "com.convx.shared.presentation"
+group = "com.prxjs.lucid.shared.presentation"
 version = "0.1.0"
 
 kotlin {
     android {
-        namespace = "com.convx.music.shared.playback.presentation"
+        namespace = "com.prxjs.lucid.shared.playback.presentation"
         compileSdk = 37
         minSdk = 26
     }
@@ -18,6 +18,8 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     jvm("desktop")
+
+    applyDefaultHierarchyTemplate()
 
     sourceSets {
         commonMain.dependencies {
@@ -36,6 +38,9 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
         }
+        val skiaMain by creating { dependsOn(commonMain.get()) }
+        getByName("desktopMain").dependsOn(skiaMain)
+        getByName("iosMain").dependsOn(skiaMain)
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

@@ -5,12 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-group = "com.convx.shared.presentation"
+group = "com.prxjs.lucid.shared.presentation"
 version = "0.1.0"
 
 kotlin {
     android {
-        namespace = "com.convx.music.shared.catalog.presentation"
+        namespace = "com.prxjs.lucid.shared.catalog.presentation"
         compileSdk = 37
         minSdk = 26
     }
@@ -22,6 +22,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":catalog-core"))
+            api(project(":innertube"))
+            implementation(project(":hig"))
             api(project(":library-core"))
             api(project(":playback-core"))
             implementation(project(":playback-presentation"))

@@ -1,0 +1,173 @@
+{
+  "versions": [
+    {
+      "tag": "v0.0.62",
+      "description": "A new Local Library page, a rebuilt Home, three new lyric styles and lyrics from audio.",
+      "changelog": [
+        {
+          "title": "Home",
+          "items": [
+            "Top Picks for You builds mixes from your own library: Favorites, Most Played, New Additions, Throwback, and genre mixes from your files' genre tags.",
+            "Quick play shows 10 to 14 of your most played songs (Settings > Appearance > Home).",
+            "Hold a song on Home for its menu. Recently added now sits above Recently Played.",
+            "Edit Home turns each section on or off and reorders them."
+          ]
+        },
+        {
+          "title": "Local Library",
+          "items": [
+            "A settings page for scan folders, auto scan, duplicate review, cleanup of missing files and Clear Library. Nothing here deletes files from your phone.",
+            "Check for vanished songs records when a song's file disappears, to help find what removed it.",
+            "Fix Artist Names re-reads artist tags from the files (Opus, Ogg, FLAC, MP3, M4A), so songs with several artists show all of them."
+          ]
+        },
+        {
+          "title": "Lyrics",
+          "items": [
+            "New styles: Kinetic, Cascade and Soft fade, with eight moods you can pick or leave on Auto.",
+            "Devanagari lyrics can use six bundled fonts: one you choose, or random per song or per line.",
+            "One word of each line takes a colour from the album cover. Covers without a clear colour keep neutral text.",
+            "Generate lyrics from a song's audio with Groq Whisper, with a language and accuracy setting. Needs a Groq key in Settings > AI.",
+            "The Romanize switch now works in the new styles."
+          ]
+        },
+        {
+          "title": "Player and queue",
+          "items": [
+            "A Cassette artwork shape for the player.",
+            "Swipe a song left in the queue to remove it, with Undo."
+          ]
+        },
+        {
+          "title": "Artists, Search and navigation",
+          "items": [
+            "The artist page lists all of the artist's songs and builds albums and releases from your library.",
+            "Search shows your wallpaper across the whole screen, with no coloured tint at the bottom.",
+            "The Songs tab is gone from the bottom bar. Songs is in Library."
+          ]
+        },
+        {
+          "title": "Speed and history",
+          "items": [
+            "Explore keeps the last feed for 30 minutes and loads its playlists in parallel.",
+            "Plays that could not be reported to YouTube Music while offline are sent with the next report that works."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.61",
+      "description": "Lucid 0.0.61 — Convx gets a new name, a new look, and Disc Mode.",
+      "changelog": [
+        {
+          "title": "Disc Mode (New)",
+          "items": [
+            "Player menu → Disc Mode puts the song on a record. Drag it to scratch, rewind or fast-forward; the sound follows your hand, forwards and backwards.",
+            "Beat-repeat pads, BPM readout and tap tempo are built in. Disc Mode plays through its own audio engine and hands the song back to the normal player when you close it."
+          ]
+        },
+        {
+          "title": "Lucid",
+          "items": [
+            "Convx is now Lucid, with a new icon and its own package (com.prxjs.lucid), so it installs next to Convx rather than over it.",
+            "About shows the Lucid wordmark, the version, and a link back to Convx, which this app is forked from.",
+            "The Convx welcome page is gone; the app opens straight in."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.51",
+      "description": "Haptics get quicker and remember songs; swipes get haptics too.",
+      "changelog": [
+        {
+          "title": "Faster Music Haptics",
+          "items": [
+            "Analysis is much quicker, and each song's result is saved on the device, so a song is only analysed once.",
+            "The next song in the queue is prepared ahead of time, and skipping no longer throws away work that was already done."
+          ]
+        },
+        {
+          "title": "Swipe Haptics",
+          "items": [
+            "A soft tick follows your finger while you drag the player card and the mini player."
+          ]
+        },
+        {
+          "title": "Debug Builds",
+          "items": [
+            "Debug APKs are now signed with one fixed key, so a new build installs over the last one without a clean install."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.41",
+      "description": "Caught up with Convx's latest work.",
+      "changelog": [
+        {
+          "title": "Synced with Convx",
+          "items": [
+            "Merged the newest Convx dev work: Fisheye lyrics, the new onboarding, the new home screen and the new opening intro."
+          ]
+        },
+        {
+          "title": "Haptics Timing",
+          "items": [
+            "Music haptics were landing a little early and felt dull. Timing is reworked so pulses land on the beat, and the lead slider now starts at 0 ms."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.31",
+      "description": "Navidrome and a swipe-distance option.",
+      "changelog": [
+        {
+          "title": "Navidrome",
+          "items": [
+            "Navidrome can now be added as a network source next to WebDAV and SMB."
+          ]
+        },
+        {
+          "title": "Swipes",
+          "items": [
+            "New swipe-distance setting: choose how far you have to swipe the player before it skips."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.21",
+      "description": "Music haptics arrive.",
+      "changelog": [
+        {
+          "title": "Music Haptics (New)",
+          "items": [
+            "Settings → Player → Music haptics: the phone vibrates with the bass and treble of the song you are playing.",
+            "A timing slider lets you shift the vibration earlier if your phone lags behind the sound."
+          ]
+        },
+        {
+          "title": "Live Visualizer",
+          "items": [
+            "A live audio visualizer was added."
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v0.0.11",
+      "description": "The first change.",
+      "changelog": [
+        {
+          "title": "Artist Splitting",
+          "items": [
+            "Songs credited to several artists are now split into separate artists instead of one long name.",
+            "Tapping the artist on such a song opens a picker so you can choose which one to open."
+          ]
+        }
+      ]
+    }
+  ]
+}

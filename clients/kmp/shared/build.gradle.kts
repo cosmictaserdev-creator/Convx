@@ -7,13 +7,13 @@ plugins {
 }
 
 compose.resources {
-    packageOfResClass = "com.convx.music.client.shared.generated.resources"
+    packageOfResClass = "com.prxjs.lucid.client.shared.generated.resources"
     generateResClass = always
 }
 
 kotlin {
     android {
-        namespace = "com.convx.music.client.shared"
+        namespace = "com.prxjs.lucid.client.shared"
         compileSdk = 37
         minSdk = 26
     }

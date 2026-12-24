@@ -6,7 +6,7 @@ plugins {
 val nativeJniOut = layout.buildDirectory.dir("generated/jniLibs")
 
 android {
-    namespace = "com.convx.spotify"
+    namespace = "com.prxjs.lucid.spotify"
     sourceSets { getByName("main") { jniLibs.srcDir(file("build/generated/jniLibs")) } }
     compileSdk = 37
     defaultConfig {
@@ -51,6 +51,7 @@ val buildSpotifyNative = tasks.register<Exec>("buildSpotifyNative") {
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(buildSpotifyNative) }
 
 dependencies {
+    api(project(":spotify-data"))
     implementation(libs.webkit)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

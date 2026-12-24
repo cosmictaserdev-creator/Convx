@@ -6,12 +6,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.convx.shared"
+group = "com.prxjs.lucid.shared"
 version = "0.1.0"
+
+compose.resources {
+    packageOfResClass = "com.prxjs.lucid.hig.resources"
+    generateResClass = always
+}
 
 kotlin {
     androidLibrary {
-        namespace = "com.convx.music.hig"
+        namespace = "com.prxjs.lucid.hig"
         compileSdk = 37
         minSdk = 26
     }
@@ -28,7 +33,14 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.smoothCorner)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         commonMain.dependencies {
+            implementation(compose.components.resources)
             implementation(project(":design-system"))
             api(compose.runtime)
             api(compose.foundation)

@@ -1,11 +1,11 @@
 package com.music.innertube.account
 
-import com.convx.music.account.MusicAccount
-import com.convx.music.account.MusicAccountError
-import com.convx.music.account.MusicAccountResult
-import com.convx.music.account.MusicAccountState
-import com.convx.music.account.MusicSignInResult
-import com.convx.music.account.SecureSessionStore
+import com.prxjs.lucid.account.MusicAccount
+import com.prxjs.lucid.account.MusicAccountError
+import com.prxjs.lucid.account.MusicAccountResult
+import com.prxjs.lucid.account.MusicAccountState
+import com.prxjs.lucid.account.MusicSignInResult
+import com.prxjs.lucid.account.SecureSessionStore
 import com.music.innertube.InnertubeRepository
 import com.music.innertube.YouTubeRepository
 import com.music.innertube.models.AccountInfo
