@@ -222,8 +222,8 @@ fun AmbientModeSettings(
                     canvasSource = canvasSource,
                     enabled = videoCanvasEnabled,
                     onCanvasSourceChange = onCanvasSourceChange,
-                    title = R.string.canvas_source_convx,
-                    description = R.string.canvas_source_convx_desc,
+                    title = R.string.canvas_source_lucid,
+                    description = R.string.canvas_source_lucid_desc,
                 ),
                 canvasSourceItem(
                     source = CanvasSource.APPLE_MUSIC,

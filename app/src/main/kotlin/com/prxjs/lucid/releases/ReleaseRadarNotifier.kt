@@ -41,7 +41,7 @@ class ReleaseRadarNotifier(private val context: Context) : ReleaseAnnouncer {
         manager.notify(
             NOTIFICATION_ID,
             NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.convx_notification)
+                .setSmallIcon(R.drawable.lucid_notification)
                 .setContentTitle(announcement.title)
                 .setContentText(announcement.text)
                 .setContentIntent(open)

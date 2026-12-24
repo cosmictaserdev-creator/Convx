@@ -684,7 +684,7 @@ class MusicService :
                 R.string.music_player
             )
                 .apply {
-                    setSmallIcon(R.drawable.convx_notification)
+                    setSmallIcon(R.drawable.lucid_notification)
                 },
         )
         player = createExoPlayer()
@@ -1351,7 +1351,7 @@ class MusicService :
             val notification = NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.music_player))
                 .setContentText("")
-                .setSmallIcon(R.drawable.convx_notification)
+                .setSmallIcon(R.drawable.lucid_notification)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .build()

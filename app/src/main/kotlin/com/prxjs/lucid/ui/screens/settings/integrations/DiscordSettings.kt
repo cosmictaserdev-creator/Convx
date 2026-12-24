@@ -737,10 +737,10 @@ fun RichPresence(
     val context = LocalContext.current
 
     val activityLabel = when (activityType) {
-        "playing" -> stringResource(R.string.discord_playing_convx)
-        "watching" -> stringResource(R.string.discord_watching_convx)
-        "competing" -> stringResource(R.string.discord_competing_convx)
-        else -> stringResource(R.string.listening_to_convx)
+        "playing" -> stringResource(R.string.discord_playing_lucid)
+        "watching" -> stringResource(R.string.discord_watching_lucid)
+        "competing" -> stringResource(R.string.discord_competing_lucid)
+        else -> stringResource(R.string.listening_to_lucid)
     }
 
     Surface(

@@ -79,12 +79,12 @@ fun CanvasSelection(
 
     SettingsPage(
         navController = navController,
-        title = stringResource(R.string.convx_canvas),
+        title = stringResource(R.string.lucid_canvas),
         pageColor = AppTheme.colorScheme.background,
         horizontalPadding = 24.dp,
     ) {
         Text(
-            text = stringResource(R.string.convx_canvas_desc),
+            text = stringResource(R.string.lucid_canvas_desc),
             style = AppTheme.typography.bodyMedium,
             color = AppTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 24.dp, top = 16.dp)
@@ -182,8 +182,8 @@ fun CanvasSelection(
                             enabled = canvasThumbnailAnimation
                         )
                     },
-                    title = { Text(stringResource(R.string.canvas_source_convx)) },
-                    description = { Text(stringResource(R.string.canvas_source_convx_desc)) },
+                    title = { Text(stringResource(R.string.canvas_source_lucid)) },
+                    description = { Text(stringResource(R.string.canvas_source_lucid_desc)) },
                     enabled = canvasThumbnailAnimation,
                     onClick = { onCanvasSourceChange(CanvasSource.CONVX) }
                 ),

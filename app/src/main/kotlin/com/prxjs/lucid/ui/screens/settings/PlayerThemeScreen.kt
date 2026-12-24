@@ -765,8 +765,8 @@ private fun SlotPreviewBlock(slot: PlayerSlot, artworkUrl: String?) {
                     model = artworkUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    fallback = painterResource(R.drawable.convx_logo),
-                    error = painterResource(R.drawable.convx_logo),
+                    fallback = painterResource(R.drawable.lucid_logo_vector),
+                    error = painterResource(R.drawable.lucid_logo_vector),
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -948,8 +948,8 @@ private fun PlayerPreview(
                 model = artworkUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                fallback = painterResource(R.drawable.convx_logo),
-                error = painterResource(R.drawable.convx_logo),
+                fallback = painterResource(R.drawable.lucid_logo_vector),
+                error = painterResource(R.drawable.lucid_logo_vector),
                 modifier = Modifier.fillMaxSize(),
             )
             if (previewShape == CircleShape && artworkStyle == PlayerArtworkStyle.VINYL) {

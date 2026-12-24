@@ -87,7 +87,7 @@ fun AxionEqScreen(
     }
 
     ScreenPage(
-        title = stringResource(R.string.convx_equalizer),
+        title = stringResource(R.string.lucid_equalizer),
         onBack = onBackClick,
         horizontalPadding = 16.dp,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -253,7 +253,7 @@ private fun SimpleEqMode(
 
     val convxPresets = listOf(
         R.string.eq_preset_flat to floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
-        R.string.eq_preset_convx_signature to floatArrayOf(150f, 100f, 50f, 0f, -20f, 0f, 80f, 150f, 200f, 150f),
+        R.string.eq_preset_lucid_signature to floatArrayOf(150f, 100f, 50f, 0f, -20f, 0f, 80f, 150f, 200f, 150f),
         R.string.eq_preset_acoustic to floatArrayOf(150f, 150f, 50f, 75f, 100f, 75f, 125f, 175f, 150f, 75f),
         R.string.eq_preset_spatial to floatArrayOf(75f, 50f, 25f, -50f, -25f, 0f, 50f, 75f, 100f, 75f),
         R.string.eq_preset_bass_boost to floatArrayOf(500f, 400f, 250f, 100f, 0f, -50f, 0f, 100f, 200f, 300f),
@@ -344,7 +344,7 @@ private fun SimpleEqMode(
 
         convxPresets.chunked(4).forEach { chunk ->
             PresetSection(
-                title = if (convxPresets.first() in chunk) stringResource(R.string.eq_label_convx) else "",
+                title = if (convxPresets.first() in chunk) stringResource(R.string.eq_label_lucid) else "",
                 presets = chunk,
                 enabled = enabled,
                 viewModel = viewModel,

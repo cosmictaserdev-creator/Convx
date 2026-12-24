@@ -122,7 +122,7 @@ class UpdateInstaller(
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("update_install", context.getString(R.string.app_updates_title), NotificationManager.IMPORTANCE_DEFAULT))
         val pending = PendingIntent.getActivity(context, 5680, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, "update_install").setSmallIcon(R.drawable.convx_notification)
+        val notification = NotificationCompat.Builder(context, "update_install").setSmallIcon(R.drawable.lucid_notification)
             .setContentTitle(context.getString(R.string.update_ready)).setContentText(context.getString(R.string.updater_approval))
             .setContentIntent(pending).setAutoCancel(true).build()
         runCatching { manager.notify(5680, notification) }

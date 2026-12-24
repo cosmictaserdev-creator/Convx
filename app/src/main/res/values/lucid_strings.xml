@@ -152,16 +152,16 @@
     <string name="thumbnail_corner_radius_desc">Change the corner radius of the album cover thumbnail</string>
     <string name="crop_album_art">Crop Album Art</string>
     <string name="crop_album_art_desc">Force a square aspect ratio by cropping video thumbnails</string>
-    <string name="convx_canvas">Canvas</string>
+    <string name="lucid_canvas">Canvas</string>
     <string name="use_canvas">Use canvas</string>
-    <string name="convx_canvas_desc">Replaces the static album artwork in the player with a looping animated video when one is available for the current song</string>
+    <string name="lucid_canvas_desc">Replaces the static album artwork in the player with a looping animated video when one is available for the current song</string>
     <string name="canvas_source">Canvas source</string>
     <string name="canvas_source_auto">Auto</string>
     <string name="canvas_source_auto_desc">Tries Spotify first, then Apple Music, Lucid and Tidal. Picks the best match for the current song automatically</string>
     <string name="canvas_source_apple_music">Apple Music</string>
     <string name="canvas_source_apple_music_desc">Uses Apple Music&#8217;s animated visuals exclusively. Only shows a canvas if Apple Music has one for the playing song</string>
-    <string name="canvas_source_convx">Lucid</string>
-    <string name="canvas_source_convx_desc">Uses the Lucid curated canvas library exclusively. Only shows a canvas if one has been added for the playing song</string>
+    <string name="canvas_source_lucid">Lucid</string>
+    <string name="canvas_source_lucid_desc">Uses the Lucid curated canvas library exclusively. Only shows a canvas if one has been added for the playing song</string>
     <string name="canvas_source_tidal">Tidal</string>
     <string name="canvas_source_tidal_desc">Uses Tidal&#8217;s animated visuals exclusively. Only shows a canvas if Tidal has one for the playing song</string>
     <string name="canvas_source_spotify">Spotify</string>
@@ -560,7 +560,7 @@
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (Letter by Letter)</string>
     <string name="lyrics_animation_bitchord">Chord Sync</string>
-    <string name="convx_1">Lucid (Fluid)</string>
+    <string name="lucid_1">Lucid (Fluid)</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
@@ -633,15 +633,15 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- Convx Equalizer Strings -->
-    <string name="convx_equalizer">Lucid Equalizer</string>
-    <string name="convx_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
+    <string name="lucid_equalizer">Lucid Equalizer</string>
+    <string name="lucid_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
     <string name="eq_label_bass">Bass</string>
     <string name="eq_label_mid">Mids</string>
     <string name="eq_label_treble">Treble</string>
     <string name="eq_preset_flat">Flat</string>
-    <string name="eq_preset_convx_signature">Lucid Signature</string>
+    <string name="eq_preset_lucid_signature">Lucid Signature</string>
     <string name="eq_preset_acoustic">Acoustic</string>
     <string name="eq_preset_spatial">3D Stage</string>
     <string name="eq_preset_bass_boost">Bass Boost</string>
@@ -660,7 +660,7 @@
     <string name="eq_preset_dirac_game">Dirac Game</string>
     <string name="eq_enable_title">Lucid Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_convx">Lucid Signature</string>
+    <string name="eq_label_lucid">Lucid Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -678,9 +678,9 @@
     <string name="plays">plays</string>
     <string name="casting_to">Casting to %s</string>
     <string name="progress_percent">Progress %s%%</string>
-    <string name="listening_to_convx">Listening to Lucid</string>
+    <string name="listening_to_lucid">Listening to Lucid</string>
     <string name="listen_on_youtube_music">Listen on YouTube Music</string>
-    <string name="visit_convx">Visit Lucid</string>
+    <string name="visit_lucid">Visit Lucid</string>
     <string name="open">Open</string>
     <string name="failed_to_create_image">Failed to create image: %s</string>
     <string name="copied_title">Copied Title</string>
@@ -1029,9 +1029,9 @@
     <string name="discord_rpc_preview">Rich Presence Preview</string>
     <string name="discord_presence">Presence</string>
     <string name="discord_connect_description">Sign in with Discord to share what you\'re listening to</string>
-    <string name="discord_playing_convx">Playing Lucid</string>
-    <string name="discord_watching_convx">Watching Lucid</string>
-    <string name="discord_competing_convx">Competing in Lucid</string>
+    <string name="discord_playing_lucid">Playing Lucid</string>
+    <string name="discord_watching_lucid">Watching Lucid</string>
+    <string name="discord_competing_lucid">Competing in Lucid</string>
     <string name="discord_activity_name">Activity name</string>
     <string name="discord_activity_name_description">Custom name for the activity (leave empty for default)</string>
     <string name="discord_advanced_mode">Advanced mode</string>

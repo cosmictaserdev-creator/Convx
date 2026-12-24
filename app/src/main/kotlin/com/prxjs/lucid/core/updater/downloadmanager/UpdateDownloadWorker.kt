@@ -138,7 +138,7 @@ class UpdateDownloadWorker(private val context: Context, params: WorkerParameter
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.download_progress_channel), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).putExtra("open_update", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.convx_notification).setContentTitle(context.getString(R.string.downloading_update))
+            .setSmallIcon(R.drawable.lucid_notification).setContentTitle(context.getString(R.string.downloading_update))
             .setProgress(100, progress, false).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.cancel), WorkManager.getInstance(context).createCancelPendingIntent(id)).build()
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(5679, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(5679, notification)

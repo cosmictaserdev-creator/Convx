@@ -414,7 +414,7 @@ fun AppearanceSettings(
                     onClick = { navController.navigate("settings/appearance/font") }
                 ),
                 IosSettingsItem(
-                    icon = painterResource(R.drawable.convx_logo),
+                    icon = painterResource(R.drawable.lucid_logo_vector),
                     title = { Text(stringResource(R.string.app_icon)) },
                     description = { Text(stringResource(R.string.app_icon_desc)) },
                     onClick = { navController.navigate("settings/appearance/appicon") }
@@ -512,7 +512,7 @@ fun AppearanceSettings(
                 ),
                     IosSettingsItem(
                         icon = painterResource(R.drawable.canvas_art),
-                        title = { Text(stringResource(R.string.convx_canvas)) },
+                        title = { Text(stringResource(R.string.lucid_canvas)) },
                     description = {
                         val summary = if (!canvasThumbnailAnimation) {
                             stringResource(R.string.disable)
@@ -520,7 +520,7 @@ fun AppearanceSettings(
                             when (canvasSource) {
                                 CanvasSource.AUTO -> stringResource(R.string.canvas_source_auto)
                                 CanvasSource.APPLE_MUSIC -> stringResource(R.string.canvas_source_apple_music)
-                                CanvasSource.CONVX -> stringResource(R.string.canvas_source_convx)
+                                CanvasSource.CONVX -> stringResource(R.string.canvas_source_lucid)
                                 CanvasSource.TIDAL -> stringResource(R.string.canvas_source_tidal)
                                 CanvasSource.SPOTIFY -> stringResource(R.string.canvas_source_spotify)
                             }

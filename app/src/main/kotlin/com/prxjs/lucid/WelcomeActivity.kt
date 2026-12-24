@@ -887,7 +887,7 @@ fun RotatingShapeContainer(modifier: Modifier = Modifier) {
         )
 
         Icon(
-            painter = painterResource(com.prxjs.lucid.R.drawable.convx_logo),
+            painter = painterResource(com.prxjs.lucid.R.drawable.lucid_logo_vector),
             contentDescription = null,
             modifier = Modifier.size(150.dp),
             tint = backgroundColor

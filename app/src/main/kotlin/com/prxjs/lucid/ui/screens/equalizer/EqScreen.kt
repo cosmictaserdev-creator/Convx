@@ -242,7 +242,7 @@ private fun EqScreenContent(
                 }
                 Row {
                     IconButton(onClick = onNavigateToAxion) {
-                        SymbolIcon(symbol = sf("SFSliderHorizontal3"), contentDescription = stringResource(R.string.convx_equalizer))
+                        SymbolIcon(symbol = sf("SFSliderHorizontal3"), contentDescription = stringResource(R.string.lucid_equalizer))
                     }
                     IconButton(onClick = onImportCustomEQ) {
                         SymbolIcon(symbol = sf("SFPlus"), contentDescription = stringResource(R.string.import_profile))

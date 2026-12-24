@@ -16,7 +16,7 @@
     <string name="canvas_provider_spotify">Spotify</string>
     <string name="canvas_provider_apple">Apple Music</string>
     <string name="canvas_provider_tidal">TIDAL</string>
-    <string name="canvas_provider_convx">Lucid</string>
+    <string name="canvas_provider_lucid">Lucid</string>
     <string name="canvas_mini_player">Play canvas in mini player</string>
     <string name="canvas_mini_player_desc">Keep the current video moving in the mini player. Turn off to save power.</string>
     <string name="cache_replace_old">Remove old cached songs when full</string>

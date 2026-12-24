@@ -395,7 +395,7 @@ fun LyricsImageCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.convx_logo),
+                            painter = painterResource(id = R.drawable.lucid_logo_vector),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(16.dp),

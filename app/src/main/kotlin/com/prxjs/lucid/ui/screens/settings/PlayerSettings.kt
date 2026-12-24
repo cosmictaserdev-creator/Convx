@@ -234,9 +234,9 @@ fun PlayerSettings(
                             onClick = { onSkipSilenceChange(!skipSilence) }
                         ))
                         add(IosSettingsItem(
-                            icon = painterResource(R.drawable.convx_equalizer_icon),
-                            title = { Text(stringResource(R.string.convx_equalizer)) },
-                            description = { Text(stringResource(R.string.convx_equalizer_desc)) },
+                            icon = painterResource(R.drawable.lucid_equalizer_icon),
+                            title = { Text(stringResource(R.string.lucid_equalizer)) },
+                            description = { Text(stringResource(R.string.lucid_equalizer_desc)) },
                             onClick = { navController.navigate("settings/equalizer") }
                         ))
                     }

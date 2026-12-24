@@ -126,7 +126,7 @@ fun SettingDialoge(
                         .padding(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 10.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.convx_logo),
+                        painter = painterResource(id = R.drawable.lucid_logo_vector),
                         contentDescription = "App Icon",
                         modifier = Modifier
                             .size(24.dp)
