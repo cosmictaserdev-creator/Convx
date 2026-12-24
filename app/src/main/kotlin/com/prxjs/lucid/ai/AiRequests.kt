@@ -68,7 +68,7 @@ object AiRequests {
             }
         } else {
             if (apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${apiKey.trim()}")
-            builder.header("HTTP-Referer", "https://github.com/cosmictaserdev-creator/Convx").header("X-Title", "convx")
+            builder.header("HTTP-Referer", "https://github.com/Singh-prxj/Lucid").header("X-Title", "lucid")
             buildJsonObject {
                 if (model.isNotBlank()) put("model", model)
                 put("messages", buildJsonArray {

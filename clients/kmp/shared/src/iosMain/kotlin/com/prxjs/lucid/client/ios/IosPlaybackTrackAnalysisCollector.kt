@@ -2,9 +2,9 @@
 
 package com.prxjs.lucid.client.ios
 
-import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.convx_av_player_analysis_dropped_samples
-import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.convx_av_player_analysis_sample_rate
-import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.convx_av_player_read_analysis_samples
+import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.lucid_av_player_analysis_dropped_samples
+import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.lucid_av_player_analysis_sample_rate
+import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.lucid_av_player_read_analysis_samples
 import com.prxjs.lucid.playback.PlaybackRequestTrack
 import com.prxjs.lucid.playback.PlaybackTrackAnalysisCache
 import com.prxjs.lucid.playback.PlaybackTrackAnalysisRepository
@@ -127,7 +127,7 @@ internal class IosPlaybackTrackAnalysisCollector(
         if (released || analysisBlocked[slot] || runs[slot] != null) return
         val track = tracks[slot] ?: return
         if (trackAnalysisCache.analysisFor(track.identity)?.isUsable == true) return
-        val sampleRate = convx_av_player_analysis_sample_rate(player).toInt()
+        val sampleRate = lucid_av_player_analysis_sample_rate(player).toInt()
         if (sampleRate !in MIN_SAMPLE_RATE..MAX_SAMPLE_RATE) return
 
         val run = AnalysisRun(++nextRunId, track, sampleRate)
@@ -144,7 +144,7 @@ internal class IosPlaybackTrackAnalysisCollector(
         val samples = FloatArray(READ_CHUNK_SAMPLES)
         while (true) {
             val count = samples.usePinned { pinned ->
-                convx_av_player_read_analysis_samples(player, pinned.addressOf(0), samples.size)
+                lucid_av_player_read_analysis_samples(player, pinned.addressOf(0), samples.size)
             }
             if (count <= 0) break
             if (run == null || run.invalidated.value) continue
@@ -160,7 +160,7 @@ internal class IosPlaybackTrackAnalysisCollector(
                 run.invalidated.value = true
             }
         }
-        if (run != null && convx_av_player_analysis_dropped_samples(player) > 0U) {
+        if (run != null && lucid_av_player_analysis_dropped_samples(player) > 0U) {
             run.invalidated.value = true
         }
     }

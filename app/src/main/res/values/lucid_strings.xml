@@ -1411,7 +1411,7 @@
     <string name="queue_before_context">Queue plays before the playlist</string>
     <string name="queue_before_context_desc">Songs you add to the queue play right after the current song, in the order you added them, instead of after the whole playlist.</string>
     <string name="keep_downloads_in_app">Keep downloads in the app too</string>
-    <string name="keep_downloads_in_app_desc">Turn off to keep downloads only in Download/Convx. They then play from Local, and the app\'s own copy is removed to save space.</string>
+    <string name="keep_downloads_in_app_desc">Turn off to keep downloads only in Download/Lucid. They then play from Local, and the app\'s own copy is removed to save space.</string>
     <string name="show_downloads_in_local">Show downloads in Local</string>
     <string name="show_downloads_in_local_desc">List the files saved in Download/Lucid under Local music as well as under Downloaded.</string>
     <string name="tag_editor_title">Edit tags</string>

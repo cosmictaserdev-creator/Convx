@@ -62,7 +62,7 @@ internal class AppIntentRouter(
         if (handleDebugIntent(intent, navController)) return
 
         if (intent.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
-            // "Hey Google, play X on Convx" while the app is closed: the assistant launches us with the query.
+            // "Hey Google, play X on Lucid" while the app is closed: the assistant launches us with the query.
             intent.action = null
             playFromVoiceSearch(intent.getStringExtra(SearchManager.QUERY).orEmpty().trim())
             return

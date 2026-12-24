@@ -107,7 +107,7 @@ fun rememberIosTabBarState(
  * what iOS 26 does with `role: .search`.
  *
  * @param accessory SwiftUI's tabViewBottomAccessory — a second capsule that floats
- *   directly above the bar. Convx uses it for the mini player.
+ *   directly above the bar. Lucid uses it for the mini player.
  */
 @Composable
 fun IosTabBar(

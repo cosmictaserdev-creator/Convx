@@ -44,7 +44,7 @@ Reference: [BitChord](https://github.com/kushagrasinghx/BitChord), particularly
 `playback/SmbDataSource.kt`, `data/smb/SmbConnection.kt`, and its shared HTTP client.
 The repository's NOTICE records the GPL-3.0 attribution.
 
-| Behavior | Convx change |
+| Behavior | Lucid change |
 | --- | --- |
 | Route SMB before provider resolution | Fixed the outer resolver and both prefetch paths for SMB and WebDAV. |
 | Retry stale SMB transport once | Added to list/open, with connection ownership checks for concurrent readers. |
@@ -53,7 +53,7 @@ The repository's NOTICE records the GPL-3.0 attribution.
 | Bound SMB reads by file length and requested range | Already present in ReadWindow; retained and tested at EOF and overflow boundaries. |
 | Guest login for blank credentials | Already present; retained. |
 | HTTP playback follows redirects | Enabled for WebDAV GET playback and general remote-file reads. |
-| Credential configuration | Retained Convx's independent saved servers, credentials, ports, shares, and base folders. |
+| Credential configuration | Retained Lucid's independent saved servers, credentials, ports, shares, and base folders. |
 
 ## Validation
 
@@ -73,7 +73,7 @@ Android SDK for the app test:
 
 ```sh
 ./gradlew -p clients/kmp :network-storage-core:desktopTest :network-storage-transports:desktopTest
-./gradlew :app:testUniversalFossDebugUnitTest --tests com.convx.music.playback.NetworkPlaybackRoutingTest
+./gradlew :app:testUniversalFossDebugUnitTest --tests com.prxjs.lucid.playback.NetworkPlaybackRoutingTest
 ```
 
 Both Android build workflows run these checks, and the KMP workflow runs core
@@ -112,7 +112,7 @@ This fixture covers read-only DAV and ranges; it is not proof of compatibility
 with every NAS server.
 
 For a real SMB test, share that generated folder using Windows file sharing or
-Samba on a computer. Add `smb://COMPUTER_IP/SHARE_NAME` in Convx with the account's
+Samba on a computer. Add `smb://COMPUTER_IP/SHARE_NAME` in Lucid with the account's
 username and password. A Windows Hello PIN is not the SMB password. Test play,
 seeking, next track and reconnect after briefly stopping the share. No dedicated
 NAS hardware is needed.
@@ -132,6 +132,6 @@ Once these local changes are pushed, trigger on their branch:
 gh workflow run build.yml --repo cosmictaserdev-creator/Convx-KMP --ref YOUR_BRANCH -f test_release=true
 ```
 
-Download `convx-universal-gms-test-release-RUN_NUMBER` from that run's Artifacts.
+Download `lucid-universal-gms-test-release-RUN_NUMBER` from that run's Artifacts.
 The current session could not push or dispatch the build because outbound GitHub
 API connections are blocked. No new Actions run or APK is claimed.

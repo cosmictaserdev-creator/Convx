@@ -167,7 +167,7 @@
 <div class="shell">
 
 <aside class="rail">
-  <div class="brand">Convx · Listen Together</div>
+  <div class="brand">Lucid · Listen Together</div>
   <nav aria-label="Sections">
     <a href="#overview"><i class="dot"></i>Overview</a>
     <div class="group">Convx Sync</div>
@@ -189,8 +189,8 @@
   <h1>Listen Together UML</h1>
   <p class="lede">Convx has two group-listening paths that share one player. <strong>Convx Sync</strong> rooms run on a Cloudflare Worker in <code>listen-together-server/</code>. <strong>Jam</strong> parties run on BitChord's Go server. This page maps the classes, functions and flows on both sides.</p>
   <div class="stats">
-    <div class="stat convx"><b>4,716</b><span>lines · Convx client, 9 files</span></div>
-    <div class="stat convx"><b>1,099</b><span>lines · Convx server, 4 files</span></div>
+    <div class="stat convx"><b>4,716</b><span>lines · Lucid client, 9 files</span></div>
+    <div class="stat convx"><b>1,099</b><span>lines · Lucid server, 4 files</span></div>
     <div class="stat jam"><b>1,289</b><span>lines · Jam client, 4 files</span></div>
     <div class="stat jam"><b>2,534</b><span>lines · BitChord server, 5 files</span></div>
   </div>
@@ -201,7 +201,7 @@
   <div class="sec-head">
     <div class="eyebrow both">Architecture</div>
     <h2>How the pieces connect</h2>
-    <p>Each path has a manager that drives the shared <code>PlayerConnection</code> through <code>ListenTogetherPlayerConnectionBridge</code>. Only one path runs at a time: joining a Jam first leaves any Convx room.</p>
+    <p>Each path has a manager that drives the shared <code>PlayerConnection</code> through <code>ListenTogetherPlayerConnectionBridge</code>. Only one path runs at a time: joining a Jam first leaves any Lucid room.</p>
   </div>
   <div class="card diagram">
     <header><h3>Components<small>UI → view models → managers → clients → servers</small></h3><button class="btn" data-expand>Expand</button></header>

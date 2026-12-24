@@ -26,7 +26,7 @@ object DownloadExporter {
     const val FOLDER = "Download/Lucid"
 
     /** Cover and canvas files live in a hidden folder so Gallery never lists them next to the audio. */
-    private const val ART_FOLDER = "Download/Convx/.artwork"
+    private const val ART_FOLDER = "Download/Lucid/.artwork"
 
     class Package(
         val songId: String,

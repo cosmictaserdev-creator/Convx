@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.exp
 
-/** Shared timing and curves for Convx navigation, artwork morphs, and selection motion. */
+/** Shared timing and curves for Lucid navigation, artwork morphs, and selection motion. */
 object MotionTokens {
     const val ArtworkMillis = 350
     const val SharedArtworkMillis = 500

@@ -1,4 +1,4 @@
-package com.prxjs.lucid.convxcanvas
+package com.prxjs.lucid.lucidcanvas
 
 import com.prxjs.lucid.artistvideo.ArtistVideoCanvasProvider
 import com.prxjs.lucid.artistvideo.ArtistVideoResponse

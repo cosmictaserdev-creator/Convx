@@ -2,7 +2,7 @@
  * Convx Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  *
- * The slice of BitChord's player host the lyrics panel talks to. Convx fills it in where the panel is used.
+ * The slice of BitChord's player host the lyrics panel talks to. Lucid fills it in where the panel is used.
  * Ported from BitChord (GPL-3.0). See NOTICE.
  */
 package com.prxjs.lucid.ui.component.bitchord
@@ -64,7 +64,7 @@ object PlayerPlatform {
         override val settings = PlayerSettingsSource()
     }
 
-    /** Replaced by the app so translation and messages reach Convx's own services. */
+    /** Replaced by the app so translation and messages reach Lucid's own services. */
     @Volatile
     var host: PlayerHost = defaultHost
 }

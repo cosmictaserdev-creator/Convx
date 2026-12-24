@@ -22,7 +22,7 @@ private const val LYRICS_CONNECT_TIMEOUT_MS = 3_000L
 private const val AUTHENTICATED_TIMEOUT_MS = 15_000L
 private const val AUTHENTICATED_CONNECT_TIMEOUT_MS = 10_000L
 
-internal const val LYRICS_AGENT = "Convx (https://github.com/cosmictaserdev-creator/Convx)"
+internal const val LYRICS_AGENT = "Lucid (https://github.com/Singh-prxj/Lucid)"
 
 val lyricsJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

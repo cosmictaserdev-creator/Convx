@@ -12,7 +12,7 @@ import com.prxjs.lucid.designsystem.ConvxDesignTokens
 /** SwiftUI's `ControlSize`, read from the environment the way iOS controls read it. */
 enum class IosControlSize { Mini, Small, Regular, Large, ExtraLarge }
 
-/** Layout metrics shared by Convx controls. */
+/** Layout metrics shared by Lucid controls. */
 object IosMetrics {
     val ListRowHeight: Dp = ConvxDesignTokens.Metrics.SidebarRowHeight
     val ListRowMinHeightWithSubtitle: Dp = 58.dp

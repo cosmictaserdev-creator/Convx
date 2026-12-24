@@ -25,9 +25,9 @@ private const val SEEK_JUMP_MS = 1_200L
 private const val READING_INTERVAL_MS = 250L
 
 /**
- * BitChord's lyrics panel, driven by Convx's lyrics.
+ * BitChord's lyrics panel, driven by Lucid's lyrics.
  *
- * [positionMs] is the raw player position; [offsetMs] is the song's Convx lyric offset (added to the position,
+ * [positionMs] is the raw player position; [offsetMs] is the song's Lucid lyric offset (added to the position,
  * the opposite sign to BitChord's own). Seeks go back to the app through [onSeekMs] with the offset already
  * undone.
  */
@@ -45,7 +45,7 @@ fun BitChordLyricsView(
 ) {
     val bitChordLines = remember(lines) { lines.toBitChordLines() }
 
-    // The panel reads these as flows; keep them in step with what Convx has chosen.
+    // The panel reads these as flows; keep them in step with what Lucid has chosen.
     LaunchedEffect(offsetMs, blur) {
         PlayerPlatform.host.settings.update(blur = blur, offsetMs = -offsetMs)
     }
@@ -84,7 +84,7 @@ fun BitChordLyricsView(
     )
 }
 
-/** Convx's entries to BitChord's lines: background vocals attach to the line they sing under, and a second voice sits at the end. */
+/** Lucid's entries to BitChord's lines: background vocals attach to the line they sing under, and a second voice sits at the end. */
 internal fun List<LyricsEntry>.toBitChordLines(): List<LyricLine> {
     val firstAgent = firstOrNull { !it.isBackground && it.agent != null }?.agent
     val lines = ArrayList<LyricLine>(size)

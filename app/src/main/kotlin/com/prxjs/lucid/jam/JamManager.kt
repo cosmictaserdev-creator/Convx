@@ -164,7 +164,7 @@ class JamManager(
 
     fun consumeInvite(): Invite? = _invite.value.also { _invite.value = null }
 
-    /** Link that opens this party in Convx. */
+    /** Link that opens this party in Lucid. */
     fun inviteLink(code: String): String =
         "convx://party/$code?server=" + java.net.URLEncoder.encode(serverUrl, "UTF-8")
 

@@ -129,7 +129,7 @@ fun List<LyricsEntry>.hasKaraokeTimings(): Boolean =
     any { !it.words.isNullOrEmpty() }
 
 /**
- * Convx's own [LyricsEntry] list, in the shape the renderer wants.
+ * Lucid's own [LyricsEntry] list, in the shape the renderer wants.
  *
  * Entries flagged `isBackground` are not emitted as lines. They are attached to the last
  * main line as accompaniment, which is where they belong — a background vocal is sung

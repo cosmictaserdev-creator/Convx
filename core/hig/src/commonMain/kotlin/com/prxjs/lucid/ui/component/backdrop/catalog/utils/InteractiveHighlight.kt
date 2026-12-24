@@ -2,7 +2,7 @@
  * Copyright 2026, compose-miuix-ui contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * the reference app InteractiveHighlight behavior, shared by Convx glass controls. The optional
+ * the reference app InteractiveHighlight behavior, shared by Lucid glass controls. The optional
  * radiusScale retains existing component-specific sizing; the default is the reference app's 1.2x.
  */
 package com.prxjs.lucid.ui.component.backdrop.catalog.utils

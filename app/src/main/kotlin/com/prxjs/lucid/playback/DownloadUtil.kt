@@ -69,7 +69,7 @@ import com.prxjs.lucid.constants.CanvasSourceKey
 import com.prxjs.lucid.ui.player.normalizeCanvasArtistName
 import com.prxjs.lucid.ui.player.normalizeCanvasSongTitle
 import com.prxjs.lucid.utils.dataStore
-import com.prxjs.lucid.convxcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import java.util.Locale
 import kotlinx.coroutines.flow.update
@@ -443,7 +443,7 @@ class DownloadUtil(
                                 if (appContext.dataStore.get(SaveDownloadsToMusicFolderKey, true)) {
                                     val exported = exportToMusicFolder(download.request.id)
                                     if (exported && !appContext.dataStore.get(KeepDownloadsInAppKey, true)) {
-                                        // The file now lives in Download/Convx. Drop the in-app copy, then let the
+                                        // The file now lives in Download/Lucid. Drop the in-app copy, then let the
                                         // Local library pick the file up so the song is still playable and listed.
                                         downloadManager.removeDownload(download.request.id)
                                         runCatching { com.prxjs.lucid.utils.LocalAudioScanner.scanAndInsert(appContext, database) }

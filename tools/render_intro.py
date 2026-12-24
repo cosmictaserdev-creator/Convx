@@ -1,8 +1,8 @@
-"""Renders the cold-start intro to app/src/main/res/raw/convx_intro.mp4.
+"""Renders the cold-start intro to app/src/main/res/raw/lucid_intro.mp4.
 
 Needs: pip install skia-python imageio-ffmpeg
-The reveal hole is not baked in: ConvxIntro.kt clips the app over the last frames.
-Keep BEATS and TOTAL_MS in step with ConvxIntro.kt.
+The reveal hole is not baked in: LucidClassicIntro.kt clips the app over the last frames.
+Keep BEATS and TOTAL_MS in step with LucidClassicIntro.kt.
 """
 import math
 import re
@@ -14,8 +14,8 @@ import imageio_ffmpeg
 import skia
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGO = ROOT / "app/src/main/res/drawable/convx_logo.xml"
-OUT = ROOT / "app/src/main/res/raw/convx_intro.mp4"
+LOGO = ROOT / "app/src/main/res/drawable/lucid_logo_vector.xml"
+OUT = ROOT / "app/src/main/res/raw/lucid_intro.mp4"
 
 W, H, FPS = 1080, 2340, 60
 DENSITY = W / 411.4

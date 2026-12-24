@@ -1,6 +1,6 @@
-# Contributing to Convx
+# Contributing to Lucid
 
-Thanks for helping with Convx. This guide describes how the project is laid out, how to build it, and how issues and pull requests are handled. If something here is out of date, please send a pull request that fixes it.
+Thanks for helping with Lucid. This guide describes how the project is laid out, how to build it, and how issues and pull requests are handled. If something here is out of date, please send a pull request that fixes it.
 
 By taking part you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 

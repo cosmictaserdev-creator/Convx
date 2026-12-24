@@ -1,5 +1,5 @@
 /**
- * Wire protocol for Convx Listen Together.
+ * Wire protocol for Lucid Listen Together.
  *
  * Mirrors app/src/main/kotlin/com/prxjs/lucid/listentogether/Protocol.kt.
  * Field names are snake_case because the Kotlin side declares @SerialName on

@@ -356,7 +356,7 @@ class MediaLibrarySessionCallback(
     ): ListenableFuture<MediaItemsWithStartPosition> =
         scope.future(Dispatchers.IO) {
             val defaultResult = MediaItemsWithStartPosition(emptyList(), startIndex, startPositionMs)
-            // "Hey Google, play X on Convx" arrives as an item with a search query and no media id of ours.
+            // "Hey Google, play X on Lucid" arrives as an item with a search query and no media id of ours.
             mediaItems.firstOrNull()?.requestMetadata?.searchQuery?.let { spoken ->
                 return@future resolveVoiceRequest(spoken.trim(), defaultResult)
             }

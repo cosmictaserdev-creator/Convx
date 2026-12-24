@@ -269,11 +269,11 @@ val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
 val AutoLoadMoreKey = booleanPreferencesKey("autoLoadMore")
 val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhenRepeatAll")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")
-/** Copy finished downloads into Music/Convx as real .m4a files (Android 10+). */
+/** Copy finished downloads into Music/Lucid as real .m4a files (Android 10+). */
 val SaveDownloadsToMusicFolderKey = booleanPreferencesKey("saveDownloadsToMusicFolder")
-/** Keep the in-app copy of a download after it is saved to the device. Off leaves the file only in Download/Convx. */
+/** Keep the in-app copy of a download after it is saved to the device. Off leaves the file only in Download/Lucid. */
 val KeepDownloadsInAppKey = booleanPreferencesKey("keepDownloadsInApp")
-/** List the saved Download/Convx files in the Local library too, not only the in-app Downloaded list. */
+/** List the saved Download/Lucid files in the Local library too, not only the in-app Downloaded list. */
 val ShowDownloadsInLocalKey = booleanPreferencesKey("showDownloadsInLocal")
 val SimilarContent = booleanPreferencesKey("similarContent")
 val AutoSkipNextOnErrorKey = booleanPreferencesKey("autoSkipNextOnError")

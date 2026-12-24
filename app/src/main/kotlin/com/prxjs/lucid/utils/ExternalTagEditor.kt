@@ -12,7 +12,7 @@ import androidx.core.net.toUri
 /**
  * Hands a local file to whatever tag editor the user has installed.
  *
- * Convx does not write tags itself and this is not a step towards doing so: editing
+ * Lucid does not write tags itself and this is not a step towards doing so: editing
  * ID3/Vorbis frames correctly across every container is a whole application's worth of
  * work, and several good ones already exist. This just opens the file in one.
  *

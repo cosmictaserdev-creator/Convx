@@ -1,6 +1,6 @@
 # App-code baseline profile.
 #
-# The APK shipped only the libraries' profiles, so every Convx method ran interpreted and
+# The APK shipped only the libraries' profiles, so every Lucid method ran interpreted and
 # JIT-compiled through launch and the first scrolls (traced on SM-M346B: status=verify,
 # JIT thread busy 4.3s of the first 4s). Sideloaded installs have no Play cloud profile,
 # so profileinstaller (bundled via Compose) installs this one and dexopt compiles it.

@@ -19,7 +19,7 @@ import com.prxjs.lucid.R
 import com.prxjs.lucid.ui.ios.compat.AppTheme
 
 /**
- * The Convx monogram, black on a light theme and white on a dark one. Neutral on
+ * The Lucid monogram, black on a light theme and white on a dark one. Neutral on
  * purpose: it never takes the artwork-derived accent, so the brand mark reads the
  * same on every screen.
  */

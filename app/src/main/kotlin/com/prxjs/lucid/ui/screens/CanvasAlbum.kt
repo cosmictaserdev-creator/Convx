@@ -18,7 +18,7 @@ import com.prxjs.lucid.canvas.CanvasArtwork
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
-import com.prxjs.lucid.convxcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -35,7 +35,7 @@ class AlbumCanvasState(
 
 /**
  * Album hero canvas, same priority order and dead-link fallback as the full
- * player background (see Player.kt): Echo/Convx are song-keyed so they're
+ * player background (see Player.kt): Echo/Lucid are song-keyed so they're
  * queried with [firstSongTitle] and validated by artist only (they don't
  * report an album name); Apple/Tidal are queried by album and validated
  * strictly on both artist and album.

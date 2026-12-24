@@ -27,17 +27,17 @@ import com.prxjs.lucid.playback.analysisIdentity
 import com.prxjs.lucid.playback.planPlaybackTransitionWindow
 import com.prxjs.lucid.playback.shouldPauseOnToggle
 import com.prxjs.lucid.playback.smart.TransitionStyle
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_current_time_seconds
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_duration_seconds
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_item_status
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_pause
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_play
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_play_at_rate
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_replace_item
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_set_rate
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_seek_to_seconds
-import com.prxjs.lucid.client.ios.avplayercompat.convx_av_player_set_volume
-import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.convx_av_player_set_equalizer
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_current_time_seconds
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_duration_seconds
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_item_status
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_pause
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_play
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_play_at_rate
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_replace_item
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_set_rate
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_seek_to_seconds
+import com.prxjs.lucid.client.ios.avplayercompat.lucid_av_player_set_volume
+import com.prxjs.lucid.client.ios.equalizeraudiotapcompat.lucid_av_player_set_equalizer
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
@@ -120,7 +120,7 @@ internal class IosPlaybackController(
     private fun setDeckGain(player: AVPlayer, gain: Double) {
         if (player === primaryPlayer) primaryGain = gain else secondaryGain = gain
         val master = if (playbackSettings.bitPerfectEnabled) 1.0 else playbackSettings.volume.toDouble()
-        convx_av_player_set_volume(player, (gain * master).coerceIn(0.0, 1.0))
+        lucid_av_player_set_volume(player, (gain * master).coerceIn(0.0, 1.0))
     }
 
     private fun applyMasterVolume() {
@@ -221,10 +221,10 @@ internal class IosPlaybackController(
         stopCrossfade(clearPrepared = true)
         trackAnalysisCollector.setTrack(activePlayer, track)
         trackAnalysisCollector.setTrack(standbyPlayer, null)
-        convx_av_player_pause(activePlayer)
-        convx_av_player_replace_item(activePlayer, null)
-        convx_av_player_pause(standbyPlayer)
-        convx_av_player_replace_item(standbyPlayer, null)
+        lucid_av_player_pause(activePlayer)
+        lucid_av_player_replace_item(activePlayer, null)
+        lucid_av_player_pause(standbyPlayer)
+        lucid_av_player_replace_item(standbyPlayer, null)
         publishQueueSnapshot()
         publish()
 
@@ -247,7 +247,7 @@ internal class IosPlaybackController(
                     return@launch
                 }
                 setDeckGain(activePlayer, 1.0)
-                convx_av_player_replace_item(activePlayer, AVPlayerItem(uRL = url))
+                lucid_av_player_replace_item(activePlayer, AVPlayerItem(uRL = url))
                 isPlaying = false
                 phase = PlaybackPhase.BUFFERING
                 publish()
@@ -275,8 +275,8 @@ internal class IosPlaybackController(
             hasUserPlaybackChanges = true
             shouldPlayAfterResolve = true
             if (phase == PlaybackPhase.READY) {
-                convx_av_player_play(activePlayer)
-                if (crossfadeJob != null) convx_av_player_play(standbyPlayer)
+                lucid_av_player_play(activePlayer)
+                if (crossfadeJob != null) lucid_av_player_play(standbyPlayer)
             }
             isPlaying = phase == PlaybackPhase.READY
             errorMessage = null
@@ -287,8 +287,8 @@ internal class IosPlaybackController(
     override fun pause() {
         hasUserPlaybackChanges = true
         shouldPlayAfterResolve = false
-        convx_av_player_pause(activePlayer)
-        if (crossfadeJob != null) convx_av_player_pause(standbyPlayer)
+        lucid_av_player_pause(activePlayer)
+        if (crossfadeJob != null) lucid_av_player_pause(standbyPlayer)
         isPlaying = false
         publish()
         persistCheckpoint(force = true)
@@ -299,7 +299,7 @@ internal class IosPlaybackController(
         val position = positionMs.coerceAtLeast(0L)
         stopCrossfade(clearPrepared = true)
         trackAnalysisCollector.invalidate(activePlayer)
-        convx_av_player_seek_to_seconds(activePlayer, position / 1_000.0)
+        lucid_av_player_seek_to_seconds(activePlayer, position / 1_000.0)
         applyEqualizer(activePlayer, playbackSettings)
         this.positionMs = durationMs?.let(position::coerceAtMost) ?: position
         publish()
@@ -350,10 +350,10 @@ internal class IosPlaybackController(
             stopCrossfade(clearPrepared = true)
             trackAnalysisCollector.setTrack(activePlayer, null)
             trackAnalysisCollector.setTrack(standbyPlayer, null)
-            convx_av_player_pause(activePlayer)
-            convx_av_player_replace_item(activePlayer, null)
-            convx_av_player_pause(standbyPlayer)
-            convx_av_player_replace_item(standbyPlayer, null)
+            lucid_av_player_pause(activePlayer)
+            lucid_av_player_replace_item(activePlayer, null)
+            lucid_av_player_pause(standbyPlayer)
+            lucid_av_player_replace_item(standbyPlayer, null)
             currentRequest = null
             currentIndex = -1
             phase = PlaybackPhase.IDLE
@@ -406,10 +406,10 @@ internal class IosPlaybackController(
         playbackMonitor = null
         sleepTimer.release()
         trackAnalysisCollector.release()
-        convx_av_player_pause(primaryPlayer)
-        convx_av_player_replace_item(primaryPlayer, null)
-        convx_av_player_pause(secondaryPlayer)
-        convx_av_player_replace_item(secondaryPlayer, null)
+        lucid_av_player_pause(primaryPlayer)
+        lucid_av_player_replace_item(primaryPlayer, null)
+        lucid_av_player_pause(secondaryPlayer)
+        lucid_av_player_replace_item(secondaryPlayer, null)
         scope.launch {
             try {
                 checkpointWriter.flush(finalCheckpoint)
@@ -429,7 +429,7 @@ internal class IosPlaybackController(
         startupTimeoutJob = null
         stopCrossfade(clearPrepared = true)
         trackAnalysisCollector.setTrack(activePlayer, null)
-        convx_av_player_pause(activePlayer)
+        lucid_av_player_pause(activePlayer)
         shouldPlayAfterResolve = false
         isPlaying = false
         phase = PlaybackPhase.IDLE
@@ -449,9 +449,9 @@ internal class IosPlaybackController(
             crossfadePreloadJob?.cancel()
             crossfadePreloadKey = target.key
             val targetPlayer = standbyPlayer
-            convx_av_player_pause(targetPlayer)
+            lucid_av_player_pause(targetPlayer)
             trackAnalysisCollector.setTrack(targetPlayer, null)
-            convx_av_player_replace_item(targetPlayer, null)
+            lucid_av_player_replace_item(targetPlayer, null)
             setDeckGain(targetPlayer, 0.0)
             crossfadePreloadJob = scope.launch {
                 try {
@@ -460,7 +460,7 @@ internal class IosPlaybackController(
                     if (!isCrossfadeTargetCurrent(target) || standbyPlayer !== targetPlayer) return@launch
                     val url = NSURL.URLWithString(stream.url) ?: return@launch
                     trackAnalysisCollector.setTrack(targetPlayer, target.incoming)
-                    convx_av_player_replace_item(targetPlayer, AVPlayerItem(uRL = url))
+                    lucid_av_player_replace_item(targetPlayer, AVPlayerItem(uRL = url))
                     setDeckGain(targetPlayer, 0.0)
                     standbyCueKey = null
                     crossfadePreloadJob = null
@@ -472,7 +472,7 @@ internal class IosPlaybackController(
             }
         }
 
-        val standbyReady = convx_av_player_item_status(standbyPlayer) == AVPlayerItemStatusReadyToPlay
+        val standbyReady = lucid_av_player_item_status(standbyPlayer) == AVPlayerItemStatusReadyToPlay
         if (standbyReady && trackAnalysisCollector.needsProcessing(standbyPlayer)) {
             applyEqualizer(standbyPlayer, playbackSettings)
         }
@@ -480,7 +480,7 @@ internal class IosPlaybackController(
             if (target.incomingCuePositionMs > 0L) {
                 if (standbyCueKey != target.key) {
                     trackAnalysisCollector.invalidate(standbyPlayer)
-                    convx_av_player_seek_to_seconds(
+                    lucid_av_player_seek_to_seconds(
                         standbyPlayer,
                         target.incomingCuePositionMs / 1_000.0,
                     )
@@ -488,7 +488,7 @@ internal class IosPlaybackController(
                     standbyCueKey = target.key
                     return
                 }
-                val actualCueMs = (convx_av_player_current_time_seconds(standbyPlayer) * 1_000.0).toLong()
+                val actualCueMs = (lucid_av_player_current_time_seconds(standbyPlayer) * 1_000.0).toLong()
                 if (kotlin.math.abs(actualCueMs - target.incomingCuePositionMs) > CUE_SEEK_TOLERANCE_MS) return
             }
             startCrossfade(target)
@@ -539,7 +539,7 @@ internal class IosPlaybackController(
 
     private fun startCrossfade(target: CrossfadeTarget) {
         if (crossfadeJob != null || !isPlaying || !isCrossfadeTargetCurrent(target)) return
-        if (convx_av_player_item_status(standbyPlayer) != AVPlayerItemStatusReadyToPlay) return
+        if (lucid_av_player_item_status(standbyPlayer) != AVPlayerItemStatusReadyToPlay) return
         if (trackAnalysisCollector.needsProcessing(standbyPlayer)) {
             applyEqualizer(standbyPlayer, playbackSettings)
         }
@@ -553,7 +553,7 @@ internal class IosPlaybackController(
             return
         }
         setDeckGain(incoming, 0.0)
-        convx_av_player_play_at_rate(incoming, target.incomingPlaybackRate)
+        lucid_av_player_play_at_rate(incoming, target.incomingPlaybackRate)
         crossfadeJob = scope.launch {
             var elapsedMs = 0L
             while (elapsedMs < target.durationMs && activePlayer === incoming && isActive) {
@@ -566,10 +566,10 @@ internal class IosPlaybackController(
             if (activePlayer === incoming) {
                 setDeckGain(incoming, 1.0)
                 setDeckGain(outgoing, 1.0)
-                convx_av_player_set_rate(incoming, 1.0)
-                convx_av_player_pause(outgoing)
+                lucid_av_player_set_rate(incoming, 1.0)
+                lucid_av_player_pause(outgoing)
                 trackAnalysisCollector.setTrack(outgoing, null)
-                convx_av_player_replace_item(outgoing, null)
+                lucid_av_player_replace_item(outgoing, null)
                 crossfadeJob = null
                 crossfadePreloadKey = null
             }
@@ -607,9 +607,9 @@ internal class IosPlaybackController(
         crossfadePreloadJob = null
         crossfadePreloadKey = null
         standbyCueKey = null
-        convx_av_player_pause(standbyPlayer)
+        lucid_av_player_pause(standbyPlayer)
         trackAnalysisCollector.setTrack(standbyPlayer, null)
-        convx_av_player_replace_item(standbyPlayer, null)
+        lucid_av_player_replace_item(standbyPlayer, null)
         setDeckGain(standbyPlayer, 1.0)
     }
 
@@ -623,9 +623,9 @@ internal class IosPlaybackController(
         setDeckGain(standbyPlayer, 1.0)
         if (clearPrepared) {
             standbyCueKey = null
-            convx_av_player_pause(standbyPlayer)
+            lucid_av_player_pause(standbyPlayer)
             trackAnalysisCollector.setTrack(standbyPlayer, null)
-            convx_av_player_replace_item(standbyPlayer, null)
+            lucid_av_player_replace_item(standbyPlayer, null)
         }
     }
 
@@ -709,17 +709,17 @@ internal class IosPlaybackController(
                 delay(if (phase == PlaybackPhase.BUFFERING) BUFFERING_POLL_MS else PLAYBACK_POLL_MS)
                 if (generation != requestGeneration) break
 
-                val itemStatus = convx_av_player_item_status(activePlayer)
+                val itemStatus = lucid_av_player_item_status(activePlayer)
                 if (itemStatus == AVPlayerItemStatusFailed) {
                     fail("The audio stream could not be played.")
                     break
                 }
 
-                val positionSeconds = convx_av_player_current_time_seconds(activePlayer)
+                val positionSeconds = lucid_av_player_current_time_seconds(activePlayer)
                 if (positionSeconds.isFinite() && positionSeconds >= 0.0) {
                     positionMs = (positionSeconds * 1_000.0).toLong()
                 }
-                val durationSeconds = convx_av_player_duration_seconds(activePlayer)
+                val durationSeconds = lucid_av_player_duration_seconds(activePlayer)
                 if (durationSeconds.isFinite() && durationSeconds > 0.0) {
                     durationMs = (durationSeconds * 1_000.0).toLong()
                 }
@@ -731,12 +731,12 @@ internal class IosPlaybackController(
                     startupTimeoutJob = null
                     restoredPositionPendingMs?.let { restoredPosition ->
                         trackAnalysisCollector.invalidate(activePlayer)
-                        convx_av_player_seek_to_seconds(activePlayer, restoredPosition / 1_000.0)
+                        lucid_av_player_seek_to_seconds(activePlayer, restoredPosition / 1_000.0)
                         applyEqualizer(activePlayer, playbackSettings)
                         positionMs = restoredPosition.coerceAtMost(durationMs ?: restoredPosition)
                         restoredPositionPendingMs = null
                     }
-                    if (shouldPlayAfterResolve) convx_av_player_play(activePlayer)
+                    if (shouldPlayAfterResolve) lucid_av_player_play(activePlayer)
                 }
                 updateCrossfade()
                 trackAnalysisCollector.ensureRun(activePlayer)
@@ -757,7 +757,7 @@ internal class IosPlaybackController(
                     }
                     if (repeatMode == PlaybackRepeatMode.ONE) {
                         seekTo(0L)
-                        convx_av_player_play(activePlayer)
+                        lucid_av_player_play(activePlayer)
                     } else {
                         phase = PlaybackPhase.ENDED
                         shouldPlayAfterResolve = false
@@ -786,7 +786,7 @@ internal class IosPlaybackController(
     }
 
     private fun applyEqualizer(player: AVPlayer, settings: PlaybackSettings) {
-        if (convx_av_player_item_status(player) != AVPlayerItemStatusReadyToPlay) return
+        if (lucid_av_player_item_status(player) != AVPlayerItemStatusReadyToPlay) return
         if (trackAnalysisCollector.hasActiveRun(player)) {
             trackAnalysisCollector.invalidate(player)
         }
@@ -815,7 +815,7 @@ internal class IosPlaybackController(
             gains.usePinned { pinnedGains ->
                 qualities.usePinned { pinnedQualities ->
                     filterTypes.usePinned { pinnedFilterTypes ->
-                        convx_av_player_set_equalizer(
+                        lucid_av_player_set_equalizer(
                             player,
                             if (settings.equalizerEnabled && !settings.bitPerfectEnabled) 1 else 0,
                             profile.preamp,

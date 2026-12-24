@@ -53,7 +53,7 @@ object ListenBrainzManager {
                         .post(body)
                         .addHeader("Content-Type", "application/json")
                         .addHeader("Authorization", "Token $token")
-                        .addHeader("User-Agent", "ConvxMusic/1.5")
+                        .addHeader("User-Agent", "LucidMusic/1.5")
                         .build()
 
                 httpClient.newCall(request).execute().use { resp ->
@@ -117,7 +117,7 @@ object ListenBrainzManager {
                         .post(body)
                         .addHeader("Content-Type", "application/json")
                         .addHeader("Authorization", "Token $token")
-                        .addHeader("User-Agent", "ConvxMusic/1.5")
+                        .addHeader("User-Agent", "LucidMusic/1.5")
                         .build()
 
                 httpClient.newCall(request).execute().use { resp ->

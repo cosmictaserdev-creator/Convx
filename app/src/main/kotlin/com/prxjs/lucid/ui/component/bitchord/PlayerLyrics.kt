@@ -4,7 +4,7 @@
  *
  * Ported from BitChord (kushagrasinghx/BitChord), GPL-3.0. See NOTICE.
  * Lyrics panel look and animation are kept identical to the original; only the
- * package, resources and platform helpers are adapted to Convx.
+ * package, resources and platform helpers are adapted to Lucid.
  */
 package com.prxjs.lucid.ui.component.bitchord
 import androidx.compose.animation.AnimatedContent

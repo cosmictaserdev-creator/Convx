@@ -749,7 +749,7 @@ class CrossfadeController(
     private fun fallGain(progress: Float): Float = CrossfadeEnvelope.outgoingGain(progress)
 
     private companion object {
-        const val TAG = "ConvxCrossfade"
+        const val TAG = "LucidCrossfade"
 
         const val DEFAULT_SMART_FALLBACK_SECONDS = 6.0
 

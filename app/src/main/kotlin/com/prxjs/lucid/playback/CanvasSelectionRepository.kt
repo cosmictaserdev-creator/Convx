@@ -21,7 +21,7 @@ import com.prxjs.lucid.constants.CanvasProviderOrderKey
 import com.prxjs.lucid.constants.CanvasDisabledProvidersKey
 import com.prxjs.lucid.constants.CanvasFirstAvailableKey
 import com.prxjs.lucid.constants.CanvasPriorityWaitSecondsKey
-import com.prxjs.lucid.convxcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
 import com.prxjs.lucid.utils.dataStore
 import kotlinx.coroutines.CancellationException

@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Brand, layout, type, and glass defaults shared by Convx clients. */
+/** Brand, layout, type, and glass defaults shared by Lucid clients. */
 object ConvxDesignTokens {
     object Colors {
         val AccentRed = Color(0xFFFA2D48)

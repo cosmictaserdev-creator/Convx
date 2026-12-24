@@ -137,14 +137,14 @@ jobs:
           apks=(app/build/outputs/apk/universalGms/release/*.apk)
           test "${#apks[@]}" -eq 1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "${apks[0]}"
-          cp "${apks[0]}" test-release/convx-universal-gms-test-release.apk
+          cp "${apks[0]}" test-release/lucid-universal-gms-test-release.apk
           (cd test-release && sha256sum *.apk > SHA256SUMS)
           printf 'Commit: %s\nRun: %s\nVariant: universalGmsRelease\n' "$BUILD_COMMIT" "$BUILD_URL" > test-release/build.txt
           printf '### Android test release\n\nCommit: `%s`\n\nDownload the APK under **Artifacts** on this run.\n' "$BUILD_COMMIT" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload signed test APK
         uses: actions/upload-artifact@v4
         with:
-          name: convx-universal-gms-test-release-${{ github.run_number }}
+          name: lucid-universal-gms-test-release-${{ github.run_number }}
           path: test-release/
           if-no-files-found: error
           retention-days: 14

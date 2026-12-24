@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Guards the conversion from Convx's own lyrics model into the karaoke renderer's.
+ * Guards the conversion from Lucid's own lyrics model into the karaoke renderer's.
  * Everything the Apple-style view can show that the plain styles cannot — duet sides,
  * background vocals, per-syllable lighting — is decided here rather than in the library,
  * so this is where those decisions have to be pinned.

@@ -40,7 +40,7 @@ object UpdateNotificationHelper {
 
         // Direct download URL format from convxupdater - use the full tag (vX.X.X or bX.X.X) or nightly link
         val apkUrl = if (versionName.contains("nightly", ignoreCase = true)) {
-            "https://nightly.link/Singh-prxj/Lucid/workflows/nightly.yml/main/convx-gms-nightly.zip"
+            "https://nightly.link/Singh-prxj/Lucid/workflows/nightly.yml/main/lucid-gms-nightly.zip"
         } else {
             "https://github.com/Singh-prxj/Lucid/releases/download/$versionName/convx-$versionName.apk"
         }

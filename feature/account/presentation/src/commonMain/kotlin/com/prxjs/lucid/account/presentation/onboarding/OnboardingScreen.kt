@@ -125,7 +125,7 @@ private fun wordmarkFont(): FontFamily = LocalWordmarkFont.current ?: convxWordm
 private fun logoFont(): FontFamily = LocalLogoFont.current ?: convxLogoFontFamily()
 
 /**
- * First-run welcome: an animated tour of what Convx does, then a name for Listen Together, the
+ * First-run welcome: an animated tour of what Lucid does, then a name for Listen Together, the
  * account, how the library is fed, and notifications. Stateless apart from the page and the
  * typed name; the host owns every side effect.
  *
@@ -298,7 +298,7 @@ private fun ColumnScope.WelcomePage(strings: OnboardingStrings, onStart: () -> U
 
     Spacer(Modifier.height(36.dp))
     BasicText(
-        text = "CONVX",
+        text = "LUCID",
         style = TextStyle(
             fontFamily = logoFont(),
             fontWeight = FontWeight.Normal,

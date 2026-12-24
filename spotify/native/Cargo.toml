@@ -1,11 +1,11 @@
 [package]
-name = "convx_spotify"
+name = "lucid_spotify"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.81"
 
 [lib]
-name = "convx_spotify"
+name = "lucid_spotify"
 crate-type = ["cdylib"]
 
 [dependencies]

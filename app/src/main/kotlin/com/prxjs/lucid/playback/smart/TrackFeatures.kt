@@ -29,7 +29,7 @@ import org.json.JSONObject
 object TrackFeatures {
 
     /** True when the native library loaded. Analysis is optional, so this is a fact, not a fault. */
-    val available: Boolean = runCatching { System.loadLibrary("convx_analysis") }.isSuccess
+    val available: Boolean = runCatching { System.loadLibrary("lucid_analysis") }.isSuccess
 
     /** Sample rate used by the native analyzer. */
     val sampleRate: Double by lazy { if (available) nativeSampleRate() else 11_025.0 }
@@ -147,7 +147,7 @@ object TrackFeatures {
         }
     }
 
-    private const val TAG = "ConvxTrackFeatures"
+    private const val TAG = "LucidTrackFeatures"
 
     @JvmStatic private external fun nativeAnalyze(
         samples: FloatArray,

@@ -24,7 +24,7 @@ import kotlin.math.abs
 object LrcLib {
 
     private const val BASE = "https://lrclib.net/api"
-    private const val AGENT = "Convx (https://github.com/cosmictaserdev-creator/Convx)"
+    private const val AGENT = "Lucid (https://github.com/Singh-prxj/Lucid)"
 
     private val json = Json { ignoreUnknownKeys = true }
 

@@ -114,7 +114,7 @@ object DemucsModel {
             }
             total <= 0 || done == total
         }
-    }.onFailure { Log.w("ConvxDemucs", "Model download failed", it) }.getOrDefault(false)
+    }.onFailure { Log.w("LucidDemucs", "Model download failed", it) }.getOrDefault(false)
 
     private fun sha256(file: File): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
@@ -381,7 +381,7 @@ internal class DemucsSeparator(private val context: Context) : AutoCloseable {
     }
 
     companion object {
-        private const val TAG = "ConvxDemucs"
+        private const val TAG = "LucidDemucs"
 
         /** htdemucs was trained at 44.1 kHz; any other rate gives it the wrong pitch and tempo. */
         const val SAMPLE_RATE = 44_100.0

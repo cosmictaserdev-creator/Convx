@@ -3,7 +3,7 @@ package com.prxjs.lucid.lyrics
 import com.prxjs.lucid.lyrics.bitchord.*
 import kotlinx.coroutines.CancellationException
 
-/** BitChord's providers, adapted to Convx's persisted lyric format. */
+/** BitChord's providers, adapted to Lucid's persisted lyric format. */
 class BitChordLyricsProvider(
     override val id: String,
     override val displayName: String,

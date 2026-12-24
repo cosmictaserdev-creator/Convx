@@ -45,7 +45,7 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version("1.0.0")
 }
 
-rootProject.name = "convx"
+rootProject.name = "lucid"
 include(":app")
 include(":canvas")
 include(":innertube")
@@ -85,7 +85,7 @@ project(":catalog-presentation").projectDir = file("feature/catalog/presentation
 project(":design-system").projectDir = file("core/design-system")
 
 // Use a local copy of NewPipe Extractor by uncommenting the lines below.
-// We assume, that convx and NewPipe Extractor have the same parent directory.
+// We assume, that lucid and NewPipe Extractor have the same parent directory.
 // If this is not the case, please change the path in includeBuild().
 //
 // For this to work you also need to change the implementation in core/innertube/build.gradle.kts

@@ -20,7 +20,7 @@ import com.prxjs.lucid.canvas.CanvasArtwork
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import com.prxjs.lucid.constants.AmbientCanvasFitMode
 import com.prxjs.lucid.constants.CanvasSource
-import com.prxjs.lucid.convxcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
 import com.prxjs.lucid.models.MediaMetadata
 import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.ui.player.CanvasArtworkPlayer

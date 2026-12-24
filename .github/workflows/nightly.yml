@@ -73,7 +73,7 @@ jobs:
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: convx-gms-nightly
+          name: lucid-gms-nightly
           path: app/build/outputs/apk/*/release/*.apk
 
       # One rolling pre-release: the tag moves to each new build and the same
@@ -85,29 +85,29 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^VERSION_MAJOR=//p' version.properties).$(sed -n 's/^VERSION_MINOR=//p' version.properties).$(sed -n 's/^VERSION_PATCH=//p' version.properties)
           TAG="${VERSION}-nightly"
-          TITLE="Convx ${VERSION} Nightly"
+          TITLE="Lucid ${VERSION} Nightly"
           NOTES=".github/release-notes/${TAG}.md"
           if [ ! -f "$NOTES" ]; then
-            NOTES="${RUNNER_TEMP}/convx-nightly-notes.md"
-            printf '# Convx %s Nightly\n\nPre-release build from the main branch. Nightly builds may be unstable.\n' "$VERSION" > "$NOTES"
+            NOTES="${RUNNER_TEMP}/lucid-nightly-notes.md"
+            printf '# Lucid %s Nightly\n\nPre-release build from the main branch. Nightly builds may be unstable.\n' "$VERSION" > "$NOTES"
           fi
           APK=$(find app/build/outputs/apk/universalGms/release -name '*.apk' | head -n 1)
-          cp "$APK" convx-universal-gms.apk
+          cp "$APK" lucid-universal-gms.apk
           APK32=$(find app/build/outputs/apk/arm32Gms/release -name '*.apk' | head -n 1)
-          cp "$APK32" convx-arm32-gms.apk
+          cp "$APK32" lucid-arm32-gms.apk
           APK_FOSS=$(find app/build/outputs/apk/universalFoss/release -name '*.apk' | head -n 1)
-          cp "$APK_FOSS" convx-universal-foss.apk
+          cp "$APK_FOSS" lucid-universal-foss.apk
           APK32_FOSS=$(find app/build/outputs/apk/arm32Foss/release -name '*.apk' | head -n 1)
-          cp "$APK32_FOSS" convx-arm32-foss.apk
+          cp "$APK32_FOSS" lucid-arm32-foss.apk
           VERSION_CODE=$(python3 -c 'import sys; a,b,c=(int(v) for v in sys.argv[1].split(".")); print((a*10000+b*100+c)*10000)' "$VERSION")
           IMAGE_ARGS=()
           if [ -n "${UPDATER_IMAGE_URL:-}" ]; then IMAGE_ARGS+=(--image "$UPDATER_IMAGE_URL"); fi
-          python3 tools/publish_updater_metadata.py --version "$VERSION" --display-version "nightly-r${{ github.run_number }}" --version-code "$VERSION_CODE" --nightly-run "${{ github.run_number }}" --release-notes "$NOTES" --output updater.json "${IMAGE_ARGS[@]}" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk
+          python3 tools/publish_updater_metadata.py --version "$VERSION" --display-version "nightly-r${{ github.run_number }}" --version-code "$VERSION_CODE" --nightly-run "${{ github.run_number }}" --release-notes "$NOTES" --output updater.json "${IMAGE_ARGS[@]}" lucid-universal-gms.apk lucid-arm32-gms.apk lucid-universal-foss.apk lucid-arm32-foss.apk
           git tag -f "$TAG" "$GITHUB_SHA"
           git push -f origin "refs/tags/$TAG"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES" --prerelease
-            gh release upload "$TAG" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk updater.json --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG" lucid-universal-gms.apk lucid-arm32-gms.apk lucid-universal-foss.apk lucid-arm32-foss.apk updater.json --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk updater.json --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES" --prerelease --latest=false
+            gh release create "$TAG" lucid-universal-gms.apk lucid-arm32-gms.apk lucid-universal-foss.apk lucid-arm32-foss.apk updater.json --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES" --prerelease --latest=false
           fi

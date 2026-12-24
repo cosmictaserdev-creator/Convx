@@ -12,14 +12,14 @@ depends_on: []
 
 ## Goal
 
-Port the reference app's spatial audio feature into Convx.
+Port the reference app's spatial audio feature into Lucid.
 
 ## Acceptance criteria
 
 - Read `the reference app/app/src/main/java/com/music/reference/playback/SpatialAudioProcessor.kt`
   in full, and how it's wired into `PlaybackService.kt` and exposed in
   `SettingsSheet.kt`/`AppSettings.kt` there.
-- Port the processor + its settings toggle into Convx's equivalent
+- Port the processor + its settings toggle into Lucid's equivalent
   `MusicService.kt` audio-processor chain and settings screen, following
   the existing pattern for wiring a new `AudioProcessor` into the chain
   (see how `eqProcessor`/`SilenceDetectorAudioProcessor` are wired for the
@@ -35,6 +35,6 @@ Port the reference app's spatial audio feature into Convx.
 ## Context
 
 the reference app is cloned in-repo at `the reference app/` (do not re-fetch from GitHub).
-Bit Perfect mode shipped this session: `app/src/main/kotlin/com/convx/music/playback/audio/BitPerfectAudio.kt`,
+Bit Perfect mode shipped this session: `app/src/main/kotlin/com/prxjs/lucid/playback/audio/BitPerfectAudio.kt`,
 `EqualizerService.kt` (`setBitPerfectBypass`), `BitPerfectKey` in
 `PreferenceKeys.kt`.
