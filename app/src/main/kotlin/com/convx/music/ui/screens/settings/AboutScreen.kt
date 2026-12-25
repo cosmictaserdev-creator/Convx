@@ -168,20 +168,14 @@ fun AboutScreen(
         )
         Spacer(modifier = Modifier.height(27.dp))
 
-        // Community Section
+        // Your Noise Community Section
         IosSettingsGroup(
-            title = "CONNECT",
+            title = "JOIN COMMUNITY",
             items = listOf(
                 IosSettingsItem(
-                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFChevronLeftForwardslashChevronRight),
-                    title = { Text(stringResource(R.string.github_repository)) },
-                    description = { Text(stringResource(R.string.view_source_code)) },
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator/Convx") }
-                ),
-                IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFEllipsisBubble),
-                    title = { Text("Instagram Community") },
-                    description = { Text("Follow @saurabhsm16") },
+                    title = { Text("Your Noise Community") },
+                    description = { Text("Join us on Instagram • @saurabhsm16") },
                     onClick = { uriHandler.safeOpenUri(context, "https://www.instagram.com/saurabhsm16/") }
                 )
             )
