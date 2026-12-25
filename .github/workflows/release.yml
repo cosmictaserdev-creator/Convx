@@ -107,14 +107,9 @@ jobs:
           cp app/build/outputs/apk/arm32Gms/release/*.apk your-noise-arm32-gms.apk
           cp app/build/outputs/apk/universalFoss/release/*.apk your-noise-universal-foss.apk
           cp app/build/outputs/apk/arm32Foss/release/*.apk your-noise-arm32-foss.apk
-          # Metadata generator currently validates the legacy Convx asset filename pattern.
-          cp your-noise-universal-gms.apk convx-universal-gms.apk
-          cp your-noise-arm32-gms.apk convx-arm32-gms.apk
-          cp your-noise-universal-foss.apk convx-universal-foss.apk
-          cp your-noise-arm32-foss.apk convx-arm32-foss.apk
           IMAGE_ARGS=()
           if [ -n "${UPDATER_IMAGE_URL:-}" ]; then IMAGE_ARGS+=(--image "$UPDATER_IMAGE_URL"); fi
-          python3 tools/publish_updater_metadata.py --version "$VERSION" --version-code "$VERSION_CODE" --release-notes ".github/release-notes/$TAG.md" --output updater.json "${IMAGE_ARGS[@]}" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk
+          python3 tools/publish_updater_metadata.py --version "$VERSION" --version-code "$VERSION_CODE" --release-notes ".github/release-notes/$TAG.md" --output updater.json "${IMAGE_ARGS[@]}" your-noise-universal-gms.apk your-noise-arm32-gms.apk your-noise-universal-foss.apk your-noise-arm32-foss.apk
 
       - name: Create GitHub Release if needed and upload files
         env:
