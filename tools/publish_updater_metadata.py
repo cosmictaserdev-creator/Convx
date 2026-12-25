@@ -73,10 +73,10 @@ def main():
         value = re.sub(r"[`*_~]", "", value)
         summary_parts.append(value)
     summary = " ".join(summary_parts)[:800]
-    result = {"schemaVersion": 1, "packageName": "com.convx.music", "version": args.display_version or args.version,
+    result = {"schemaVersion": 1, "packageName": "com.saurabh.musicplayer.v2", "version": args.display_version or args.version,
               "channel": "nightly" if args.nightly_run else "stable",
               "versionCode": args.version_code + args.nightly_run,
-              "description": summary or f"Convx {args.version}", "changelog": changelog,
+              "description": summary or f"Your Noise {args.version}", "changelog": changelog,
               "assets": sorted(assets, key=lambda item: (item["variant"], item["name"]))}
     if args.image:
         if not args.image.startswith("https://") or len(args.image) > 2048:
