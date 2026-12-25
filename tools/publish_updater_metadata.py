@@ -45,7 +45,7 @@ def main():
     for value in args.apks:
         path = Path(value)
         name = path.name
-        match = re.fullmatch(r"convx-(universal|arm32)-(gms|foss)\.apk", name)
+        match = re.fullmatch(r"your-noise-(universal|arm32)-(gms|foss)\.apk", name)
         if not match or not path.is_file() or path.stat().st_size == 0:
             parser.error(f"unexpected or empty APK: {path}")
         abi, variant = match.groups()
