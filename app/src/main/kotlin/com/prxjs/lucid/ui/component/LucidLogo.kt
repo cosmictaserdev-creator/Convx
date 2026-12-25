@@ -24,7 +24,7 @@ import com.prxjs.lucid.ui.ios.compat.AppTheme
  * same on every screen.
  */
 @Composable
-fun ConvxLogo(modifier: Modifier = Modifier, size: Dp = 20.dp) {
+fun LucidLogo(modifier: Modifier = Modifier, size: Dp = 20.dp) {
     val isDark = AppTheme.colorScheme.surface.luminance() <= 0.5f
     Image(
         painter = painterResource(R.drawable.lucid_logo_vector),

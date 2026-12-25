@@ -28,7 +28,7 @@ import com.prxjs.lucid.canvas.CanvasArtwork
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import com.prxjs.lucid.constants.CanvasSource
 import com.prxjs.lucid.constants.PlayerBackgroundStyle
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.models.MediaMetadata
 import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.ui.player.normalizeCanvasArtistName
@@ -169,11 +169,11 @@ fun rememberClassicCanvasState(
                     } else null
                     val appleSong = AppleMusicCanvasProvider.getBySongArtist(s, a, requestedAlbum, storefront)
                         ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
-                    val convx = ConvxCanvasProvider.getBySongArtist(s, a)
+                    val lucid = LucidCanvasProvider.getBySongArtist(s, a)
                         ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                     val tidal = TidalCanvasProvider.getBySongArtist(s, a, requestedAlbum)
                         ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
-                    listOfNotNull(spotify, appleAlbum, appleSong, convx, tidal)
+                    listOfNotNull(spotify, appleAlbum, appleSong, lucid, tidal)
                 }
                 CanvasSource.SPOTIFY -> listOfNotNull(
                     SpotifyCanvasLookup.getBySongArtist(context, requestedTitle, requestedArtist)
@@ -182,8 +182,8 @@ fun rememberClassicCanvasState(
                     AppleMusicCanvasProvider.getBySongArtist(s, a, requestedAlbum, storefront)
                         ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                 )
-                CanvasSource.CONVX -> listOfNotNull(
-                    ConvxCanvasProvider.getBySongArtist(s, a)
+                CanvasSource.LUCID -> listOfNotNull(
+                    LucidCanvasProvider.getBySongArtist(s, a)
                         ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                 )
                 CanvasSource.TIDAL -> listOfNotNull(

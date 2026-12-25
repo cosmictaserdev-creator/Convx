@@ -564,7 +564,7 @@ private fun BoxScope.SummaryPage(s: WrappedState, nf: NumberFormat, manager: Wra
         }
     }
     val creation = s.playlistCreationState
-    val imageName = remember { if (kotlin.random.Random.nextBoolean()) "convx_wrapped_v1" else "convx_wrapped_v2" }
+    val imageName = remember { if (kotlin.random.Random.nextBoolean()) "lucid_wrapped_v1" else "lucid_wrapped_v2" }
     Box(
         Modifier
             .align(Alignment.BottomCenter)

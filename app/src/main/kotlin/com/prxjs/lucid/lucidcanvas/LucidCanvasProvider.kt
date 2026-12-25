@@ -4,7 +4,7 @@ import com.prxjs.lucid.artistvideo.ArtistVideoCanvasProvider
 import com.prxjs.lucid.artistvideo.ArtistVideoResponse
 import com.prxjs.lucid.canvas.CanvasArtwork
 
-object ConvxCanvasProvider {
+object LucidCanvasProvider {
     suspend fun getBySongArtist(
         song: String,
         artist: String,

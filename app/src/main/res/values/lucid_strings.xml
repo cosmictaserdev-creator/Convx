@@ -632,7 +632,7 @@
     <string name="error_title">Error</string>
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
-    <!-- Convx Equalizer Strings -->
+    <!-- Lucid Equalizer Strings -->
     <string name="lucid_equalizer">Lucid Equalizer</string>
     <string name="lucid_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>

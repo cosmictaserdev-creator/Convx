@@ -85,5 +85,5 @@ class EncryptedNetworkServerStore(context: Context) : NetworkServerStore {
         }
     }
 
-    companion object { private const val KeyAlias = "convx.network-storage.v1" }
+    companion object { private const val KeyAlias = "lucid.network-storage.v1" }
 }

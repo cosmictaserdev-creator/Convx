@@ -41,7 +41,7 @@ android {
         versionName = appVersionName
         buildConfigField("Boolean", "GITHUB_UPDATER_ENABLED", (project.findProperty("githubUpdater") == "true").toString())
 
-        testInstrumentationRunner = providers.gradleProperty("convxTestRunner")
+        testInstrumentationRunner = providers.gradleProperty("lucidTestRunner")
             .orElse("androidx.test.runner.AndroidJUnitRunner").get()
         vectorDrawables.useSupportLibrary = true
 

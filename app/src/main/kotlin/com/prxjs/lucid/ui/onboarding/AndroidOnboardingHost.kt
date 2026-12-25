@@ -153,7 +153,7 @@ fun AndroidOnboardingHost(navController: NavController, onYouTubeLoginRequest: (
                 )
             },
             wordmarkFont = com.prxjs.lucid.ui.theme.ChillaxFontFamily,
-            logoFont = com.prxjs.lucid.designsystem.convxLogoFontFamily(),
+            logoFont = com.prxjs.lucid.designsystem.lucidLogoFontFamily(),
             imeVisible = { WindowInsets.isImeVisible },
             backHandler = { enabled, onBack -> BackHandler(enabled = enabled && !loginOpen, onBack = onBack) },
         )

@@ -41,7 +41,7 @@ class JvmSponsorSegmentsSource(
             .addQueryParameter("categories", key.categories.sortedBy { it.ordinal }
                 .joinToString(",", "[", "]") { "\"${it.apiName}\"" })
             .addQueryParameter("actionType", "skip").build()
-        val fetched = fetch(Request.Builder().url(url).header("User-Agent", "Convx Music").build(), videoId)
+        val fetched = fetch(Request.Builder().url(url).header("User-Agent", "Lucid Music").build(), videoId)
             ?: return null
         cacheLock.withLock { cache[key] = fetched }
         return fetched

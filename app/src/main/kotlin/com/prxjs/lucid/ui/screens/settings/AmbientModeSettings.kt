@@ -218,7 +218,7 @@ fun AmbientModeSettings(
                     description = R.string.canvas_source_auto_desc,
                 ),
                 canvasSourceItem(
-                    source = CanvasSource.CONVX,
+                    source = CanvasSource.LUCID,
                     canvasSource = canvasSource,
                     enabled = videoCanvasEnabled,
                     onCanvasSourceChange = onCanvasSourceChange,

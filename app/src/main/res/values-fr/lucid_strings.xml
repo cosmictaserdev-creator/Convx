@@ -631,7 +631,7 @@
     <string name="error_title">Erreur</string>
     <string name="error_eq_apply_failed">Échec de l\'application du profil d\'égaliseur : %1$s</string>
 
-    <!-- Convx Equalizer Strings -->
+    <!-- Lucid Equalizer Strings -->
     <string name="lucid_equalizer">Égaliseur Lucid</string>
     <string name="lucid_equalizer_desc">Réglages acoustiques et effets professionnels</string>
     <string name="eq_simple">Simple</string>

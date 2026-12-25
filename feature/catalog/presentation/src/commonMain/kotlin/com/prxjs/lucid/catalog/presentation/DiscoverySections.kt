@@ -10,7 +10,7 @@ import com.prxjs.lucid.playback.TrackedRelease
 
 /** Home shelves built from the listener's own history: Daily Mixes and new releases from their artists. */
 object DiscoverySections {
-    const val MIX_PROVIDER = "convx-mix"
+    const val MIX_PROVIDER = "lucid-mix"
     const val MIXES_SECTION_ID = "discovery-mixes"
     const val RELEASES_SECTION_ID = "discovery-releases"
     val FEATURED_IDS = setOf(MIXES_SECTION_ID, RELEASES_SECTION_ID)

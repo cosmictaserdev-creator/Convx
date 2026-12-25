@@ -35,9 +35,9 @@ class DesktopModuleStore(private val path: Path = defaultModulePath()) : ModuleS
 private fun defaultModulePath(): Path {
     val home = System.getProperty("user.home")
     val directory = when {
-        System.getProperty("os.name").startsWith("Windows") -> Path.of(System.getenv("APPDATA") ?: home, "Convx")
-        System.getProperty("os.name").startsWith("Mac") -> Path.of(home, "Library", "Application Support", "Convx")
-        else -> Path.of(System.getenv("XDG_CONFIG_HOME") ?: Path.of(home, ".config").toString(), "convx")
+        System.getProperty("os.name").startsWith("Windows") -> Path.of(System.getenv("APPDATA") ?: home, "Lucid")
+        System.getProperty("os.name").startsWith("Mac") -> Path.of(home, "Library", "Application Support", "Lucid")
+        else -> Path.of(System.getenv("XDG_CONFIG_HOME") ?: Path.of(home, ".config").toString(), "lucid")
     }
     return directory.resolve("modules.json")
 }

@@ -1182,9 +1182,9 @@ fun Queue(
                     ) { index, window ->
                         Column {
                             val qIdx = mutableQueueWindows.indexOfFirst { it.uid == currentPlayingUid }
-                            val isQ = window.mediaItem.mediaMetadata.extras?.getBoolean("convx_user_queued") == true
+                            val isQ = window.mediaItem.mediaMetadata.extras?.getBoolean("lucid_user_queued") == true
                             val prevQ = index > 0 &&
-                                mutableQueueWindows[index - 1].mediaItem.mediaMetadata.extras?.getBoolean("convx_user_queued") == true
+                                mutableQueueWindows[index - 1].mediaItem.mediaMetadata.extras?.getBoolean("lucid_user_queued") == true
                             val groupLabel = when {
                                 qIdx < 0 -> null
                                 index == qIdx -> "Now playing"

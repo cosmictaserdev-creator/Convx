@@ -139,5 +139,5 @@ private fun CanvasProvider.labelRes(): Int = when (this) {
     CanvasProvider.SPOTIFY -> R.string.canvas_provider_spotify
     CanvasProvider.APPLE_MUSIC -> R.string.canvas_provider_apple
     CanvasProvider.TIDAL -> R.string.canvas_provider_tidal
-    CanvasProvider.CONVX -> R.string.canvas_provider_lucid
+    CanvasProvider.LUCID -> R.string.canvas_provider_lucid
 }

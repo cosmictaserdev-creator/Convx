@@ -14,7 +14,7 @@ Call sites using M3's `ModalBottomSheet` API, and their import:
 | File | Imports bridge `ModalBottomSheet`? |
 |---|---|
 | `app/src/main/kotlin/com/prxjs/lucid/ui/component/BottomSheetMenu.kt` (`AnimatedBottomSheet`) | Yes |
-| `app/src/main/kotlin/com/prxjs/lucid/convx/AudioDeviceBottomSheet.kt` | Yes |
+| `app/src/main/kotlin/com/prxjs/lucid/lucid/AudioDeviceBottomSheet.kt` | Yes |
 | `app/src/main/kotlin/com/prxjs/lucid/ui/screens/search/suggestions/SuggestionRegionSheet.kt` | Yes |
 | `app/src/main/kotlin/com/prxjs/lucid/ui/screens/settings/SpotifyPlaylistBottomSheet.kt` | Yes |
 | `app/src/main/kotlin/com/prxjs/lucid/ui/screens/settings/SpotifyScreen.kt` | Yes |

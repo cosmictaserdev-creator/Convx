@@ -32,7 +32,7 @@ Before placing code, inspect the current module and neighboring implementation. 
 
 The repository owner is Cosmic Taser. Agents contribute changes for review; do not claim ownership of the project or impersonate a human contributor. Keep the diff focused on the requested feature or fix. Preserve unrelated user changes and avoid drive-by reformatting.
 
-Do not mention another application or project as the source of an implementation in product copy, comments, documentation, or commit content. Describe Convx's behavior on its own terms. Follow licenses and attribution requirements for all dependencies and assets.
+Do not mention another application or project as the source of an implementation in product copy, comments, documentation, or commit content. Describe Lucid's behavior on its own terms. Follow licenses and attribution requirements for all dependencies and assets.
 
 ## Code quality and design
 

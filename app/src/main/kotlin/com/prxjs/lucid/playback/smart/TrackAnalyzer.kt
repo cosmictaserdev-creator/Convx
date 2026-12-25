@@ -105,10 +105,10 @@ class TrackAnalyzer(context: Context, private val cache: AudioCache) {
     }.apply { allowCoreThreadTimeOut(true) }
 
     /** First measurement of a track; a transition is waiting on this one. */
-    private val headExecutor = lane("convx-smart-analysis", Process.THREAD_PRIORITY_BACKGROUND)
+    private val headExecutor = lane("lucid-smart-analysis", Process.THREAD_PRIORITY_BACKGROUND)
 
     /** Whole-track refinement of a track that already has a result; minutes long and never urgent. */
-    private val refineExecutor = lane("convx-smart-refine", Process.THREAD_PRIORITY_LOWEST)
+    private val refineExecutor = lane("lucid-smart-refine", Process.THREAD_PRIORITY_LOWEST)
 
     fun analysisFor(trackId: String): TrackAnalysis = results[trackId] ?: TrackAnalysis(trackId = trackId)
 

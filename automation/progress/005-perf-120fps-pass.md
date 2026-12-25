@@ -249,7 +249,7 @@ Verified against current code, not assumed from memory:
 
 - **`bounceClick` / `combinedBounceClick`** (`ui/utils/ModifierExt.kt:101-128`)
   are plain `clickable`/`combinedClickable`. The `composed {}` regression
-  described in [[convx-perf-findings-2026-08-10]] has not come back, and the
+  described in [[lucid-perf-findings-2026-08-10]] has not come back, and the
   comment block at lines 84-98 documents why. The only remaining `composed {}`
   in app code are `pressWobble` (`ModifierExt.kt:68`, one call site,
   `AppNavigation.kt:169`), `heroPullZoom` (`MotionModifiers.kt:119`, one per

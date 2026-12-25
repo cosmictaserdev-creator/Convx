@@ -67,7 +67,7 @@ class AtomicFileReplacementTest {
     }
 
     private inline fun withTemporaryDirectory(block: (File) -> Unit) {
-        val directory = Files.createTempDirectory("convx-file-replacement-test").toFile()
+        val directory = Files.createTempDirectory("lucid-file-replacement-test").toFile()
         try {
             block(directory)
         } finally {

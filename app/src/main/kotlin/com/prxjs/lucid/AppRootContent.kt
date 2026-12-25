@@ -181,7 +181,7 @@ import com.prxjs.lucid.ui.screens.SettingDialoge
 import com.prxjs.lucid.ui.screens.settings.DarkMode
 import com.prxjs.lucid.ui.screens.settings.NavigationTab
 import com.prxjs.lucid.ui.theme.AppleTokens
-import com.prxjs.lucid.ui.theme.ConvxTheme
+import com.prxjs.lucid.ui.theme.LucidTheme
 import com.prxjs.lucid.ui.theme.ForcedDarkScope
 import com.prxjs.lucid.ui.theme.DefaultThemeColor
 import com.prxjs.lucid.ui.utils.LocalSharedTransitionScope
@@ -255,7 +255,7 @@ internal fun AppRootContent(
     val (selectedThemeColorInt) = rememberPreference(SelectedThemeColorKey, defaultValue = DefaultThemeColor.toArgb())
     val themeColor = Color(selectedThemeColorInt)
 
-    ConvxTheme(
+    LucidTheme(
         darkTheme = useDarkTheme,
         pureBlack = pureBlack,
         themeColor = themeColor,

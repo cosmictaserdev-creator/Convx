@@ -51,7 +51,7 @@ placeholder sized to what it's standing in for:
 - `ui/screens/search/suggestions/TabNewsSuggestion.kt:312,360,411` — three `SubcomposeAsyncImage`
   `loading = { ... }` slots (trending track/artist/album art) → `ShimmerBox` shaped to match
   each target (rounded rect / circle / rounded rect).
-- `convx/updater/convxupdater.kt:384` — "checking for update" state → `ShimmerBox`.
+- `lucid/updater/lucidupdater.kt:384` — "checking for update" state → `ShimmerBox`.
 - `ui/menu/LoadingScreen.kt` (backup/restore/CSV import progress dialog) — restyled to a
   themed `AppTheme.colorScheme.surface` card with a `ShimmerLine` accent and
   `AppTheme.colorScheme.onSurface` text, replacing the raw black-scrim `Dialog`.

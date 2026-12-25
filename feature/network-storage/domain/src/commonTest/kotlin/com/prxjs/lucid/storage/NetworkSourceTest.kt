@@ -48,11 +48,11 @@ class NetworkSourceTest {
         assertEquals(NetworkMediaLocation("NAS_Source", path), NetworkMediaUri.parse(uri))
         assertTrue("%23" in uri && "%25" in uri)
         assertTrue("+" in uri)
-        assertNull(NetworkMediaUri.parse("convx-network://nas/../secret"))
-        assertNull(NetworkMediaUri.parse("convx-network://nas/%2e%2e/secret"))
-        assertNull(NetworkMediaUri.parse("convx-network://nas/song?password=hidden"))
-        assertNull(NetworkMediaUri.parse("convx-network://user:pass@nas/song"))
-        assertNull(NetworkMediaUri.parse("convx-network://nas:445/song"))
-        assertNull(NetworkMediaUri.parse("convx-network://nas/song#fragment"))
+        assertNull(NetworkMediaUri.parse("lucid-network://nas/../secret"))
+        assertNull(NetworkMediaUri.parse("lucid-network://nas/%2e%2e/secret"))
+        assertNull(NetworkMediaUri.parse("lucid-network://nas/song?password=hidden"))
+        assertNull(NetworkMediaUri.parse("lucid-network://user:pass@nas/song"))
+        assertNull(NetworkMediaUri.parse("lucid-network://nas:445/song"))
+        assertNull(NetworkMediaUri.parse("lucid-network://nas/song#fragment"))
     }
 }

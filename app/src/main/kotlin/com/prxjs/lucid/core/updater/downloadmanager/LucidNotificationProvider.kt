@@ -21,7 +21,7 @@ import java.util.Locale
  * and adds Android 16 Status Chips (Live Updates) support.
  */
 @OptIn(UnstableApi::class)
-class ConvxNotificationProvider(
+class LucidNotificationProvider(
     private val context: Context,
     notificationIdProvider: DefaultMediaNotificationProvider.NotificationIdProvider,
     channelId: String,
@@ -38,7 +38,7 @@ class ConvxNotificationProvider(
     /**
      * Set the small icon for the notification. This is used by MusicService.
      */
-    fun setSmallIcon(iconResId: Int): ConvxNotificationProvider {
+    fun setSmallIcon(iconResId: Int): LucidNotificationProvider {
         defaultProvider.setSmallIcon(iconResId)
         return this
     }

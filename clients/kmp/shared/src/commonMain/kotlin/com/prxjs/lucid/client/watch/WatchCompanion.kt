@@ -185,7 +185,7 @@ class WatchCompanion(
                 val entries = block().take(30).mapNotNull { it.watchEntry() }
                 mutable.update { it.copy(sequence = it.sequence + 1, library = entries, isLoading = false) }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { mutable.update { it.copy(sequence = it.sequence + 1, isLoading = false, message = "Open Convx on your phone to check your library connection.") } }
+            catch (_: Exception) { mutable.update { it.copy(sequence = it.sequence + 1, isLoading = false, message = "Open Lucid on your phone to check your library connection.") } }
         }
     }
 

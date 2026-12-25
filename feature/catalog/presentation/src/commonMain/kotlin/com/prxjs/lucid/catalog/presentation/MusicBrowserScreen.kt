@@ -46,7 +46,7 @@ import com.prxjs.lucid.playback.PlaybackQueueSnapshot
 import com.prxjs.lucid.playback.PlaybackRequestTrack
 import com.prxjs.lucid.playback.PlaybackTransitionMode
 import com.prxjs.lucid.playback.presentation.PlaybackSettingsStateHolder
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import com.prxjs.lucid.ui.ios.component.IosText
 import com.prxjs.lucid.ui.ios.foundation.IosTheme
 import com.prxjs.lucid.ui.ios.foundation.ProvideIosTheme
@@ -91,7 +91,7 @@ fun MusicBrowserScreen(
     }
     LaunchedEffect(catalog) { catalog.loadHome() }
     ProvideIosTheme(colors = darkIosColors(), typography = iosTypography()) {
-        Box(modifier.fillMaxSize().background(ConvxDesignTokens.Colors.Background).layerBackdrop(playerBackdrop)) {
+        Box(modifier.fillMaxSize().background(LucidDesignTokens.Colors.Background).layerBackdrop(playerBackdrop)) {
         CatalogSharedTransitionPage(state = state, modifier = Modifier.fillMaxSize()) { pageState ->
             val listState = rememberLazyListState()
             val queue = remember(pageState.sections) {

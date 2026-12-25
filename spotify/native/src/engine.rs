@@ -371,7 +371,7 @@ pub fn start(
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
-        .thread_name("ConvxSpotify")
+        .thread_name("LucidSpotify")
         .build()
         .map_err(|e| format!("failed to build runtime: {e}"))?;
 

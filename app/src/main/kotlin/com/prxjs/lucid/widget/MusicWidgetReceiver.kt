@@ -40,7 +40,7 @@ open class MusicWidgetReceiver : AppWidgetProvider() {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    GlobalContext.get().get<ConvxWidgetManager>().updateWidgets(
+                    GlobalContext.get().get<LucidWidgetManager>().updateWidgets(
                         title = context.getString(com.prxjs.lucid.R.string.app_name),
                         artist = context.getString(com.prxjs.lucid.R.string.widget_open_app),
                         artworkUri = null, isPlaying = false, isLiked = false,

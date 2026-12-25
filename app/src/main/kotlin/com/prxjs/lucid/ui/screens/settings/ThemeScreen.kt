@@ -89,7 +89,7 @@ import com.prxjs.lucid.ui.ios.compat.ripple
 import com.prxjs.lucid.ui.component.ColorPickerDialog
 import com.prxjs.lucid.ui.theme.AppleTokens
 import com.prxjs.lucid.ui.theme.DefaultThemeColor
-import com.prxjs.lucid.ui.theme.ConvxTheme
+import com.prxjs.lucid.ui.theme.LucidTheme
 import com.prxjs.lucid.ui.utils.bounceClick
 import com.prxjs.lucid.ui.utils.combinedBounceClick
 import com.prxjs.lucid.utils.rememberEnumPreference
@@ -576,7 +576,7 @@ fun ThemeMockup(
         DarkMode.OFF -> false
     }
 
-    ConvxTheme(
+    LucidTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
         themeColor = themeColor
@@ -684,7 +684,7 @@ fun ThemeMockupPortrait(
         DarkMode.OFF -> false
     }
 
-    ConvxTheme(
+    LucidTheme(
         darkTheme = useDark,
         pureBlack = pureBlack,
         themeColor = themeColor

@@ -236,7 +236,7 @@ import com.prxjs.lucid.constants.StopMusicOnTaskClearKey
 import com.prxjs.lucid.utils.dataStore
 import com.prxjs.lucid.utils.get
 import com.prxjs.lucid.utils.reportException
-import com.prxjs.lucid.widget.ConvxWidgetManager
+import com.prxjs.lucid.widget.LucidWidgetManager
 import com.prxjs.lucid.widget.LyricsWidgetReceiver
 import com.prxjs.lucid.widget.MusicWidgetReceiver
 import com.prxjs.lucid.widget.NowPlayingWidgetReceiver
@@ -333,7 +333,7 @@ class MusicService :
     private val mediaLibrarySessionCallback: MediaLibrarySessionCallback by inject()
     private val equalizerService: EqualizerService by inject()
     private val eqProfileRepository: EQProfileRepository by inject()
-    private val widgetManager: ConvxWidgetManager by inject()
+    private val widgetManager: LucidWidgetManager by inject()
     private val roomPlaybackBridge: com.prxjs.lucid.listentogether.ListenTogetherPlayerConnectionBridge by inject()
 
     private var jamRetryMediaId: String? = null
@@ -1660,7 +1660,7 @@ class MusicService :
                 val wifiManager = applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
                 wifiLock = wifiManager?.createWifiLock(
                     android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-                    "convx_music:wifi_lock"
+                    "lucid_music:wifi_lock"
                 )
             }
             if (wifiLock?.isHeld == false) {
@@ -3357,7 +3357,7 @@ class MusicService :
                         .setCacheWriteDataSinkFactory(
                             if (writeEnabled) PlayerCacheBudgetRegistry.sinkFactory(playerCache, prefetch) else null
                         )
-                        // SMB / WebDAV songs (convx-network://) are read by the network source;
+                        // SMB / WebDAV songs (lucid-network://) are read by the network source;
                         // every other URI falls through to the normal upstream.
                         .setUpstreamDataSourceFactory(networkRepository.dataSourceFactory(youtubeUpstreamFactory())),
                 ).setCacheWriteDataSinkFactory(null)
@@ -4777,7 +4777,7 @@ class MusicService :
     private val scrobbleCoordinator = ScrobbleCoordinator()
 
     companion object {
-        private const val USER_QUEUED_EXTRA = "convx_user_queued"
+        private const val USER_QUEUED_EXTRA = "lucid_user_queued"
         /** Widget progress repaint cadence while playing with the screen on. */
         private const val WIDGET_PROGRESS_INTERVAL_MS = 1000L
         private const val WIDGET_LYRICS_INTERVAL_MS = 200L

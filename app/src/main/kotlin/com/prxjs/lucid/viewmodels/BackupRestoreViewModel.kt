@@ -190,7 +190,7 @@ class BackupRestoreViewModel(
             check(parent.isDirectory || parent.mkdirs()) { "Could not create restore directory: $parent" }
             val stagedFile = Files.createTempFile(
                 parent.toPath(),
-                "convx-restore-${canonicalDestination.name}-",
+                "lucid-restore-${canonicalDestination.name}-",
                 ".staged",
             ).toFile()
             StagedFileReplacement(stagedFile, canonicalDestination).also {

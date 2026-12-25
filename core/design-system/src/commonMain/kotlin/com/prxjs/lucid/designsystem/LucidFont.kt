@@ -14,7 +14,7 @@ import com.prxjs.lucid.designsystem.resources.bd_console_remix_italic
 
 /** The same font assets and weight mapping used by the production Android client. */
 @Composable
-fun convxFontFamily(): FontFamily = FontFamily(
+fun lucidFontFamily(): FontFamily = FontFamily(
     Font(Res.font.sf_pro_text_regular, FontWeight.Normal),
     Font(Res.font.sf_pro_text_medium, FontWeight.Medium),
     Font(Res.font.sf_pro_text_semibold, FontWeight.SemiBold),
@@ -22,7 +22,7 @@ fun convxFontFamily(): FontFamily = FontFamily(
 )
 
 @Composable
-fun convxWordmarkFontFamily(): FontFamily = FontFamily(Font(Res.font.chillax_semibold, FontWeight.SemiBold))
+fun lucidWordmarkFontFamily(): FontFamily = FontFamily(Font(Res.font.chillax_semibold, FontWeight.SemiBold))
 
 @Composable
-fun convxLogoFontFamily(): FontFamily = FontFamily(Font(Res.font.bd_console_remix_italic))
+fun lucidLogoFontFamily(): FontFamily = FontFamily(Font(Res.font.bd_console_remix_italic))

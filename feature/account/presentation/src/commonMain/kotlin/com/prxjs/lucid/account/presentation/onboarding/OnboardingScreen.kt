@@ -72,9 +72,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.prxjs.lucid.designsystem.convxFontFamily
-import com.prxjs.lucid.designsystem.convxLogoFontFamily
-import com.prxjs.lucid.designsystem.convxWordmarkFontFamily
+import com.prxjs.lucid.designsystem.lucidFontFamily
+import com.prxjs.lucid.designsystem.lucidLogoFontFamily
+import com.prxjs.lucid.designsystem.lucidWordmarkFontFamily
 import com.prxjs.lucid.ui.component.AnimatedMesh
 
 /** One line of the animated feature tour on the first page. */
@@ -119,10 +119,10 @@ private val LocalWordmarkFont = compositionLocalOf<FontFamily?> { null }
 private val LocalLogoFont = compositionLocalOf<FontFamily?> { null }
 
 @Composable
-private fun wordmarkFont(): FontFamily = LocalWordmarkFont.current ?: convxWordmarkFontFamily()
+private fun wordmarkFont(): FontFamily = LocalWordmarkFont.current ?: lucidWordmarkFontFamily()
 
 @Composable
-private fun logoFont(): FontFamily = LocalLogoFont.current ?: convxLogoFontFamily()
+private fun logoFont(): FontFamily = LocalLogoFont.current ?: lucidLogoFontFamily()
 
 /**
  * First-run welcome: an animated tour of what Lucid does, then a name for Listen Together, the
@@ -133,7 +133,7 @@ private fun logoFont(): FontFamily = LocalLogoFont.current ?: convxLogoFontFamil
  *
  * @param background drawn behind every page; receives the page index so it can shift palette.
  * @param wordmarkFont the display face for titles; the shared one when null.
- * @param logoFont the face of the CONVX logo on the first page; the shared one when null.
+ * @param logoFont the face of the LUCID logo on the first page; the shared one when null.
  * @param notificationsAvailable false where there is no runtime permission to ask for.
  * @param onAllowNotifications asks the OS; call `done` once it has answered either way.
  * @param imeVisible whether the keyboard is up; the name page drops its heading to make room.
@@ -468,7 +468,7 @@ private fun bodyStyle(
     weight: FontWeight = FontWeight.Normal,
     lineHeight: TextUnit = TextUnit.Unspecified,
 ) = TextStyle(
-    fontFamily = convxFontFamily(),
+    fontFamily = lucidFontFamily(),
     fontWeight = weight,
     fontSize = size,
     lineHeight = lineHeight,
@@ -540,7 +540,7 @@ private fun ActionButton(label: String, onClick: () -> Unit, primary: Boolean, e
             text = label,
             maxLines = 1,
             style = TextStyle(
-                fontFamily = convxFontFamily(),
+                fontFamily = lucidFontFamily(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center,

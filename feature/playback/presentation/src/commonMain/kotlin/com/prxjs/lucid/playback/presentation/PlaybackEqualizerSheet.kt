@@ -36,7 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import com.prxjs.lucid.playback.EqualizerBand
 import com.prxjs.lucid.playback.PlaybackSettings
 import com.kyant.backdrop.Backdrop
@@ -98,7 +98,7 @@ fun PlaybackEqualizerSheet(
                 }
 
                 errorMessage?.let { message ->
-                    CupertinoText(message, color = ConvxDesignTokens.Colors.AccentRed, fontSize = 13.sp)
+                    CupertinoText(message, color = LucidDesignTokens.Colors.AccentRed, fontSize = 13.sp)
                 }
 
                 Row(
@@ -164,7 +164,7 @@ private fun EqualizerPresetChip(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) ConvxDesignTokens.Colors.AccentRed else CupertinoTheme.colorScheme.tertiarySystemGroupedBackground)
+            .background(if (selected) LucidDesignTokens.Colors.AccentRed else CupertinoTheme.colorScheme.tertiarySystemGroupedBackground)
             .semantics {
                 contentDescription = "${preset.title} equalizer preset${if (selected) ", selected" else ""}"
                 role = Role.Button

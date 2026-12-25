@@ -166,7 +166,7 @@ class JamManager(
 
     /** Link that opens this party in Lucid. */
     fun inviteLink(code: String): String =
-        "convx://party/$code?server=" + java.net.URLEncoder.encode(serverUrl, "UTF-8")
+        "lucid://party/$code?server=" + java.net.URLEncoder.encode(serverUrl, "UTF-8")
 
     suspend fun warm() = client.warm(serverUrl)
 

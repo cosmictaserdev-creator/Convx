@@ -52,7 +52,7 @@ Java_com_prxjs_lucid_playback_smart_MelSpectrogram_nativeResample(
   }
 
   const std::vector<float> resampled =
-      convx::smart::Resample(input, input_rate, output_rate);
+      lucid::smart::Resample(input, input_rate, output_rate);
 
   const jsize produced = static_cast<jsize>(resampled.size());
   jfloatArray result = env->NewFloatArray(produced);
@@ -81,8 +81,8 @@ Java_com_prxjs_lucid_playback_smart_MelSpectrogram_nativeCompute(
     env->GetFloatArrayRegion(samples, 0, count, input.data());
   }
 
-  const convx::smart::BeatSpectrogram spectrogram =
-      convx::smart::ComputeBeatSpectrogram(input, sample_rate);
+  const lucid::smart::BeatSpectrogram spectrogram =
+      lucid::smart::ComputeBeatSpectrogram(input, sample_rate);
 
   const jsize produced = static_cast<jsize>(spectrogram.values.size());
   jfloatArray result = env->NewFloatArray(produced);
@@ -101,21 +101,21 @@ JNIEXPORT jint JNICALL
 Java_com_prxjs_lucid_playback_smart_MelSpectrogram_nativeMelCount(
     JNIEnv* /* env */,
     jclass /* clazz */) {
-  return static_cast<jint>(convx::smart::kBeatSpectrogramMels);
+  return static_cast<jint>(lucid::smart::kBeatSpectrogramMels);
 }
 
 JNIEXPORT jdouble JNICALL
 Java_com_prxjs_lucid_playback_smart_MelSpectrogram_nativeSampleRate(
     JNIEnv* /* env */,
     jclass /* clazz */) {
-  return convx::smart::kBeatSpectrogramSampleRate;
+  return lucid::smart::kBeatSpectrogramSampleRate;
 }
 
 JNIEXPORT jint JNICALL
 Java_com_prxjs_lucid_playback_smart_MelSpectrogram_nativeHop(
     JNIEnv* /* env */,
     jclass /* clazz */) {
-  return static_cast<jint>(convx::smart::kBeatSpectrogramHop);
+  return static_cast<jint>(lucid::smart::kBeatSpectrogramHop);
 }
 
 }  // extern "C"

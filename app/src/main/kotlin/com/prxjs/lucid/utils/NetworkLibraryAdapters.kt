@@ -79,7 +79,7 @@ class RoomNetworkLibraryWriter(private val database: MusicDatabase) : NetworkLib
     override suspend fun artworkState(songId: String): SongArtworkState {
         val song = database.getSongById(songId)?.song ?: return SongArtworkState.NEW
         val art = song.thumbnailUrl
-        // A `convx-network://` thumbnail has no notification/lock-screen art, so it counts as missing.
+        // A `lucid-network://` thumbnail has no notification/lock-screen art, so it counts as missing.
         val missingFile = art?.let { Uri.parse(it) }?.takeIf { it.scheme == "file" }
             ?.path?.let { !File(it).isFile } == true
         return if (art.isNullOrBlank() || art.startsWith("${NetworkMediaUri.Scheme}://") || art.startsWith("${NetworkEmbeddedArtworkUri.Scheme}://") || missingFile) SongArtworkState.MISSING else SongArtworkState.PRESENT

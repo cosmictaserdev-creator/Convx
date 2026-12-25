@@ -51,7 +51,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class ConvxWidgetManager(
+class LucidWidgetManager(
     private val context: Context,
     private val database: MusicDatabase
 ) {
@@ -976,7 +976,7 @@ class ConvxWidgetManager(
      *
      * RemoteViews has no animation, so this cannot reproduce the app's Apple-style
      * glide — it steps as the line changes, keeping the same visual language
-     * (active line solid, neighbours faded) that ConvxLyrics uses.
+     * (active line solid, neighbours faded) that LucidLyrics uses.
      */
     private fun createLyricsRemoteViews(
         options: Bundle,

@@ -20,7 +20,7 @@ kotlin {
 
     targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
         binaries.framework {
-            baseName = "ConvxListenTogether"
+            baseName = "LucidListenTogether"
             isStatic = true
         }
     }

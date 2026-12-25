@@ -596,7 +596,7 @@ class ListenTogetherClient(
             val powerManager = context.getSystemService<PowerManager>()
             wakeLock = powerManager?.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
-                "convx:ListenTogether"
+                "lucid:ListenTogether"
             )
         }
         if (wakeLock?.isHeld == false) {

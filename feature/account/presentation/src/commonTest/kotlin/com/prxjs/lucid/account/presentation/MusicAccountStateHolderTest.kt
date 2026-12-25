@@ -18,7 +18,7 @@ import kotlin.test.assertFalse
 class MusicAccountStateHolderTest {
     @Test
     fun restorePublishesRepositoryAccountAndCompletesLoading() = runTest {
-        val account = MusicAccount(dataSyncId = "channel-1", name = "Convx")
+        val account = MusicAccount(dataSyncId = "channel-1", name = "Lucid")
         val repository = FakeMusicAccountRepository().apply {
             mutableState.value = MusicAccountState.SignedIn(account)
         }
@@ -34,7 +34,7 @@ class MusicAccountStateHolderTest {
 
     @Test
     fun signOutFailureKeepsAccountAndExposesRecoverableMessage() = runTest {
-        val account = MusicAccount(dataSyncId = "channel-1", name = "Convx")
+        val account = MusicAccount(dataSyncId = "channel-1", name = "Lucid")
         val repository = FakeMusicAccountRepository().apply {
             mutableState.value = MusicAccountState.SignedIn(account)
             signOutResult = MusicAccountResult.Failure(MusicAccountError.StorageUnavailable)

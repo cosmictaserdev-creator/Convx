@@ -21,7 +21,7 @@ object RemotePath {
 data class NetworkMediaLocation(val serverId: String, val path: String)
 
 object NetworkMediaUri {
-    const val Scheme = "convx-network"
+    const val Scheme = "lucid-network"
 
     fun create(serverId: String, path: String): String {
         require(serverId.matches(Regex("[A-Za-z0-9_-]{1,80}"))) { "Invalid server identifier" }

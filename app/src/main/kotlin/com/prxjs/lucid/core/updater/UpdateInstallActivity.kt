@@ -21,7 +21,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.prxjs.lucid.R
 import com.prxjs.lucid.ui.ios.compat.CircularProgressIndicator
 import com.prxjs.lucid.ui.ios.compat.Text
-import com.prxjs.lucid.ui.theme.ConvxTheme
+import com.prxjs.lucid.ui.theme.LucidTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,7 +37,7 @@ class UpdateInstallActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ConvxTheme {
+            LucidTheme {
                 Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(progress = { 0.6f })
                     Text(stringResource(R.string.updater_install_notice))

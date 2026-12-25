@@ -9,7 +9,7 @@ logic — ruled out first). The actual shared component is
 all three repro'd screens to drive the iOS-style large-title → compact-bar-
 title handoff:
 
-- `HomeScreen.kt:324` — drives the fade between the big "CONVX" wordmark
+- `HomeScreen.kt:324` — drives the fade between the big "LUCID" wordmark
   (first `LazyColumn` item) and `MainActivity`'s compact top-bar wordmark.
 - `HistoryScreen.kt:496` and `StatsScreen.kt:492` — drive `FrostedTopBar`'s
   `titleAlpha` against each screen's own `LargeScreenTitle`.

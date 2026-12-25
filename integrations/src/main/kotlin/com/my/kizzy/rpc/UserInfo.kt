@@ -2,7 +2,7 @@ package com.my.kizzy.rpc
 
 /**
  * Created by Zion Huang
- * Modified by convx contributors
+ * Modified by lucid contributors
  */
 data class UserInfo(
     val id: String,

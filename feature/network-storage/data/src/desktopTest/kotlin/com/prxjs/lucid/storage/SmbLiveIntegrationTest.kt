@@ -13,12 +13,12 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.TimeUnit
 
-/** Opt-in: CONVX_SMB_LIVE=1 and PYTHONPATH containing impacket. */
+/** Opt-in: LUCID_SMB_LIVE=1 and PYTHONPATH containing impacket. */
 class SmbLiveIntegrationTest {
     @get:Rule val temp = TemporaryFolder()
 
     @Test fun reconnectsAfterRealServerRestartAndReadsFromSeekOffset() = runBlocking {
-        assumeTrue(System.getenv("CONVX_SMB_LIVE") == "1")
+        assumeTrue(System.getenv("LUCID_SMB_LIVE") == "1")
         temp.newFile("song.flac").writeText("0123456789")
         val port = ServerSocket(0).use { it.localPort }
         val server = NetworkServer.Smb("nas", "NAS", "127.0.0.1", port, "Music", "", SourceCredentials("user", "secret"))

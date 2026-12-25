@@ -52,7 +52,7 @@ import kotlin.math.sin
  * it instead. Skipped outright when the system animator scale is 0 (reduced motion).
  */
 @Composable
-fun ConvxIntro(onFinished: () -> Unit) {
+fun LucidClassicIntro(onFinished: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val reducedMotion = remember {

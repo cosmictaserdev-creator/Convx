@@ -7,16 +7,16 @@ package com.prxjs.lucid.ui.ios.foundation
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 
 /** SwiftUI's `ControlSize`, read from the environment the way iOS controls read it. */
 enum class IosControlSize { Mini, Small, Regular, Large, ExtraLarge }
 
 /** Layout metrics shared by Lucid controls. */
 object IosMetrics {
-    val ListRowHeight: Dp = ConvxDesignTokens.Metrics.SidebarRowHeight
+    val ListRowHeight: Dp = LucidDesignTokens.Metrics.SidebarRowHeight
     val ListRowMinHeightWithSubtitle: Dp = 58.dp
-    val ListRowInset: Dp = ConvxDesignTokens.Metrics.ListRowInset
+    val ListRowInset: Dp = LucidDesignTokens.Metrics.ListRowInset
     val SectionSpacing: Dp = 35.dp
     val SeparatorThickness: Dp = 0.33.dp
     val GroupedCornerRadius: Dp = 26.dp

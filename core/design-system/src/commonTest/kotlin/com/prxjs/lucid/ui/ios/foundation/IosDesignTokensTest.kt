@@ -6,7 +6,7 @@
 package com.prxjs.lucid.ui.ios.foundation
 
 import androidx.compose.ui.graphics.Color
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,8 +20,8 @@ class IosDesignTokensTest {
 
         assertEquals(Color.White, light.systemBackground)
         assertEquals(Color.Black, dark.systemBackground)
-        assertEquals(ConvxDesignTokens.Colors.AccentRed, light.accent)
-        assertEquals(ConvxDesignTokens.Colors.AccentRed, dark.accent)
+        assertEquals(LucidDesignTokens.Colors.AccentRed, light.accent)
+        assertEquals(LucidDesignTokens.Colors.AccentRed, dark.accent)
         assertEquals(44f, IosMetrics.ListRowHeight.value)
         assertEquals(26f, IosMetrics.GroupedCornerRadius.value)
     }

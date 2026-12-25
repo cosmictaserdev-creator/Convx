@@ -26,7 +26,7 @@ class CanvasResolver(
 ) {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val decisions = MutableStateFlow<Map<String, CanvasDecision>>(emptyMap())
-    private val defaultOrder = listOf(CanvasSource.SPOTIFY, CanvasSource.APPLE_MUSIC, CanvasSource.TIDAL, CanvasSource.CONVX)
+    private val defaultOrder = listOf(CanvasSource.SPOTIFY, CanvasSource.APPLE_MUSIC, CanvasSource.TIDAL, CanvasSource.LUCID)
     val sourceOrderState: StateFlow<List<CanvasSource>> = context.dataStore.data.map { preferences ->
         val saved = preferences[CanvasProviderOrderKey].orEmpty().split(',').mapNotNull { name ->
             defaultOrder.firstOrNull { it.name == name }

@@ -229,7 +229,7 @@
     <string name="scrobble_delay_minutes">Minuty zpoždění scrobblování</string>
     <string name="swipe_song_to_remove">Posuňte skladbu pro odstranění z playlistu</string>
     <string name="last_fm_send_likes">Odesílat stav oblíbení</string>
-    Přidat/odebrat srdíčko u skladby v Last.fm, když ji přidáte/odeberete z oblíbených v Convxu
+    Přidat/odebrat srdíčko u skladby v Last.fm, když ji přidáte/odeberete z oblíbených v Lucidu
     <string name="lyrics_romanize_chinese">Přepsat čínské texty do latinky</string>
     <string name="google_cast">Google Cast</string>
     <string name="google_cast_description">Povolit streamování zvuku do Chromecastu a dalších zařízení kompatibilních s protokolem Cast</string>
@@ -317,7 +317,7 @@
     <string name="wrapped_ready_title">TVŮJ WRAPPED JE READY!</string>
     <string name="wrapped_ready_subtitle">Je čas podívat se, co se ti tento rok líbilo.</string>
     <string name="wrapped_thank_you">Děkujeme za poslouchání</string>
-    Zvláštní poděkování patří MO Agamy za vytvoření Convxu
+    Zvláštní poděkování patří MO Agamy za vytvoření Lucidu
     <string name="wrapped_close">Zavřít Wrapped</string>
     <string name="wrapped_playlist_title">Váš %s Wrapped</string>
     <string name="wrapped_create_playlist">Vytvořit playlist</string>
@@ -525,7 +525,7 @@
     <string name="unblock">Odblokovat</string>
     <string name="user_blocked_by_host">Uživatel zablokován hostitelem</string>
     <string name="not_playing">Nehraje žádná skladba</string>
-    Klepněte pro otevření Convxu
+    Klepněte pro otevření Lucidu
     <string name="widget_music_player">Hudební přehrávač</string>
     <string name="widget_turntable">Gramofon</string>
     <string name="enter_room_code">Vložte kód místnosti</string>
@@ -574,7 +574,7 @@
     <string name="recently_converted">Nedávno převedeno</string>
     <string name="csv_import_failed">Nepodařilo se importovat soubor CSV</string>
     <string name="importing_csv">Import CSV</string>
-    Přehrát v Convxu
+    Přehrát v Lucidu
     <string name="listening">Poslouchám…</string>
     <string name="ai_api_key_required">Vyžadován klíč API</string>
     <string name="ai_error_unexpected">Neočekávaný výsledek překladu</string>

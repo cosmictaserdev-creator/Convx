@@ -137,7 +137,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import com.prxjs.lucid.applecanvas.AppleMusicCanvasProvider
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
 import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

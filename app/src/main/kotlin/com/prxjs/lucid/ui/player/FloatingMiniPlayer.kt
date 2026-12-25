@@ -63,7 +63,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.prxjs.lucid.LocalAmbientBackgroundColor
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -469,14 +469,14 @@ fun FloatingMiniPlayer(
     ) {
         // Only the tablet pill changes height, so only it scales content to its measured height.
         val animatedHeightPx by animateIntAsState(
-            targetValue = if (tabStyle) measuredHeightPx else with(density) { ConvxDesignTokens.Metrics.MiniPlayerHeight.roundToPx() },
+            targetValue = if (tabStyle) measuredHeightPx else with(density) { LucidDesignTokens.Metrics.MiniPlayerHeight.roundToPx() },
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "miniPlayerMeasuredHeight",
         )
         val measuredHeight = with(density) { animatedHeightPx.toDp() }
-        val artSize = if (tabStyle) (measuredHeight * 0.6f).coerceIn(36.dp, 60.dp) else ConvxDesignTokens.Metrics.MiniPlayerArtworkSize
+        val artSize = if (tabStyle) (measuredHeight * 0.6f).coerceIn(36.dp, 60.dp) else LucidDesignTokens.Metrics.MiniPlayerArtworkSize
         val artCornerRadius = artSize * 0.22f
-        val controlSize = if (tabStyle) (measuredHeight * 0.55f).coerceIn(36.dp, 52.dp) else ConvxDesignTokens.Metrics.MiniPlayerControlSize
+        val controlSize = if (tabStyle) (measuredHeight * 0.55f).coerceIn(36.dp, 52.dp) else LucidDesignTokens.Metrics.MiniPlayerControlSize
 
         // Keep one layout during the morph; read animated width in layout/draw to avoid recomposition.
         // The row writes this field before measuring children, so they use the same frame's width.
@@ -541,8 +541,8 @@ fun FloatingMiniPlayer(
                             Text(
                                 text = mediaMetadata?.title.orEmpty(),
                                 style = AppTheme.typography.bodyMedium,
-                                fontSize = ConvxDesignTokens.Type.MiniPlayerTitle,
-                                lineHeight = ConvxDesignTokens.Type.MiniPlayerTitleLineHeight,
+                                fontSize = LucidDesignTokens.Type.MiniPlayerTitle,
+                                lineHeight = LucidDesignTokens.Type.MiniPlayerTitleLineHeight,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = (-0.23).sp,
                                 color = contentColor,
@@ -561,8 +561,8 @@ fun FloatingMiniPlayer(
                         Text(
                             text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
                             style = AppTheme.typography.bodySmall,
-                            fontSize = ConvxDesignTokens.Type.MiniPlayerArtist,
-                            lineHeight = ConvxDesignTokens.Type.MiniPlayerArtistLineHeight,
+                            fontSize = LucidDesignTokens.Type.MiniPlayerArtist,
+                            lineHeight = LucidDesignTokens.Type.MiniPlayerArtistLineHeight,
                             letterSpacing = 0.06.sp,
                             color = contentColor.copy(alpha = 0.7f),
                             maxLines = 1,
@@ -701,8 +701,8 @@ fun FloatingMiniPlayer(
                         Text(
                             text = mediaMetadata?.title.orEmpty(),
                             style = AppTheme.typography.bodyMedium,
-                            fontSize = ConvxDesignTokens.Type.MiniPlayerTitle,
-                            lineHeight = ConvxDesignTokens.Type.MiniPlayerTitleLineHeight,
+                            fontSize = LucidDesignTokens.Type.MiniPlayerTitle,
+                            lineHeight = LucidDesignTokens.Type.MiniPlayerTitleLineHeight,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = (-0.23).sp,
                             color = contentColor,
@@ -712,8 +712,8 @@ fun FloatingMiniPlayer(
                         Text(
                             text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
                             style = AppTheme.typography.bodySmall,
-                            fontSize = ConvxDesignTokens.Type.MiniPlayerArtist,
-                            lineHeight = ConvxDesignTokens.Type.MiniPlayerArtistLineHeight,
+                            fontSize = LucidDesignTokens.Type.MiniPlayerArtist,
+                            lineHeight = LucidDesignTokens.Type.MiniPlayerArtistLineHeight,
                             letterSpacing = 0.06.sp,
                             color = contentColor.copy(alpha = 0.7f),
                             maxLines = 1,

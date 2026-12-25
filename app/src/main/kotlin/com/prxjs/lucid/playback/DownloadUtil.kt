@@ -69,7 +69,7 @@ import com.prxjs.lucid.constants.CanvasSourceKey
 import com.prxjs.lucid.ui.player.normalizeCanvasArtistName
 import com.prxjs.lucid.ui.player.normalizeCanvasSongTitle
 import com.prxjs.lucid.utils.dataStore
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import java.util.Locale
 import kotlinx.coroutines.flow.update

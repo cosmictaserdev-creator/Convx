@@ -78,7 +78,7 @@ import com.composables.sfsymbols.SfRenderingMode
 import com.composables.sfsymbols.SfSymbol
 import com.composables.sfsymbols.SfSymbolIcon
 import com.composables.sfsymbols.SfWeight
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import com.prxjs.lucid.designsystem.MotionTokens
 import com.prxjs.lucid.playback.PlaybackController
 import com.prxjs.lucid.playback.PlaybackSnapshot
@@ -455,14 +455,14 @@ fun PlaybackFullPlayer(
                                 crossfadeEnabled -> "Turn crossfade off"
                                 else -> "Turn crossfade on"
                             },
-                            if (crossfadeEnabled) ConvxDesignTokens.Colors.AccentRed else foreground,
+                            if (crossfadeEnabled) LucidDesignTokens.Colors.AccentRed else foreground,
                             enabled = !crossfadeLocked,
                             onClick = onToggleCrossfade,
                         )
                         PlaybackSymbolButton(
                             "sparkles",
                             if (autoMixEnabled) "Turn AutoMix off" else "Turn AutoMix on",
-                            if (autoMixEnabled) ConvxDesignTokens.Colors.AccentRed else foreground,
+                            if (autoMixEnabled) LucidDesignTokens.Colors.AccentRed else foreground,
                             enabled = !crossfadeLocked,
                             onClick = onToggleAutoMix,
                         )
@@ -475,7 +475,7 @@ fun PlaybackFullPlayer(
                                 equalizerEnabled -> "Equalizer on"
                                 else -> "Equalizer off"
                             },
-                            if (equalizerEnabled) ConvxDesignTokens.Colors.AccentRed else foreground,
+                            if (equalizerEnabled) LucidDesignTokens.Colors.AccentRed else foreground,
                             enabled = !equalizerLocked,
                             onClick = onOpenEqualizer,
                         )
@@ -483,7 +483,7 @@ fun PlaybackFullPlayer(
                     PlaybackSymbolButton(
                         "moon.fill",
                         if (sleepTimerActive) "Sleep timer active" else "Sleep timer",
-                        if (sleepTimerActive) ConvxDesignTokens.Colors.AccentRed else foreground,
+                        if (sleepTimerActive) LucidDesignTokens.Colors.AccentRed else foreground,
                         onClick = onOpenSleepTimer,
                     )
                     PlaybackSymbolButton(
@@ -500,7 +500,7 @@ fun PlaybackFullPlayer(
             playbackSettingsError?.let { error ->
                 BasicText(
                     error,
-                    style = TextStyle(fontFamily = fontFamily, color = ConvxDesignTokens.Colors.AccentRed, fontSize = 12.sp),
+                    style = TextStyle(fontFamily = fontFamily, color = LucidDesignTokens.Colors.AccentRed, fontSize = 12.sp),
                 )
             }
 
@@ -624,7 +624,7 @@ private fun PlaybackDetails(
             PlaybackSymbolButton(
                 "shuffle",
                 if (playback.shuffleEnabled) "Turn shuffle off" else "Turn shuffle on",
-                if (playback.shuffleEnabled) ConvxDesignTokens.Colors.AccentRed else muted,
+                if (playback.shuffleEnabled) LucidDesignTokens.Colors.AccentRed else muted,
                 onClick = { controller.setShuffleEnabled(!playback.shuffleEnabled) },
             )
             PlaybackSymbolButton(
@@ -659,7 +659,7 @@ private fun PlaybackDetails(
             PlaybackSymbolButton(
                 "repeat",
                 "Change repeat mode",
-                if (playback.repeatMode != com.prxjs.lucid.playback.PlaybackRepeatMode.OFF) ConvxDesignTokens.Colors.AccentRed else muted,
+                if (playback.repeatMode != com.prxjs.lucid.playback.PlaybackRepeatMode.OFF) LucidDesignTokens.Colors.AccentRed else muted,
                 onClick = controller::cycleRepeatMode,
             )
         }

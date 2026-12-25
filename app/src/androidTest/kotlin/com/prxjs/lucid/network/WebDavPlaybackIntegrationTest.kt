@@ -58,7 +58,7 @@ class WebDavPlaybackIntegrationTest {
                     assertTrue("Missing listing size should not prevent WAV metadata", library.getSongById(id)!!.song.duration > 0)
                     val writer = RoomNetworkLibraryWriter(library)
                     val original = library.getSongById(id)!!.song
-                    library.update(original.copy(thumbnailUrl = "file:///missing-convx-nas-cover.jpg"))
+                    library.update(original.copy(thumbnailUrl = "file:///missing-lucid-nas-cover.jpg"))
                     assertEquals(SongArtworkState.MISSING, writer.artworkState(id))
                     writer.updateMetadata(id, NetworkTags(title = "Correct title", artist = "Correct artist",
                         album = "Correct album", albumArtist = "Correct artist", trackNumber = 2))

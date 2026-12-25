@@ -12,7 +12,7 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Launch theme: a plain black system splash that ConvxIntro picks up from seamlessly. -->
+    <!-- Launch theme: a plain black system splash that LucidClassicIntro picks up from seamlessly. -->
     <style name="Theme.Lucid.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#000000</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>

@@ -19,7 +19,7 @@ class InnertubeMusicAccountRepositoryTest {
     fun anUnavailableChannelSwitcherDoesNotRejectAValidatedAccount() = runBlocking {
         val innertube = FakeInnertubeRepository(accountChannelsResult = Result.failure(IllegalStateException("Switcher unavailable")))
         val repository = InnertubeMusicAccountRepository(innertube, FakeSecureSessionStore(null))
-        assertEquals(MusicAccountResult.Success(MusicSignInResult.Authenticated(MusicAccount("", "Convx", "user@example.com"))),
+        assertEquals(MusicAccountResult.Success(MusicSignInResult.Authenticated(MusicAccount("", "Lucid", "user@example.com"))),
             repository.completeWebSignIn("SID=session-cookie", "visitor-data", null))
     }
 
@@ -31,7 +31,7 @@ class InnertubeMusicAccountRepositoryTest {
 
         val result = repository.completeWebSignIn("__Secure-3PAPISID=session-cookie", "visitor-data", null)
 
-        val account = MusicAccount("", "Convx", "user@example.com")
+        val account = MusicAccount("", "Lucid", "user@example.com")
         assertEquals(MusicAccountResult.Success(MusicSignInResult.Authenticated(account)), result)
         assertEquals(MusicAccountState.SignedIn(account), repository.state.value)
         val restored = InnertubeMusicAccountRepository(innertube, store)
@@ -65,7 +65,7 @@ class InnertubeMusicAccountRepositoryTest {
         assertEquals("visitor-data", innertube.visitorData)
         assertEquals("channel-1", innertube.dataSyncId)
         assertEquals(
-            MusicAccountState.SignedIn(MusicAccount("channel-1", "Convx", "user@example.com")),
+            MusicAccountState.SignedIn(MusicAccount("channel-1", "Lucid", "user@example.com")),
             repository.state.value,
         )
         assertEquals(VALID_STORED_SESSION, store.value)
@@ -136,7 +136,7 @@ class InnertubeMusicAccountRepositoryTest {
     private class FakeInnertubeRepository(
         private val delegate: InnertubeRepository = YouTubeRepository(),
         private val accountInfoResult: Result<AccountInfo> = Result.success(
-            AccountInfo("Convx", "user@example.com", null, null),
+            AccountInfo("Lucid", "user@example.com", null, null),
         ),
         private val accountChannelsResult: Result<List<AccountInfo>> = Result.success(emptyList()),
     ) : InnertubeRepository by delegate {
@@ -164,7 +164,7 @@ class InnertubeMusicAccountRepositoryTest {
 
     private companion object {
         const val VALID_STORED_SESSION = """
-            {"cookie":"SID=session-cookie","visitorData":"visitor-data","dataSyncId":"channel-1","accountName":"Convx","accountEmail":"user@example.com","channelHandle":null,"thumbnailUrl":null}
+            {"cookie":"SID=session-cookie","visitorData":"visitor-data","dataSyncId":"channel-1","accountName":"Lucid","accountEmail":"user@example.com","channelHandle":null,"thumbnailUrl":null}
         """
     }
 }

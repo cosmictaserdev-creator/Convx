@@ -9,10 +9,10 @@ import kotlinx.serialization.json.Json
 
 object WearProtocol {
     const val VERSION = 1
-    const val PHONE_CAPABILITY = "convx_phone"
-    const val WATCH_CAPABILITY = "convx_watch"
-    const val STATE_PATH = "/convx/watch/state"
-    const val COMMAND_PATH = "/convx/watch/command"
+    const val PHONE_CAPABILITY = "lucid_phone"
+    const val WATCH_CAPABILITY = "lucid_watch"
+    const val STATE_PATH = "/lucid/watch/state"
+    const val COMMAND_PATH = "/lucid/watch/command"
     const val STATE_KEY = "state"
     const val MAX_STATE_BYTES = 56 * 1024
     const val MAX_COMMAND_BYTES = 4 * 1024

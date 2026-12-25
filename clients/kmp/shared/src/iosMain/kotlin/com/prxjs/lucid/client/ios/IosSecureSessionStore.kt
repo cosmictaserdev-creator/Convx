@@ -78,7 +78,7 @@ internal suspend fun verifyIosSecureSessionStoreRoundTrip(): String {
     val store = IosSecureSessionStore(keychainAccount = "ci-roundtrip-${Random.nextLong()}")
     var result: String? = null
     try {
-        val payload = "convx-keychain-roundtrip"
+        val payload = "lucid-keychain-roundtrip"
         store.write(payload)
         check(store.read() == payload) { "Keychain did not return the stored session probe." }
         store.clear()

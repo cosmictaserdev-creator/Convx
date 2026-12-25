@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import com.prxjs.lucid.ui.ios.component.IosText
 import com.prxjs.lucid.ui.ios.foundation.IosTheme
 import com.prxjs.lucid.ui.ios.foundation.ProvideIosTheme
@@ -23,7 +23,7 @@ import com.prxjs.lucid.ui.ios.foundation.iosTypography
 
 /** Shared client chrome used by the iOS and Android KMP hosts. */
 @Composable
-fun ConvxMusicClientShell(
+fun LucidMusicClientShell(
     accountSubtitle: String,
     accountActionLabel: String,
     accountActionEnabled: Boolean,
@@ -32,11 +32,11 @@ fun ConvxMusicClientShell(
     onModulesAction: (() -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
-    ProvideIosTheme(colors = darkIosColors(), typography = iosTypography(com.prxjs.lucid.designsystem.convxFontFamily())) {
+    ProvideIosTheme(colors = darkIosColors(), typography = iosTypography(com.prxjs.lucid.designsystem.lucidFontFamily())) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ConvxDesignTokens.Colors.Background),
+                .background(LucidDesignTokens.Colors.Background),
         ) {
             Row(
                 modifier = Modifier
@@ -47,7 +47,7 @@ fun ConvxMusicClientShell(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     IosText(
-                        text = "Convx Music",
+                        text = "Lucid Music",
                         style = IosTheme.typography.title2,
                         color = IosTheme.colors.label,
                     )
@@ -67,8 +67,8 @@ fun ConvxMusicClientShell(
                 Row(
                     modifier = Modifier
                         .background(
-                            color = if (accountActionEnabled) ConvxDesignTokens.Colors.AccentRed
-                            else ConvxDesignTokens.Colors.CardSecondary,
+                            color = if (accountActionEnabled) LucidDesignTokens.Colors.AccentRed
+                            else LucidDesignTokens.Colors.CardSecondary,
                             shape = RoundedCornerShape(18.dp),
                         )
                         .clickable(enabled = accountActionEnabled, onClick = onAccountAction)

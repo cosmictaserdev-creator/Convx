@@ -4,7 +4,7 @@
         <service android:name="com.prxjs.lucid.wear.WearCommandListener" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data android:scheme="wear" android:host="*" android:path="/convx/watch/command" />
+                <data android:scheme="wear" android:host="*" android:path="/lucid/watch/command" />
             </intent-filter>
         </service>
     </application>

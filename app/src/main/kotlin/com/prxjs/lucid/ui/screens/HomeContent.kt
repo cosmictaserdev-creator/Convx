@@ -53,7 +53,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
-import com.prxjs.lucid.ui.component.ConvxPageHeader
+import com.prxjs.lucid.ui.component.LucidPageHeader
 import com.prxjs.lucid.ui.component.TabHeaderTop
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -413,8 +413,8 @@ internal fun HomeContent(
                         )
                     },
                 ) {
-                    item(key = "convx_header", contentType = "convx_header") {
-                        ConvxPageHeader(fontFamily = com.prxjs.lucid.designsystem.convxLogoFontFamily(), color = AppTheme.colorScheme.onSurface)
+                    item(key = "lucid_header", contentType = "lucid_header") {
+                        LucidPageHeader(fontFamily = com.prxjs.lucid.designsystem.lucidLogoFontFamily(), color = AppTheme.colorScheme.onSurface)
                     }
 
                     // Apple Music's "Transfer music" card, pointed at our one import path:

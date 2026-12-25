@@ -12,8 +12,8 @@ import java.net.InetSocketAddress.createUnresolved
 /** Enum names persisted before their constants were renamed, mapped to the current names. */
 @PublishedApi
 internal val legacyEnumNames = mapOf(
-    "VIVIMUSIC_1" to "CONVX_1",
-    "VIVIMUSIC" to "CONVX",
+    "VIVIMUSIC_1" to "LUCID_1",
+    "VIVIMUSIC" to "LUCID",
     "BITCHORD_MESH" to "FLUID_MESH",
 )
 

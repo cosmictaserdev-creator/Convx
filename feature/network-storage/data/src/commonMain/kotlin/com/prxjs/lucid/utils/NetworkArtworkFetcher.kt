@@ -18,7 +18,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okio.Buffer
 
-/** Loads `convx-network://` cover art through the SMB or WebDAV source it lives on. */
+/** Loads `lucid-network://` cover art through the SMB or WebDAV source it lives on. */
 class NetworkArtworkFetcher(
     private val uri: String,
     private val options: Options,

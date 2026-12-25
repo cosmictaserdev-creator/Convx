@@ -300,7 +300,7 @@ function discoverAndInit() {
     }
 
     companion object {
-        private const val TAG = "convx_CipherWebView"
+        private const val TAG = "lucid_CipherWebView"
         private const val JS_INTERFACE = "CipherBridge"
 
         suspend fun create(

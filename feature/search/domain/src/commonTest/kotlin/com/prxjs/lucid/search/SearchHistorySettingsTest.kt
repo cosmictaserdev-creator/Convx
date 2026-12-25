@@ -7,17 +7,17 @@ import kotlin.test.assertTrue
 class SearchHistorySettingsTest {
     @Test
     fun recordsNonemptyQueriesWhenHistoryIsEnabled() {
-        assertTrue(shouldRecordSearchQuery("convx", SearchHistorySettings()))
+        assertTrue(shouldRecordSearchQuery("lucid", SearchHistorySettings()))
     }
 
     @Test
     fun doesNotRecordQueriesWhenHistoryIsPaused() {
-        assertFalse(shouldRecordSearchQuery("convx", SearchHistorySettings(paused = true)))
+        assertFalse(shouldRecordSearchQuery("lucid", SearchHistorySettings(paused = true)))
     }
 
     @Test
     fun doesNotRecordQueriesBeforeSettingsAreLoaded() {
-        assertFalse(shouldRecordSearchQuery("convx", null))
+        assertFalse(shouldRecordSearchQuery("lucid", null))
     }
 
     @Test

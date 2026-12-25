@@ -41,7 +41,7 @@ import com.prxjs.lucid.R
 import com.prxjs.lucid.ui.component.PreferenceEntry
 import com.prxjs.lucid.ui.component.PreferenceGroupTitle
 import com.prxjs.lucid.ui.component.SwitchPreference
-import com.prxjs.lucid.ui.theme.ConvxTheme
+import com.prxjs.lucid.ui.theme.LucidTheme
 
 /**
  * Per-widget configuration, launched by the launcher via APPWIDGET_CONFIGURE when
@@ -72,7 +72,7 @@ class WidgetConfigActivity : ComponentActivity() {
         }
 
         setContent {
-            ConvxTheme {
+            LucidTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = AppTheme.colorScheme.background,

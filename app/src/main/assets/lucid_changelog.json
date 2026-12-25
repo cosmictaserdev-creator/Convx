@@ -57,7 +57,7 @@
     },
     {
       "tag": "v0.0.61",
-      "description": "Lucid 0.0.61 — Convx gets a new name, a new look, and Disc Mode.",
+      "description": "Lucid 0.0.61 — Lucid gets a new name, a new look, and Disc Mode.",
       "changelog": [
         {
           "title": "Disc Mode (New)",
@@ -69,9 +69,9 @@
         {
           "title": "Lucid",
           "items": [
-            "Convx is now Lucid, with a new icon and its own package (com.prxjs.lucid), so it installs next to Convx rather than over it.",
+            "Lucid is now Lucid, with a new icon and its own package (com.prxjs.lucid), so it installs next to Lucid rather than over it.",
             "About shows the Lucid wordmark, the version, and a link back to Convx, which this app is forked from.",
-            "The Convx welcome page is gone; the app opens straight in."
+            "The Lucid welcome page is gone; the app opens straight in."
           ]
         }
       ]
@@ -103,12 +103,12 @@
     },
     {
       "tag": "v0.0.41",
-      "description": "Caught up with Convx's latest work.",
+      "description": "Caught up with Lucid's latest work.",
       "changelog": [
         {
-          "title": "Synced with Convx",
+          "title": "Synced with Lucid",
           "items": [
-            "Merged the newest Convx dev work: Fisheye lyrics, the new onboarding, the new home screen and the new opening intro."
+            "Merged the newest Lucid dev work: Fisheye lyrics, the new onboarding, the new home screen and the new opening intro."
           ]
         },
         {

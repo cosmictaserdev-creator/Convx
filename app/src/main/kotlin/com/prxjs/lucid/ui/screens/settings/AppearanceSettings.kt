@@ -520,7 +520,7 @@ fun AppearanceSettings(
                             when (canvasSource) {
                                 CanvasSource.AUTO -> stringResource(R.string.canvas_source_auto)
                                 CanvasSource.APPLE_MUSIC -> stringResource(R.string.canvas_source_apple_music)
-                                CanvasSource.CONVX -> stringResource(R.string.canvas_source_lucid)
+                                CanvasSource.LUCID -> stringResource(R.string.canvas_source_lucid)
                                 CanvasSource.TIDAL -> stringResource(R.string.canvas_source_tidal)
                                 CanvasSource.SPOTIFY -> stringResource(R.string.canvas_source_spotify)
                             }

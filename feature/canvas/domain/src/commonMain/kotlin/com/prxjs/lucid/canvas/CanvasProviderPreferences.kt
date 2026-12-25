@@ -1,6 +1,6 @@
 package com.prxjs.lucid.canvas
 
-enum class CanvasProvider { SPOTIFY, APPLE_MUSIC, TIDAL, CONVX }
+enum class CanvasProvider { SPOTIFY, APPLE_MUSIC, TIDAL, LUCID }
 
 data class CanvasProviderPreferences(
     val order: List<CanvasProvider>,

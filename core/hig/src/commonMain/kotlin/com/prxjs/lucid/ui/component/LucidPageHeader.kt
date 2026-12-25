@@ -16,22 +16,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.prxjs.lucid.designsystem.convxLogoFontFamily
+import com.prxjs.lucid.designsystem.lucidLogoFontFamily
 
 /**
- * The heading of a tab: the CONVX logo on Home, the tab's own name elsewhere. It is the first item
+ * The heading of a tab: the LUCID logo on Home, the tab's own name elsewhere. It is the first item
  * of the page's list, so it scrolls away with the content; only the profile button stays pinned
  * above it.
  *
  * Defaults draw the logo; a plain title passes the app's regular face, bold, at [fontSize].
  */
 @Composable
-fun ConvxPageHeader(
+fun LucidPageHeader(
     color: Color,
     modifier: Modifier = Modifier,
-    title: String = "CONVX",
+    title: String = "LUCID",
     horizontalPadding: Dp = PageGutter,
-    fontFamily: FontFamily = convxLogoFontFamily(),
+    fontFamily: FontFamily = lucidLogoFontFamily(),
     fontWeight: FontWeight = FontWeight.Normal,
     fontSize: TextUnit = 30.sp,
     letterSpacing: TextUnit = 0.sp,

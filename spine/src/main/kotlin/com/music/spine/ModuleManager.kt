@@ -240,7 +240,7 @@ class ModuleManager {
         val shared by lazy { ModuleManager() }
         @Volatile var cacheDir: File? = null
         /** Eclipse addons require `Convx/<app-version>`, supplied by the app at startup. */
-        @Volatile var userAgent: String = "Convx"
+        @Volatile var userAgent: String = "Lucid"
         private val client by lazy {
             HttpClient(OkHttp) {
                 install(HttpTimeout) {

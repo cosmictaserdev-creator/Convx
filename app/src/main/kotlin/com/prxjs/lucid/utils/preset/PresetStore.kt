@@ -53,7 +53,7 @@ import java.util.zip.ZipOutputStream
  */
 object PresetStore {
 
-    const val FILE_EXTENSION = "convxpreset"
+    const val FILE_EXTENSION = "lucidpreset"
     private const val MANIFEST = "manifest.json"
     private const val THUMB = "thumb.webp"
     private const val ASSETS = "assets"

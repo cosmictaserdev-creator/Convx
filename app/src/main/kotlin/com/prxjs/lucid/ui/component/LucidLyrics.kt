@@ -60,7 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ConvxLyricsLine(
+fun LucidLyricsLine(
     fontFamily: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default,
     entry: LyricsEntry,
     nextEntryTime: Long?,

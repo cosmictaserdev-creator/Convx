@@ -690,7 +690,7 @@ fun Lyrics(
         lines.hasKaraokeTimings()
     val usesBitChordRenderer = lyricsAnimationStyle == LyricsAnimationStyle.BITCHORD && lines.isNotEmpty()
     val usesFlamingoRenderer = (lyricsAnimationStyle == LyricsAnimationStyle.FLAMINGO ||
-            lyricsAnimationStyle == LyricsAnimationStyle.CONVX_1) && lines.isNotEmpty()
+            lyricsAnimationStyle == LyricsAnimationStyle.LUCID_1) && lines.isNotEmpty()
     val usesCrawlRenderer = lyricsAnimationStyle == LyricsAnimationStyle.STAR_CRAWL && lines.isNotEmpty()
     val hasProviderRow = isLyricsProviderShown && !usesArchiveTuneRenderer && !usesFlamingoRenderer && !usesCrawlRenderer && !usesBitChordRenderer
 
@@ -1023,7 +1023,7 @@ fun Lyrics(
                     run {
                     val isSelected = selectedIndices.contains(index)
                     if ((lyricsAnimationStyle == LyricsAnimationStyle.BITCHORD ||
-                            lyricsAnimationStyle == LyricsAnimationStyle.CONVX_1) &&
+                            lyricsAnimationStyle == LyricsAnimationStyle.LUCID_1) &&
                         itemWords.isNotEmpty()
                     ) {
                         val currentLineTime = if (displayedCurrentLineIndex >= 0 && displayedCurrentLineIndex < lines.size) {
@@ -1033,7 +1033,7 @@ fun Lyrics(
                         val isActiveByIndex = index == displayedCurrentLineIndex
                         val isActiveByTime = isLineAtSameTime && displayedCurrentLineIndex >= 0
 
-                        ConvxLyricsLine(
+                        LucidLyricsLine(
                 fontFamily = lyricsFontFamily,
                             entry = item,
                             nextEntryTime = lines.getOrNull(index + 1)?.time,

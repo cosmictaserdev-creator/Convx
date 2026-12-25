@@ -8,6 +8,6 @@ internal actual fun moduleHttpClient() = HttpClient(Darwin) { configureModuleHtt
 
 class IosModuleStore : ModuleStore {
     private val defaults = NSUserDefaults.standardUserDefaults
-    override suspend fun read(): String? = defaults.stringForKey("convx.modules.snapshot")
-    override suspend fun write(value: String) { defaults.setObject(value, forKey = "convx.modules.snapshot") }
+    override suspend fun read(): String? = defaults.stringForKey("lucid.modules.snapshot")
+    override suspend fun write(value: String) { defaults.setObject(value, forKey = "lucid.modules.snapshot") }
 }

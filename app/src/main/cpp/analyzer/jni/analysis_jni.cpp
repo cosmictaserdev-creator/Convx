@@ -77,7 +77,7 @@ void AppendDoubles(std::string& out, const std::vector<double>& values) {
   out += ']';
 }
 
-void AppendEnergyCurve(std::string& out, const std::vector<convx::smart::EnergyPoint>& points) {
+void AppendEnergyCurve(std::string& out, const std::vector<lucid::smart::EnergyPoint>& points) {
   out += '[';
   for (size_t index = 0; index < points.size(); ++index) {
     if (index > 0) out += ',';
@@ -90,7 +90,7 @@ void AppendEnergyCurve(std::string& out, const std::vector<convx::smart::EnergyP
   out += ']';
 }
 
-void AppendCuePoints(std::string& out, const std::vector<convx::smart::MixCuePoint>& points) {
+void AppendCuePoints(std::string& out, const std::vector<lucid::smart::MixCuePoint>& points) {
   out += '[';
   for (size_t index = 0; index < points.size(); ++index) {
     if (index > 0) out += ',';
@@ -130,8 +130,8 @@ Java_com_prxjs_lucid_playback_smart_TrackFeatures_nativeAnalyze(
     env->GetFloatArrayRegion(samples, 0, count, input.data());
   }
 
-  const convx::smart::AnalysisResult result =
-      convx::smart::AnalyzeAudio(input, sample_rate, duration);
+  const lucid::smart::AnalysisResult result =
+      lucid::smart::AnalyzeAudio(input, sample_rate, duration);
 
   std::string json;
   // A whole-track energy curve dominates the output; reserving up front keeps
@@ -200,7 +200,7 @@ Java_com_prxjs_lucid_playback_smart_TrackFeatures_nativeResample(
   }
 
   const std::vector<float> resampled =
-      convx::smart::Resample(input, input_rate, output_rate);
+      lucid::smart::Resample(input, input_rate, output_rate);
 
   const jsize produced = static_cast<jsize>(resampled.size());
   jfloatArray result = env->NewFloatArray(produced);

@@ -37,7 +37,7 @@ jobs:
             --arg version "$TAG" \
             --arg type "$TYPE" \
             --arg time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{embeds: [{title: $title, description: $desc, url: $url, color: $color, fields: [{name: "Version", value: $version, inline: true}, {name: "Type", value: $type, inline: true}, {name: "Download", value: "[GitHub Release](\($url))", inline: false}], footer: {text: "Convx Music - Open Source"}, timestamp: $time}]}')
+            '{embeds: [{title: $title, description: $desc, url: $url, color: $color, fields: [{name: "Version", value: $version, inline: true}, {name: "Type", value: $type, inline: true}, {name: "Download", value: "[GitHub Release](\($url))", inline: false}], footer: {text: "Lucid Music - Open Source"}, timestamp: $time}]}')
 
           curl -s -X POST "$DISCORD_WEBHOOK_URL" \
             -H "Content-Type: application/json" \

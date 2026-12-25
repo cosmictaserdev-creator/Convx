@@ -1,7 +1,7 @@
 package com.prxjs.lucid.storage.domain
 
 object NetworkEmbeddedArtworkUri {
-    const val Scheme = "convx-network-art"
+    const val Scheme = "lucid-network-art"
 
     fun create(mediaId: String): String? = NetworkMediaUri.parse(mediaId)?.let {
         NetworkMediaUri.create(it.serverId, it.path).replaceFirst("${NetworkMediaUri.Scheme}://", "$Scheme://")

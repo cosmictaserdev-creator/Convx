@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 
 class DesktopModuleStoreTest {
     @Test fun snapshotSurvivesReopeningAndCanExceedJavaPreferencesValueLimit() = runTest {
-        val directory = Files.createTempDirectory("convx-module-store-test")
+        val directory = Files.createTempDirectory("lucid-module-store-test")
         val path = directory.resolve("modules.json")
         try {
             assertNull(DesktopModuleStore(path).read())

@@ -133,7 +133,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.prxjs.lucid.constants.IsFirstRunKey
-import com.prxjs.lucid.ui.theme.ConvxTheme
+import com.prxjs.lucid.ui.theme.LucidTheme
 import com.prxjs.lucid.ui.utils.safeOpenUri
 import com.prxjs.lucid.utils.dataStore
 import com.prxjs.lucid.utils.get

@@ -200,12 +200,12 @@ progress." The rotating-card push/pop overlaps heavily with video C's morph
 ## E — `screen-20260831-125605-1788198961779.mp4~2.mp4` — REAL BUG, root cause found
 
 **Not inconclusive.** This is a cropped Lucid screen recording (dark theme,
-top ~quarter of the screen only) showing the Home screen: the `CONVX`
+top ~quarter of the screen only) showing the Home screen: the `LUCID`
 wordmark, the mood chip row `✓ All / Podcasts / Energize / Feel good /
 Relax`, and `Recently Played` below it.
 
 **What happens:** at t≈1.3–1.8 s the **entire mood chip row fades out and
-disappears**, leaving the layout with the `CONVX` title and `Recently
+disappears**, leaving the layout with the `LUCID` title and `Recently
 Played` unmoved and a dead vertical gap where the chips were. Nothing was
 scrolled — the wordmark and the cards below hold their exact y across every
 frame. The `Recently Played` local-library cards survive; the YouTube-backed

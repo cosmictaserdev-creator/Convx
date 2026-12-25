@@ -19,7 +19,7 @@ kotlin {
 
     targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
         binaries.framework {
-            baseName = "ConvxLyrics"
+            baseName = "LucidLyrics"
             isStatic = true
         }
     }

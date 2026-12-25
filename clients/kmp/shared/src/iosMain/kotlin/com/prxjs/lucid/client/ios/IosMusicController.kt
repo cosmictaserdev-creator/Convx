@@ -30,7 +30,7 @@ import com.prxjs.lucid.library.data.buildMusicLibraryDatabase
 import com.prxjs.lucid.account.presentation.MusicAccountPresentationState
 import com.prxjs.lucid.account.presentation.MusicAccountStateHolder
 import com.prxjs.lucid.account.presentation.musicAccountPresentationModule
-import com.prxjs.lucid.catalog.presentation.ConvxMusicClientShell
+import com.prxjs.lucid.catalog.presentation.LucidMusicClientShell
 import com.prxjs.lucid.catalog.presentation.MusicBrowserScreen
 import com.prxjs.lucid.catalog.presentation.catalogPresentationModule
 import com.prxjs.lucid.playback.AudioStreamResolver
@@ -69,7 +69,7 @@ private val iosHostModule = module {
 
 @OptIn(ExperimentalForeignApi::class)
 private fun iosDatabasePath(fileName: String): String {
-    val directory = "${NSHomeDirectory()}/Library/Application Support/Convx"
+    val directory = "${NSHomeDirectory()}/Library/Application Support/Lucid"
     val fileManager = NSFileManager.defaultManager
     check(
         fileManager.fileExistsAtPath(directory) ||
@@ -79,7 +79,7 @@ private fun iosDatabasePath(fileName: String): String {
                 attributes = null,
                 error = null,
             ),
-    ) { "Unable to create the Convx application support directory." }
+    ) { "Unable to create the Lucid application support directory." }
     return "$directory/$fileName"
 }
 
@@ -175,7 +175,7 @@ private fun iosMusicController(runKeychainProbe: Boolean) = ComposeUIViewControl
             is MusicAccountState.ChoosingChannel -> "Cancel"
             is MusicAccountState.SignedIn -> "Sign out"
         }
-        ConvxMusicClientShell(
+        LucidMusicClientShell(
             onModulesAction = { showModules = !showModules },
             accountSubtitle = accountSubtitle,
             accountActionLabel = accountActionLabel,

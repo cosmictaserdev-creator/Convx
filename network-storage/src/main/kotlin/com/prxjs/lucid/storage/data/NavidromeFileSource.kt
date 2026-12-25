@@ -175,7 +175,7 @@ class NavidromeFileSource(val client: OkHttpClient = OkHttpClient.Builder()
             .addQueryParameter("t", token)
             .addQueryParameter("s", salt)
             .addQueryParameter("v", "1.16.1")
-            .addQueryParameter("c", "Convx")
+            .addQueryParameter("c", "Lucid")
             .apply {
                 if (json) addQueryParameter("f", "json")
                 params.forEach { (key, value) -> addQueryParameter(key, value) }

@@ -117,18 +117,18 @@
                 <data android:pathPrefix="/listen" />
             </intent-filter>
 
-            <!-- Party invite: convx://party/CODE -->
+            <!-- Party invite: lucid://party/CODE -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="convx" />
+                <data android:scheme="lucid" />
                 <data android:host="party" />
             </intent-filter>
 
-            <!-- General Convx scheme for direct deep links (convx://watch?v=..., convx://playlist?list=..., etc.) -->
+            <!-- General Lucid scheme for direct deep links (lucid://watch?v=..., lucid://playlist?list=..., etc.) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
@@ -136,7 +136,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="convx" />
+                <data android:scheme="lucid" />
             </intent-filter>
 
             <!-- Custom scheme for direct opens from browser (works in ALL browsers) -->
@@ -181,7 +181,7 @@
                 <data android:pathPrefix="/search" />
             </intent-filter>
 
-            <!-- Convx domain filter -->
+            <!-- Lucid domain filter -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />

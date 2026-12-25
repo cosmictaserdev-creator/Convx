@@ -59,7 +59,7 @@ class YouTubeUrlParserTest {
     }
 
     @Test
-    fun lookalikeHostsAreNotTreatedAsConvxLinks() {
+    fun lookalikeHostsAreNotTreatedAsLucidLinks() {
         assertNull(YouTubeUrlParser.parse("https://evilconvx.aryavl.com/watch?v=abcdefghijk"))
         assertNull(YouTubeUrlParser.parse("https://evilconvx.aryavl.com/channel/UCabcdefghijk"))
         assertEquals(

@@ -4,7 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import com.prxjs.lucid.ui.ios.compat.LocalContentColor
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.sp
  * Apple Music design tokens — single source of truth for colors, shapes, motion, and contrast helpers.
  */
 object AppleTokens {
-    val AccentRed = ConvxDesignTokens.Colors.AccentRed
+    val AccentRed = LucidDesignTokens.Colors.AccentRed
 
     // Surfaces — Apple-style soft dark greys, not pure black (pure black is an OLED opt-in via PureBlack).
-    val Bg = ConvxDesignTokens.Colors.Background
-    val BgElevated = ConvxDesignTokens.Colors.BackgroundElevated
-    val Card = ConvxDesignTokens.Colors.Card
-    val CardSecondary = ConvxDesignTokens.Colors.CardSecondary
+    val Bg = LucidDesignTokens.Colors.Background
+    val BgElevated = LucidDesignTokens.Colors.BackgroundElevated
+    val Card = LucidDesignTokens.Colors.Card
+    val CardSecondary = LucidDesignTokens.Colors.CardSecondary
 
     /**
      * Hairline rule derived from the current content color, so it stays visible on light and
@@ -39,39 +39,39 @@ object AppleTokens {
         @Composable get() = LocalMetadataColor.current
 
     /** Horizontal screen gutter. The only gutter. */
-    val Gutter = ConvxDesignTokens.Metrics.ContentGutter
+    val Gutter = LucidDesignTokens.Metrics.ContentGutter
     /** Gap between siblings in a grid or list. */
-    val ItemGap = ConvxDesignTokens.Metrics.ItemGap
+    val ItemGap = LucidDesignTokens.Metrics.ItemGap
     /** Gap between a section and the next section's header. */
-    val SectionGap = ConvxDesignTokens.Metrics.SectionGap
+    val SectionGap = LucidDesignTokens.Metrics.SectionGap
     /** Gap between stacked text lines inside one item. */
-    val TextGap = ConvxDesignTokens.Metrics.TextGap
+    val TextGap = LucidDesignTokens.Metrics.TextGap
 
     // Type scale — design-pinned sizes, not Material scale: tile-grid alignment depends on title/subtitle matching exactly.
 
     // Each size carries its own line height — Compose's derived leading lands taller than the design at every step.
 
     /** Screen title ("Listen Now"). */
-    val TitleLarge = ConvxDesignTokens.Type.ScreenTitle
-    val TitleLargeLineHeight = ConvxDesignTokens.Type.ScreenTitleLineHeight
+    val TitleLarge = LucidDesignTokens.Type.ScreenTitle
+    val TitleLargeLineHeight = LucidDesignTokens.Type.ScreenTitleLineHeight
     /** Section header ("Recently Played"). */
-    val SectionHeader = ConvxDesignTokens.Type.SectionHeader
-    val SectionHeaderLineHeight = ConvxDesignTokens.Type.SectionHeaderLineHeight
+    val SectionHeader = LucidDesignTokens.Type.SectionHeader
+    val SectionHeaderLineHeight = LucidDesignTokens.Type.SectionHeaderLineHeight
     /** Tile title and list-row primary text. */
-    val ItemTitle = ConvxDesignTokens.Type.ItemTitle
-    val ItemTitleLineHeight = ConvxDesignTokens.Type.ItemTitleLineHeight
+    val ItemTitle = LucidDesignTokens.Type.ItemTitle
+    val ItemTitleLineHeight = LucidDesignTokens.Type.ItemTitleLineHeight
     /** Tile subtitle, row metadata. */
-    val ItemSubtitle = ConvxDesignTokens.Type.ItemSubtitle
-    val ItemSubtitleLineHeight = ConvxDesignTokens.Type.ItemSubtitleLineHeight
+    val ItemSubtitle = LucidDesignTokens.Type.ItemSubtitle
+    val ItemSubtitleLineHeight = LucidDesignTokens.Type.ItemSubtitleLineHeight
     /** Speed dial captions. */
-    val Caption = ConvxDesignTokens.Type.Caption
-    val CaptionLineHeight = ConvxDesignTokens.Type.CaptionLineHeight
+    val Caption = LucidDesignTokens.Type.Caption
+    val CaptionLineHeight = LucidDesignTokens.Type.CaptionLineHeight
 
     // Shapes — four corners, no more. All continuous (squircle) curvature — see [AppShapes].
-    val Artwork = ConvxDesignTokens.Metrics.ArtworkCorner
+    val Artwork = LucidDesignTokens.Metrics.ArtworkCorner
     val Control = 8.dp
-    val CardCorner = ConvxDesignTokens.Metrics.CardCorner
-    val CardCornerLarge = ConvxDesignTokens.Metrics.LargeCardCorner
+    val CardCorner = LucidDesignTokens.Metrics.CardCorner
+    val CardCornerLarge = LucidDesignTokens.Metrics.LargeCardCorner
 
     // Motion — modelled on SwiftUI `.smooth` (0.5s natural period, zero bounce).
     // Compose takes stiffness where SwiftUI takes a period: stiffness = (2*pi / period)^2.

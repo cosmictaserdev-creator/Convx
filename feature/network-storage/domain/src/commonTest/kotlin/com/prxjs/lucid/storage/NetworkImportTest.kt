@@ -15,7 +15,7 @@ class NetworkImportTest {
         val art = writer.songs.single().artworkUri!!
         assertEquals(track.id, NetworkEmbeddedArtworkUri.mediaId(art))
         assertEquals(art, writer.albums.single().artworkUri)
-        assertNull(NetworkEmbeddedArtworkUri.mediaId("convx-network-art://nas/../secret"))
+        assertNull(NetworkEmbeddedArtworkUri.mediaId("lucid-network-art://nas/../secret"))
     }
 
     @Test fun rescanRefreshesArtistForExistingSongEvenWhenArtworkIsPresent() = runTest {
@@ -110,8 +110,8 @@ class NetworkImportTest {
 
     @Test fun embeddedArtworkFromAnyTrackBeatsFolderArtwork() = runTest {
         val tracks = listOf(
-            NetworkTrack("first", "First", "Band", "Album", "convx-network://nas/cover.jpg", 1),
-            NetworkTrack("second", "Second", "Band", "Album", "convx-network://nas/cover.jpg", 1),
+            NetworkTrack("first", "First", "Band", "Album", "lucid-network://nas/cover.jpg", 1),
+            NetworkTrack("second", "Second", "Band", "Album", "lucid-network://nas/cover.jpg", 1),
         )
         var tagReads = 0
         var artworkReads = 0
@@ -150,7 +150,7 @@ class NetworkImportTest {
 
     @Test fun aFolderWithoutArtIsNotRetriedForEveryTrack() = runTest {
         var reads = 0
-        val tracks = (1..20).map { NetworkTrack("id$it", "T$it", "A", "Bare", "convx-network://nas/cover.jpg", 1) }
+        val tracks = (1..20).map { NetworkTrack("id$it", "T$it", "A", "Bare", "lucid-network://nas/cover.jpg", 1) }
         val repository = object : NetworkLibraryRepository by FakeRepository(NetworkLibrary(tracks)) {
             override suspend fun readArtwork(uri: String, maxBytes: Int): ByteArray { reads++; error("unreadable") }
         }

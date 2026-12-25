@@ -177,7 +177,7 @@ fun CanvasSelection(
                 IosSettingsItem(
                     leadingContent = {
                         RadioButton(
-                            selected = canvasSource == CanvasSource.CONVX,
+                            selected = canvasSource == CanvasSource.LUCID,
                             onClick = null,
                             enabled = canvasThumbnailAnimation
                         )
@@ -185,7 +185,7 @@ fun CanvasSelection(
                     title = { Text(stringResource(R.string.canvas_source_lucid)) },
                     description = { Text(stringResource(R.string.canvas_source_lucid_desc)) },
                     enabled = canvasThumbnailAnimation,
-                    onClick = { onCanvasSourceChange(CanvasSource.CONVX) }
+                    onClick = { onCanvasSourceChange(CanvasSource.LUCID) }
                 ),
                 IosSettingsItem(
                     leadingContent = {

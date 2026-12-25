@@ -47,7 +47,7 @@ import com.prxjs.lucid.utils.NetworkConnectivityObserver
 import com.prxjs.lucid.utils.SyncUtils
 import com.prxjs.lucid.utils.dataStore
 import com.prxjs.lucid.utils.get
-import com.prxjs.lucid.widget.ConvxWidgetManager
+import com.prxjs.lucid.widget.LucidWidgetManager
 import com.prxjs.lucid.storage.data.EncryptedNetworkServerStore
 import com.prxjs.lucid.storage.data.NetworkMusicRepository
 import com.prxjs.lucid.storage.domain.NetworkServerStore
@@ -141,6 +141,6 @@ val androidAppDependenciesModule = module {
         )
     }
     single { MediaLibrarySessionCallback(androidContext(), get(), get()) }
-    single { ConvxWidgetManager(androidContext(), get()) }
+    single { LucidWidgetManager(androidContext(), get()) }
     factory { PlaybackServiceConnector(ValueProvider { getKoin().get() }, get()) }
 }

@@ -319,7 +319,7 @@ import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.ui.player.normalizeCanvasArtistName
 import com.prxjs.lucid.ui.player.normalizeCanvasSongTitle
 import com.prxjs.lucid.ui.theme.PlayerSliderColors
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
 import java.util.Locale
 

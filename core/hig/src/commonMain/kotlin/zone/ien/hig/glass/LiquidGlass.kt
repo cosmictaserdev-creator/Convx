@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.prxjs.lucid.designsystem.ConvxDesignTokens
+import com.prxjs.lucid.designsystem.LucidDesignTokens
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -32,17 +32,17 @@ data class LiquidGlassMaterial(
 
 object LiquidGlassMaterials {
     val SidePanel = LiquidGlassMaterial(
-        tint = Color.Black.copy(alpha = ConvxDesignTokens.Glass.SidePanelTintOpacity),
-        blurRadius = ConvxDesignTokens.Glass.SidePanelBlurDp.dp,
-        saturation = ConvxDesignTokens.Glass.SidePanelSaturation,
-        refractionHeight = (ConvxDesignTokens.Glass.SidePanelLensHeight * ConvxDesignTokens.Glass.MaxLensDp).dp,
-        refractionAmount = (ConvxDesignTokens.Glass.SidePanelLensAmount * ConvxDesignTokens.Glass.MaxLensDp).dp,
-        highlightAlpha = ConvxDesignTokens.Glass.SidePanelHighlightOpacity,
+        tint = Color.Black.copy(alpha = LucidDesignTokens.Glass.SidePanelTintOpacity),
+        blurRadius = LucidDesignTokens.Glass.SidePanelBlurDp.dp,
+        saturation = LucidDesignTokens.Glass.SidePanelSaturation,
+        refractionHeight = (LucidDesignTokens.Glass.SidePanelLensHeight * LucidDesignTokens.Glass.MaxLensDp).dp,
+        refractionAmount = (LucidDesignTokens.Glass.SidePanelLensAmount * LucidDesignTokens.Glass.MaxLensDp).dp,
+        highlightAlpha = LucidDesignTokens.Glass.SidePanelHighlightOpacity,
         shadowAlpha = 0.3f,
     )
 
     val SelectedTab = LiquidGlassMaterial(
-        tint = Color(0xFF333333).copy(alpha = ConvxDesignTokens.Glass.DarkSelectedPuckOpacity),
+        tint = Color(0xFF333333).copy(alpha = LucidDesignTokens.Glass.DarkSelectedPuckOpacity),
         blurRadius = 2.dp,
         saturation = 1f,
         refractionHeight = 32.dp,
@@ -53,12 +53,12 @@ object LiquidGlassMaterials {
     )
 
     val MiniPlayer = LiquidGlassMaterial(
-        tint = Color.White.copy(alpha = ConvxDesignTokens.Glass.DarkSurfaceLift),
-        blurRadius = ConvxDesignTokens.Glass.MiniPlayerBlurDp.dp,
-        saturation = ConvxDesignTokens.Glass.MiniPlayerSaturation,
-        refractionHeight = (ConvxDesignTokens.Glass.MiniPlayerLensHeight * ConvxDesignTokens.Glass.MaxLensDp).dp,
-        refractionAmount = (ConvxDesignTokens.Glass.MiniPlayerLensAmount * ConvxDesignTokens.Glass.MaxLensDp).dp,
-        highlightAlpha = ConvxDesignTokens.Glass.MiniPlayerHighlightOpacity,
+        tint = Color.White.copy(alpha = LucidDesignTokens.Glass.DarkSurfaceLift),
+        blurRadius = LucidDesignTokens.Glass.MiniPlayerBlurDp.dp,
+        saturation = LucidDesignTokens.Glass.MiniPlayerSaturation,
+        refractionHeight = (LucidDesignTokens.Glass.MiniPlayerLensHeight * LucidDesignTokens.Glass.MaxLensDp).dp,
+        refractionAmount = (LucidDesignTokens.Glass.MiniPlayerLensAmount * LucidDesignTokens.Glass.MaxLensDp).dp,
+        highlightAlpha = LucidDesignTokens.Glass.MiniPlayerHighlightOpacity,
         shadowAlpha = 0.32f,
     )
 }

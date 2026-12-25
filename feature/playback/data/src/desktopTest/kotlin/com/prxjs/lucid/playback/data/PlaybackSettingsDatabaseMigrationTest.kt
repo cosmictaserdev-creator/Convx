@@ -14,7 +14,7 @@ class PlaybackSettingsDatabaseMigrationTest {
     fun versionOneDatabaseMigratesWithoutLosingSettings() = kotlinx.coroutines.test.runTest {
         val path = File(
             System.getProperty("java.io.tmpdir"),
-            "convx-playback-v1-${Random.nextLong()}.db",
+            "lucid-playback-v1-${Random.nextLong()}.db",
         ).absolutePath
         createVersionOneDatabase(path)
 
@@ -37,7 +37,7 @@ class PlaybackSettingsDatabaseMigrationTest {
     fun versionTwoDatabaseMigratesWithTheAnalysisTable() = kotlinx.coroutines.test.runTest {
         val path = File(
             System.getProperty("java.io.tmpdir"),
-            "convx-playback-v2-${Random.nextLong()}.db",
+            "lucid-playback-v2-${Random.nextLong()}.db",
         ).absolutePath
         createVersionTwoDatabase(path)
 

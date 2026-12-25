@@ -593,7 +593,7 @@ class CanvasVideoController internal constructor(
                 .setMediaId(stream.mediaId)
                 .setUri(stream.url.trim())
                 .setMimeType(stream.mimeType)
-                .setCustomCacheKey("convx-video-picture:${stream.videoId}")
+                .setCustomCacheKey("lucid-video-picture:${stream.videoId}")
                 .build(),
             startPositionMs.coerceAtLeast(0L),
         )
@@ -626,7 +626,7 @@ class CanvasVideoController internal constructor(
                 .setMediaId(stream.mediaId)
                 .setUri(stream.url.trim())
                 .setMimeType(stream.mimeType)
-                .setCustomCacheKey("convx-video-picture:${stream.videoId}")
+                .setCustomCacheKey("lucid-video-picture:${stream.videoId}")
                 .build(),
             exoPlayer.currentPosition.coerceAtLeast(0L),
         )

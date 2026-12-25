@@ -357,7 +357,7 @@ private class IosBotGuardSession(val visitorData: String) {
     }
 
     private companion object {
-        const val BRIDGE_NAME = "convxPoToken"
+        const val BRIDGE_NAME = "lucidPoToken"
         const val YOUTUBE_ORIGIN = "https://www.youtube.com"
         const val INITIALIZATION_TIMEOUT_MS = 60_000L
         const val TOKEN_TIMEOUT_MS = 30_000L

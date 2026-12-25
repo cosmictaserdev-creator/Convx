@@ -278,7 +278,7 @@
     <string name="backup_create_failed">לא ניתן היה ליצור גיבוי</string>
     <string name="restore_failed">שחזור הגיבוי נכשל</string>
     <string name="discord_integration">שילוב דיסקורד</string>
-    Lucid משתמשת בספריית KizzyRPC כדי לקבוע את סטטוס חשבון הדיסקורד שלך. זה כרוך בשימוש בחיבור Discord Gateway, דבר שעשוי להיחשב כהפרה של תנאי השימוש של Discord. עם זאת, לא ידוע על מקרים של השעיית חשבונות משתמש מסיבה זו. השימוש על אחריותך בלבד.\n\nConvx יחלץ רק את הטוקן שלך, וכל השאר מאוחסן באופן מקומי.
+    Lucid משתמשת בספריית KizzyRPC כדי לקבוע את סטטוס חשבון הדיסקורד שלך. זה כרוך בשימוש בחיבור Discord Gateway, דבר שעשוי להיחשב כהפרה של תנאי השימוש של Discord. עם זאת, לא ידוע על מקרים של השעיית חשבונות משתמש מסיבה זו. השימוש על אחריותך בלבד.\n\nLucid יחלץ רק את הטוקן שלך, וכל השאר מאוחסן באופן מקומי.
     <string name="dismiss">התעלמות</string>
     <string name="options">אפשרויות</string>
     <string name="preview">תצוגה מקדימה</string>

@@ -30,7 +30,7 @@ import com.prxjs.lucid.account.SecureSessionStore
 import com.prxjs.lucid.account.presentation.MusicAccountPresentationState
 import com.prxjs.lucid.account.presentation.MusicAccountStateHolder
 import com.prxjs.lucid.account.presentation.musicAccountPresentationModule
-import com.prxjs.lucid.catalog.presentation.ConvxMusicClientShell
+import com.prxjs.lucid.catalog.presentation.LucidMusicClientShell
 import com.prxjs.lucid.catalog.presentation.MusicBrowserScreen
 import com.prxjs.lucid.catalog.presentation.catalogPresentationModule
 import com.prxjs.lucid.library.libraryCoreModule
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val moduleEnvironment = remember(appContext) { ModuleEnvironment(AndroidModuleStore(appContext)) }
             val libraryDatabase = remember(appContext) {
-                val databaseFile = appContext.getDatabasePath("convx-client-library.db")
+                val databaseFile = appContext.getDatabasePath("lucid-client-library.db")
                 val databaseDirectory = requireNotNull(databaseFile.parentFile)
                 check(databaseDirectory.exists() || databaseDirectory.mkdirs()) {
                     "Unable to create the client library database directory."
@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             val playbackSettingsDatabase = remember(appContext) {
-                val databaseFile = appContext.getDatabasePath("convx-client-playback-settings.db")
+                val databaseFile = appContext.getDatabasePath("lucid-client-playback-settings.db")
                 val databaseDirectory = requireNotNull(databaseFile.parentFile)
                 check(databaseDirectory.exists() || databaseDirectory.mkdirs()) {
                     "Unable to create the client playback settings database directory."
@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                     is MusicAccountState.ChoosingChannel -> "Cancel"
                     is MusicAccountState.SignedIn -> "Sign out"
                 }
-                ConvxMusicClientShell(
+                LucidMusicClientShell(
                     onModulesAction = { showModules = !showModules },
                     accountSubtitle = accountSubtitle,
                     accountActionLabel = accountActionLabel,

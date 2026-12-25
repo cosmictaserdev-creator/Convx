@@ -16,7 +16,7 @@ class NetworkMediaHttpServer(private val media: NetworkMediaAccess) : AutoClosea
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 64
     }
     private val executor = Executors.newFixedThreadPool(4) { job ->
-        Thread(job, "convx-network-media").apply { isDaemon = true }
+        Thread(job, "lucid-network-media").apply { isDaemon = true }
     }
     private var server: HttpServer? = null
     private var closed = false

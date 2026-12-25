@@ -24,13 +24,13 @@ class SearchHistoryRepositoryCommonTest {
             val commands = app.koin.get<SearchHistoryCommands>()
             val history = repository.observeHistory("co")
 
-            commands.record("convx")
+            commands.record("lucid")
             commands.delete(42)
             commands.clear()
 
             assertSame(repository.rows, history)
             assertEquals("co", repository.requestedPrefix)
-            assertEquals(listOf("convx"), repository.recorded)
+            assertEquals(listOf("lucid"), repository.recorded)
             assertEquals(listOf(42L), repository.deleted)
             assertEquals(1, repository.clearCount)
         } finally {
@@ -39,7 +39,7 @@ class SearchHistoryRepositoryCommonTest {
     }
 
     private class FakeSearchHistoryRepository : SearchHistoryRepository {
-        val rows = flowOf(listOf(SearchHistoryEntry(42, "convx")))
+        val rows = flowOf(listOf(SearchHistoryEntry(42, "lucid")))
         val recorded = mutableListOf<String>()
         val deleted = mutableListOf<Long>()
         var clearCount = 0

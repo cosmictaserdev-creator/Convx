@@ -20,7 +20,7 @@ import com.prxjs.lucid.canvas.CanvasArtwork
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import com.prxjs.lucid.constants.AmbientCanvasFitMode
 import com.prxjs.lucid.constants.CanvasSource
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.models.MediaMetadata
 import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.ui.player.CanvasArtworkPlayer
@@ -83,17 +83,17 @@ fun AmbientVideoCanvas(
                     CanvasSource.AUTO -> {
                         val spotify = SpotifyCanvasLookup.getBySongArtist(context, title, artist)
                         val apple = appleCandidates()
-                        val convx = ConvxCanvasProvider.getBySongArtist(title, artist, album)
+                        val lucid = LucidCanvasProvider.getBySongArtist(title, artist, album)
                         val tidal = TidalCanvasProvider.getBySongArtist(title, artist, album)
-                        listOfNotNull(spotify) + apple + listOfNotNull(convx, tidal)
+                        listOfNotNull(spotify) + apple + listOfNotNull(lucid, tidal)
                             .filter { !it.preferredAnimationUrl.isNullOrBlank() }
                     }
                     CanvasSource.SPOTIFY -> listOfNotNull(
                         SpotifyCanvasLookup.getBySongArtist(context, title, artist)
                     )
                     CanvasSource.APPLE_MUSIC -> appleCandidates()
-                    CanvasSource.CONVX -> listOfNotNull(
-                        ConvxCanvasProvider.getBySongArtist(title, artist, album)
+                    CanvasSource.LUCID -> listOfNotNull(
+                        LucidCanvasProvider.getBySongArtist(title, artist, album)
                             ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                     )
                     CanvasSource.TIDAL -> listOfNotNull(

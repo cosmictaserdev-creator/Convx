@@ -21,7 +21,7 @@ import com.prxjs.lucid.constants.CanvasProviderOrderKey
 import com.prxjs.lucid.constants.CanvasDisabledProvidersKey
 import com.prxjs.lucid.constants.CanvasFirstAvailableKey
 import com.prxjs.lucid.constants.CanvasPriorityWaitSecondsKey
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
 import com.prxjs.lucid.utils.dataStore
 import kotlinx.coroutines.CancellationException
@@ -152,7 +152,7 @@ internal object CanvasSelectionRepository {
         CanvasSource.SPOTIFY -> SpotifyCanvasLookup.getBySongArtist(context, title, artist)
         CanvasSource.APPLE_MUSIC -> AppleMusicCanvasProvider.getBySongArtist(title, artist, album, storefront)
         CanvasSource.TIDAL -> TidalCanvasProvider.getBySongArtist(title, artist, album)
-        CanvasSource.CONVX -> ConvxCanvasProvider.getBySongArtist(title, artist)
+        CanvasSource.LUCID -> LucidCanvasProvider.getBySongArtist(title, artist)
         CanvasSource.AUTO -> null
         }
         // Some provider adapters turn cancellation into a null result. Do not let

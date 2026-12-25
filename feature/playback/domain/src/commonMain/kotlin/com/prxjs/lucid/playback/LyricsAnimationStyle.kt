@@ -13,7 +13,7 @@ enum class LyricsAnimationStyle {
     APPLE,
     APPLE_V2,
     BITCHORD,
-    CONVX_1,
+    LUCID_1,
     LYRICS_V2,
     METRO_LYRICS,
 

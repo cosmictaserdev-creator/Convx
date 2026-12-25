@@ -18,7 +18,7 @@ import com.prxjs.lucid.canvas.CanvasArtwork
 import com.prxjs.lucid.canvas.TidalCanvasProvider
 import com.prxjs.lucid.ui.player.CanvasArtworkPlaybackCache
 import com.prxjs.lucid.utils.SpotifyCanvasLookup
-import com.prxjs.lucid.lucidcanvas.ConvxCanvasProvider
+import com.prxjs.lucid.lucidcanvas.LucidCanvasProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -71,7 +71,7 @@ fun rememberAlbumCanvas(
             val spotify = firstSongTitle?.takeIf { it.isNotBlank() }
                 ?.let { SpotifyCanvasLookup.getBySongArtist(context, it, artistName) }
 
-            val convx = ConvxCanvasProvider.getBySongArtist(songQuery, artistName)
+            val lucid = LucidCanvasProvider.getBySongArtist(songQuery, artistName)
                 ?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                 ?.takeIf { artistOnlyMatches(it.artist, artistName) }
 
@@ -88,7 +88,7 @@ fun rememberAlbumCanvas(
             )?.takeIf { !it.preferredAnimationUrl.isNullOrBlank() }
                 ?.takeIf { artistAndAlbumMatch(it, albumTitle, artistName) }
 
-            listOfNotNull(spotify, apple, convx, tidal)
+            listOfNotNull(spotify, apple, lucid, tidal)
         }
 
         candidates = fetched

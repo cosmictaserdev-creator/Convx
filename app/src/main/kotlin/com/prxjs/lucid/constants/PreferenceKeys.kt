@@ -857,7 +857,7 @@ enum class AmbientCanvasFitMode {
 enum class CanvasSource {
     AUTO,
     APPLE_MUSIC,
-    CONVX,
+    LUCID,
     TIDAL,
     SPOTIFY,
 }
