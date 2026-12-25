@@ -1,4 +1,4 @@
-name: Stable Release Build
+name: Your Noise Stable Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v2.0.5)'
         required: true
         type: string
 
@@ -16,12 +16,22 @@ permissions:
 
 jobs:
   build_stable:
-    name: Build GitHub APK variants
+    name: Build and publish Your Noise APKs
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate release tag
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid release tag: $TAG (expected vX.Y.Z)"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
           submodules: recursive
 
       - name: Set up JDK 21
@@ -37,6 +47,21 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name (KEYSTORE_BASE64 means the repository secret KEYSTORE)"
+              exit 1
+            fi
+          done
 
       - name: Generate debug.keystore
         run: |
@@ -56,9 +81,10 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE }}
         run: |
           mkdir -p app/keystore
-          echo "$KEYSTORE_BASE64" | base64 -d > app/keystore/release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
+          test -s app/keystore/release.keystore
 
-      - name: Build Universal GMS Release APK
+      - name: Build Your Noise Release APK variants
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
@@ -71,22 +97,38 @@ jobs:
       - name: Prepare APKs and updater metadata
         env:
           UPDATER_IMAGE_URL: ${{ vars.UPDATER_IMAGE_URL }}
+        shell: bash
         run: |
           VERSION=$(sed -n 's/^VERSION_MAJOR=//p' version.properties).$(sed -n 's/^VERSION_MINOR=//p' version.properties).$(sed -n 's/^VERSION_PATCH=//p' version.properties)
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          test "${TAG#v}" = "$VERSION"
+          test "${TAG#v}" = "$VERSION" || { echo "::error::Tag $TAG does not match app version $VERSION"; exit 1; }
           VERSION_CODE=$(python3 -c 'import sys; a,b,c=(int(v) for v in sys.argv[1].split(".")); print((a*10000+b*100+c)*10000+9999)' "$VERSION")
-          cp app/build/outputs/apk/universalGms/release/*.apk convx-universal-gms.apk
-          cp app/build/outputs/apk/arm32Gms/release/*.apk convx-arm32-gms.apk
-          cp app/build/outputs/apk/universalFoss/release/*.apk convx-universal-foss.apk
-          cp app/build/outputs/apk/arm32Foss/release/*.apk convx-arm32-foss.apk
+          cp app/build/outputs/apk/universalGms/release/*.apk your-noise-universal-gms.apk
+          cp app/build/outputs/apk/arm32Gms/release/*.apk your-noise-arm32-gms.apk
+          cp app/build/outputs/apk/universalFoss/release/*.apk your-noise-universal-foss.apk
+          cp app/build/outputs/apk/arm32Foss/release/*.apk your-noise-arm32-foss.apk
+          # Metadata generator currently validates the legacy Convx asset filename pattern.
+          cp your-noise-universal-gms.apk convx-universal-gms.apk
+          cp your-noise-arm32-gms.apk convx-arm32-gms.apk
+          cp your-noise-universal-foss.apk convx-universal-foss.apk
+          cp your-noise-arm32-foss.apk convx-arm32-foss.apk
           IMAGE_ARGS=()
           if [ -n "${UPDATER_IMAGE_URL:-}" ]; then IMAGE_ARGS+=(--image "$UPDATER_IMAGE_URL"); fi
           python3 tools/publish_updater_metadata.py --version "$VERSION" --version-code "$VERSION_CODE" --release-notes ".github/release-notes/$TAG.md" --output updater.json "${IMAGE_ARGS[@]}" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk
 
-      - name: Upload APKs and updater metadata to Release
+      - name: Create GitHub Release if needed and upload files
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          gh release upload "$TAG" convx-universal-gms.apk convx-arm32-gms.apk convx-universal-foss.apk convx-arm32-foss.apk updater.json --repo "${{ github.repository }}" --clobber
+          VERSION="${TAG#v}"
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            NOTES=".github/release-notes/$TAG.md"
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" --repo "${{ github.repository }}" --title "Your Noise $VERSION" --notes-file "$NOTES"
+            else
+              gh release create "$TAG" --repo "${{ github.repository }}" --title "Your Noise $VERSION" --notes "Your Noise $VERSION release."
+            fi
+          fi
+          gh release upload "$TAG" your-noise-universal-gms.apk your-noise-arm32-gms.apk your-noise-universal-foss.apk your-noise-arm32-foss.apk updater.json --repo "${{ github.repository }}" --clobber
