@@ -115,7 +115,7 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.convx_title),
+                text = "YOUR NOISE",
                 style = AppTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 48.sp,
@@ -154,35 +154,29 @@ fun AboutScreen(
         
         // Developer Section
         IosSettingsGroup(
-            title = stringResource(R.string.developer_section),
+            title = "CREATOR",
             items = listOf(
                 IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFPersonCropCircleBadgeExclamationmark),
-                    title = { Text(stringResource(R.string.developer_name)) },
-                    description = { Text(stringResource(R.string.app_developer), color = AppTheme.colorScheme.primary) },
+                    title = { Text("Crafted by") },
+                    description = { Text("@saurabhsm16", color = AppTheme.colorScheme.primary) },
                     tintIcon = false,
                     iconShape = cookieShape,
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator") }
+                    onClick = { uriHandler.safeOpenUri(context, "https://www.instagram.com/saurabhsm16/") }
                 )
             )
         )
         Spacer(modifier = Modifier.height(27.dp))
 
-        // Community Section
+        // Your Noise Community Section
         IosSettingsGroup(
-            title = stringResource(R.string.community_section),
+            title = "JOIN COMMUNITY",
             items = listOf(
                 IosSettingsItem(
-                    icon = rememberVectorPainter(SfSymbols.Monochrome.SFChevronLeftForwardslashChevronRight),
-                    title = { Text(stringResource(R.string.github_repository)) },
-                    description = { Text(stringResource(R.string.view_source_code)) },
-                    onClick = { uriHandler.safeOpenUri(context, "https://github.com/cosmictaserdev-creator/Convx") }
-                ),
-                IosSettingsItem(
                     icon = rememberVectorPainter(SfSymbols.Monochrome.SFEllipsisBubble),
-                    title = { Text(stringResource(R.string.discord_channel)) },
-                    description = { Text(stringResource(R.string.join_discord)) },
-                    onClick = { uriHandler.safeOpenUri(context, "https://discord.gg/Ejeb4cmzfd") }
+                    title = { Text("Your Noise Community") },
+                    description = { Text("Join us on Instagram • @saurabhsm16") },
+                    onClick = { uriHandler.safeOpenUri(context, "https://www.instagram.com/saurabhsm16/") }
                 )
             )
         )

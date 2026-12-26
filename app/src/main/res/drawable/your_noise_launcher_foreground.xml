@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal premium sound mark: flowing N with equalizer accents. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,72 L28,36 C28,32 33,30 36,34 L72,72 L72,36 C72,31 80,31 80,36 L80,72 C80,77 75,79 71,75 L36,39 L36,72 C36,77 28,77 28,72 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18,47 L22,47 L22,61 L18,61 Z M86,43 L90,43 L90,65 L86,65 Z" />
+</vector>

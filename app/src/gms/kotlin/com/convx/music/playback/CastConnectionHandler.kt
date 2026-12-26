@@ -97,7 +97,13 @@ class CastConnectionHandler(
                 _castIsBuffering.value = playerState == MediaStatus.PLAYER_STATE_BUFFERING || 
                                          playerState == MediaStatus.PLAYER_STATE_LOADING
                 _castDuration.value = client.streamDuration
-                
+
+                // Transfer audio ownership only after the receiver reports PLAYING.
+                // If the receiver rejects the URL/codec, local playback keeps going.
+                if (playerState == MediaStatus.PLAYER_STATE_PLAYING) {
+                    musicService.player.pause()
+                }
+
                 // Detect skips made from the Cast controls.
                 val currentItemId = mediaStatus?.currentItemId ?: -1
                 if (currentItemId != -1 && currentItemId != lastCastItemId && lastCastItemId != -1 && !isReloadingQueue && mediaStatus != null) {
@@ -484,8 +490,9 @@ class CastConnectionHandler(
      * Build MediaInfo for a single track
      */
     private suspend fun buildMediaInfo(metadata: AppMediaMetadata): MediaInfo? {
-        val streamUrl = musicService.getStreamUrl(metadata.id) ?: return null
-        
+        val streamInfo = musicService.getCastStreamInfo(metadata.id) ?: return null
+        val (streamUrl, contentType) = streamInfo
+
         val castMetadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
             putString(MediaMetadata.KEY_TITLE, metadata.title)
             putString(MediaMetadata.KEY_ARTIST, metadata.artists.joinToString(", ") { it.name })
@@ -499,7 +506,7 @@ class CastConnectionHandler(
         
         return MediaInfo.Builder(streamUrl)
             .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-            .setContentType("audio/mp4")
+            .setContentType(contentType)
             .setMetadata(castMetadata)
             .setCustomData(org.json.JSONObject().put("mediaId", metadata.id))
             .build()
@@ -566,8 +573,9 @@ class CastConnectionHandler(
                         org.json.JSONObject()
                     )
                     
-                    // Pause local playback
-                    musicService.player.pause()
+                    // Keep local playback running until the Cast receiver confirms
+                    // that media has actually started. A rejected/unsupported stream
+                    // must not leave the user with silent playback.
                 }
                 
                 Timber.d("Loaded media on Cast: ${metadata.title}")

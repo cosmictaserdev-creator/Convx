@@ -4219,8 +4219,11 @@ class MusicService :
         })
     }
 
-    /** Fetches a playback URL for Cast. */
-    suspend fun getStreamUrl(mediaId: String): String? {
+    /** Resolves a YouTube audio stream and its real MIME type for Google Cast.
+     * Cast devices fetch this URL directly, so do not route through app-only providers
+     * whose URLs or codecs may not be playable by the Cast receiver.
+     */
+    suspend fun getCastStreamInfo(mediaId: String): Pair<String, String>? {
         return withContext(Dispatchers.IO) {
             try {
                 val playbackData = YTPlayerUtils.playerResponseForPlayback(
@@ -4228,10 +4231,20 @@ class MusicService :
                     audioQuality = audioQuality,
                     connectivityManager = connectivityManager,
                     context = this@MusicService,
-                ).getOrNull()
-                playbackData?.streamUrl
+                    allowLossless = false,
+                    forceStandardAudio = true,
+                    requireYouTube = true,
+                    preferAac = true,
+                ).getOrNull() ?: return@withContext null
+
+                val contentType = playbackData.format.mimeType.substringBefore(';').trim()
+                if (!contentType.startsWith("audio/")) {
+                    timber.log.Timber.e("Unsupported Cast audio MIME type: $contentType")
+                    return@withContext null
+                }
+                playbackData.streamUrl to contentType
             } catch (e: Exception) {
-                timber.log.Timber.e(e, "Failed to get stream URL for Cast")
+                timber.log.Timber.e(e, "Failed to resolve audio stream for Cast")
                 null
             }
         }

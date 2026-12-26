@@ -95,6 +95,7 @@ jobs:
       - name: Prepare Android SDK
         run: |
           chmod +x gradlew
+          yes | sdkmanager --licenses
           sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;27.0.12077973"
       - name: Prepare signing
         env:
