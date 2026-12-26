@@ -79,12 +79,12 @@ fun LucidExploreScreen(
     }
 
     val database = com.prxjs.lucid.LocalDatabase.current.get()
-    val libAlbums by androidx.compose.runtime.remember { database.albumsBySongCountAsc() }
+    val libAlbums by androidx.compose.runtime.remember { database.topAlbumsBySongCount(24) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
-    val libArtists by androidx.compose.runtime.remember { database.artistsBySongCountAsc() }
+    val libArtists by androidx.compose.runtime.remember { database.topArtistsBySongCount(24) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
-    val shownAlbums = androidx.compose.runtime.remember(libAlbums) { libAlbums.asReversed().take(24) }
-    val shownArtists = androidx.compose.runtime.remember(libArtists) { libArtists.asReversed().filter { it.songCount > 0 }.take(24) }
+    val shownAlbums = androidx.compose.runtime.remember(libAlbums) { libAlbums }
+    val shownArtists = androidx.compose.runtime.remember(libArtists) { libArtists.filter { it.songCount > 0 } }
     val shelves = state.homeShelves
     val hero = shelves.firstOrNull()?.items?.firstOrNull()
     val songs = state.exploreSongs.take(30)

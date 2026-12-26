@@ -1,0 +1,37 @@
+name: Fast APK
+# An optimized build (R8 shrinking, no debug overhead) for your own phone. It is signed with the debug key
+# already in this repository, so it needs no secrets. It installs beside the debug app as "com.prxjs.lucid".
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Use the repository debug key
+        run: |
+          mkdir -p app/keystore
+          cp debug.keystore app/keystore/release.keystore
+      - name: Build
+        env:
+          STORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+        run: ./gradlew :app:assembleUniversalGmsRelease --no-configuration-cache --console=plain --warning-mode summary
+      - name: Check the signature
+        run: |
+          apks=(app/build/outputs/apk/universalGms/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "${apks[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lucid-fast-apk
+          path: app/build/outputs/apk/universalGms/release/*.apk

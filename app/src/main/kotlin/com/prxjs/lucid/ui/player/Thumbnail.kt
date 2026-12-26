@@ -490,11 +490,11 @@ fun Thumbnail(
                             rememberSnapFlingBehavior(thumbnailSnapLayoutInfoProvider),
                         ),
                         userScrollEnabled = isScrollEnabled,
-                        modifier = if (isLandscape) {
+                        modifier = (if (isLandscape) {
                             Modifier.size(dimensions.thumbnailSize + (PlayerHorizontalPadding * 2))
                         } else {
                             Modifier.fillMaxSize()
-                        }
+                        }).liquidSongSeam(thumbnailLazyGridState)
                     ) {
                         items(
                             items = mediaItems,

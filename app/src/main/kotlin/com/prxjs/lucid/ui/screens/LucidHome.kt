@@ -48,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -89,6 +90,7 @@ import com.prxjs.lucid.utils.dataStore
 import com.prxjs.lucid.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -239,6 +241,32 @@ private fun MixBanner(mix: LibMix, seed: Long, width: Dp, phase: State<Float>, o
     }
 }
 
+/** An album of yours as a Top Pick: the cover fills the card and goes dark toward the caption. */
+@Composable
+private fun AlbumBanner(pick: AlbumPick, width: Dp, onClick: () -> Unit) {
+    Box(Modifier.width(width).height(width * 4f / 3f).clip(RoundedCornerShape(12.dp)).background(Tile).clickable(onClick = onClick)) {
+        AsyncImage(model = pick.cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.45f to Color.Transparent, 0.78f to Color.Black.copy(alpha = 0.55f), 1f to Color.Black.copy(alpha = 0.86f),
+                ),
+            ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Text("Album", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(pick.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (pick.artist.isNotEmpty()) {
+                Text(pick.artist, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+private class MixCache(val key: String, val mixes: List<LibMix>, val albums: List<AlbumPick>, val note: String)
+
+@Volatile private var mixCache: MixCache? = null
+
 // ---- Home ----
 
 @Composable
@@ -263,7 +291,18 @@ fun LucidHomeScreen(navController: NavController) {
 
     // How much each song was played in the last 90 days (the last two weeks count double), and before that.
     var mixNote by remember { mutableStateOf("") }
+    var albumPicks by remember { mutableStateOf(emptyList<AlbumPick>()) }
     val mixes by produceState<List<LibMix>>(emptyList(), added, events, genreTags) {
+        // The same library, plays and day give the same mixes, so reopening Home reuses the last ones at once.
+        val cacheKey = "${added.size}/${events.size}/${events.firstOrNull()?.event?.timestamp}/${genreTags.size}/${LocalDate.now()}"
+        mixCache?.let { c ->
+            if (c.key == cacheKey && added.isNotEmpty()) {
+                albumPicks = c.albums
+                mixNote = c.note
+                value = c.mixes
+                return@produceState
+            }
+        }
         value = kotlinx.coroutines.withContext(Dispatchers.Default) {
             val now = LocalDateTime.now()
             val plays = HashMap<String, Double>()
@@ -275,6 +314,13 @@ fun LucidHomeScreen(navController: NavController) {
                 if (ChronoUnit.HOURS.between(e.event.timestamp, now) < 36) justPlayed.add(id)
                 if (age < 90) plays[id] = (plays[id] ?: 0.0) + if (age < 14) 2.0 else 1.0
                 else past[id] = (past[id] ?: 0.0) + 1.0
+            }
+            albumPicks = try {
+                buildAlbumPicks(added, plays, justPlayed)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                emptyList()
             }
             try {
                 buildLibraryMixes(added, plays, past, genreTags, justPlayed = justPlayed).also {
@@ -294,6 +340,15 @@ fun LucidHomeScreen(navController: NavController) {
                     emptyList()
                 }
             }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(mixes, albumPicks) {
+        if (added.isNotEmpty() && (mixes.isNotEmpty() || albumPicks.isNotEmpty())) {
+            mixCache = MixCache(
+                "${added.size}/${events.size}/${events.firstOrNull()?.event?.timestamp}/${genreTags.size}/${LocalDate.now()}",
+                mixes, albumPicks, mixNote,
+            )
         }
     }
 
@@ -343,10 +398,12 @@ fun LucidHomeScreen(navController: NavController) {
         }
     }
 
-    val phase = rememberInfiniteTransition(label = "silk").animateFloat(
+    val rawPhase = rememberInfiniteTransition(label = "silk").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(22000, easing = LinearEasing), RepeatMode.Restart), label = "silkPhase",
     )
+    // The silk drifts slowly, so the banners are redrawn about 20 times a second, not on every frame.
+    val phase = remember { derivedStateOf { (rawPhase.value * 440f).toInt() / 440f } }
     val seeds = remember(mixes) { bannerSeeds(mixes.map { "${it.kind}/${it.key}" }) }
     val bannerWidth = min(LocalConfiguration.current.screenWidthDp * 0.61f, 280f).dp
 
@@ -370,11 +427,26 @@ fun LucidHomeScreen(navController: NavController) {
                 "top_picks" -> if (mixes.isEmpty() && mixNote.isNotEmpty() && added.isNotEmpty()) item(key = id) {
                     Header("Top Picks for You")
                     Text(mixNote, color = Dim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
-                } else if (mixes.isNotEmpty()) item(key = id) {
+                } else if (mixes.isNotEmpty() || albumPicks.isNotEmpty()) item(key = id) {
                     Header("Top Picks for You")
+                    // Mixes and albums take turns, as Mornye's Top Picks do.
+                    val picks = remember(mixes, albumPicks) {
+                        val out = ArrayList<Any>()
+                        var a = 0
+                        mixes.forEachIndexed { i, m ->
+                            out += m
+                            if (i % 2 == 1 || mixes.size == 1) albumPicks.getOrNull(a++)?.let { out += it }
+                        }
+                        while (a < albumPicks.size) out += albumPicks[a++]
+                        out
+                    }
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        itemsIndexed(mixes) { i, m ->
-                            MixBanner(m, seeds.getOrElse(i) { 0L }, bannerWidth, phase) { play(m.songs, 0, m.title) }
+                        itemsIndexed(picks) { i, p ->
+                            if (p is LibMix) {
+                                MixBanner(p, seeds.getOrElse(mixes.indexOf(p)) { 0L }, bannerWidth, phase) { play(p.songs, 0, p.title) }
+                            } else if (p is AlbumPick) {
+                                AlbumBanner(p, bannerWidth) { navController.navigate("album/${p.id}") }
+                            }
                         }
                     }
                     if (mixNote.isNotEmpty()) Text(mixNote, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))

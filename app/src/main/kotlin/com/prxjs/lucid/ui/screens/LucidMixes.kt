@@ -275,7 +275,16 @@ private fun familyOf(text: String): String? {
 
 /** Genre tags of the songs on the phone, from Android's own genre list: audio id to its genres. */
 object LocalGenres {
+    private const val KEEP_MS = 15 * 60 * 1000L
+    @Volatile private var kept: Pair<Long, Map<String, String>>? = null
+
+    /** Reading Android's genre list takes a while on a big library, so a read is reused for 15 minutes. */
     fun load(context: android.content.Context): Map<String, String> {
+        kept?.let { (at, map) -> if (System.currentTimeMillis() - at < KEEP_MS && map.isNotEmpty()) return map }
+        return read(context).also { if (it.isNotEmpty()) kept = System.currentTimeMillis() to it }
+    }
+
+    private fun read(context: android.content.Context): Map<String, String> {
         val out = HashMap<String, String>()
         try {
             val volumes = if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -314,3 +323,53 @@ object LocalGenres {
         return out
     }
 }
+
+// ---- Album picks ----
+
+/** An album of the user's own library (downloads included) offered beside the mixes, as Mornye offers albums. */
+class AlbumPick(val id: String, val title: String, val artist: String, val cover: String?, val songCount: Int)
+
+private const val MIN_ALBUM_SONGS = 4
+private const val ALBUM_PICKS = 4
+
+/**
+ * Up to [ALBUM_PICKS] albums, one per artist, chosen the way Mornye picks its albums: stable for the day and
+ * changing with the next. Albums you play, albums that arrived lately and a little daily luck rank higher;
+ * an album you have just played through rests for a day. Only albums with a cover and at least
+ * [MIN_ALBUM_SONGS] songs of yours are offered, so a stray single is never an "album".
+ */
+fun buildAlbumPicks(
+    songs: List<Song>,
+    plays: Map<String, Double>,
+    justPlayed: Set<String>,
+    today: LocalDate = LocalDate.now(),
+): List<AlbumPick> {
+    val day = today.year * 10000 + today.monthValue * 100 + today.dayOfMonth
+    val now = LocalDateTime.now()
+    val rnd = Random(day xor 0xA1B0)
+    val groups = songs.groupBy { it.album?.id ?: it.song.albumId }
+    val scored = ArrayList<Pair<AlbumPick, Double>>()
+    for ((id, list) in groups) {
+        if (id.isNullOrBlank() || list.size < MIN_ALBUM_SONGS) continue
+        val first = list.first()
+        val title = first.album?.title ?: first.song.albumName ?: continue
+        val cover = first.album?.thumbnailUrl ?: list.firstNotNullOfOrNull { it.song.thumbnailUrl }
+        if (cover.isNullOrBlank()) continue
+        val artist = list.flatMap { names(it) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
+        val played = list.sumOf { plays[it.song.id] ?: 0.0 }
+        val newest = list.minOf { s -> s.song.inLibrary?.let { ChronoUnit.DAYS.between(it, now) } ?: 999L }
+        val rested = list.count { it.song.id in justPlayed } * 2 >= list.size
+        val score = 1.6 * ln(1 + played) + (if (newest in 0..45) 1.0 else 0.0) +
+            (if (list.any { it.song.liked }) 0.6 else 0.0) + rnd.nextDouble() * 1.4 - (if (rested) 1.5 else 0.0)
+        scored += AlbumPick(id, title, artist, cover, list.size) to score
+    }
+    val seen = HashSet<String>()
+    val out = ArrayList<AlbumPick>()
+    for ((pick, _) in scored.sortedByDescending { it.second }) {
+        if (!seen.add(pick.artist.lowercase())) continue
+        out += pick
+        if (out.size == ALBUM_PICKS) break
+    }
+    return out
+}
+

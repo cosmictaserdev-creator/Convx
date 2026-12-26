@@ -318,15 +318,18 @@ class SpotifyImportViewModel(
     /** With [force] false, a feed fetched in the last 30 minutes is shown at once and nothing is requested. */
     fun loadHomeFeed(force: Boolean = true) {
         if (homeFeedJob?.isActive == true) return
+        // An old feed is still shown at once and renewed quietly, with no spinner.
+        var quiet = false
         if (!force) {
             val cached = homeCache
-            if (cached != null && System.currentTimeMillis() - cached.at < HOME_CACHE_MS) {
+            if (cached != null) {
                 _uiState.update { it.copy(homeShelves = cached.shelves, isHomeFeedLoading = false, homeFeedErrorMessage = null) }
-                return
+                if (System.currentTimeMillis() - cached.at < HOME_CACHE_MS) return
+                quiet = true
             }
         }
         homeFeedJob = viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(isHomeFeedLoading = true, homeFeedErrorMessage = null) }
+            if (!quiet) _uiState.update { it.copy(isHomeFeedLoading = true, homeFeedErrorMessage = null) }
             try {
                 var session = ensureAuthenticated()
                 if (session.clientId.isNullOrBlank()) {
@@ -368,7 +371,7 @@ class SpotifyImportViewModel(
                     _uiState.update {
                         it.copy(
                             isHomeFeedLoading = false,
-                            homeFeedErrorMessage = e.message ?: "Failed to load Spotify recommendations",
+                            homeFeedErrorMessage = if (quiet) null else (e.message ?: "Failed to load Spotify recommendations"),
                         )
                     }
                 }
@@ -393,13 +396,12 @@ class SpotifyImportViewModel(
             try {
                 val picks = _uiState.value.homeShelves.flatMap { it.items }.distinctBy { it.uri }.take(5)
                 // The library and the five playlists are read at the same time, and only 10 tracks are asked for.
-                val (local, fetched) = coroutineScope {
+                coroutineScope {
                     val libraryJob = async { database.allSongs().first().filter { it.song.isLocal || it.song.isDownloaded } }
                     val trackJobs = picks.map { pick ->
                         async { pick.playlistId?.let { id -> runCatching { fetchPlaylistTracks(id, 10) }.getOrDefault(emptyList()) }.orEmpty() }
                     }
-                    libraryJob.await() to trackJobs.awaitAll()
-                }
+                val local = libraryJob.await()
                 val byFirstWord = HashMap<String, MutableList<Song>>()
                 for (candidate in local) {
                     val first = normTitle(candidate.song.title).substringBefore(' ')
@@ -407,7 +409,9 @@ class SpotifyImportViewModel(
                 }
                 val out = ArrayList<SpotifyExploreSong>()
                 val seen = HashSet<String>()
-                for (tracks in fetched) {
+                // Songs appear as each playlist arrives, in the same order as before, not after the slowest one.
+                for (job in trackJobs) {
+                    val tracks = job.await()
                     for (song in tracks) {
                         val title = normTitle(song.title)
                         val artistText = song.artists.joinToString(" ") { it.name }
@@ -441,9 +445,11 @@ class SpotifyImportViewModel(
                             ),
                         )
                     }
+                    _uiState.update { it.copy(exploreSongs = out.toList(), isExploreSongsLoading = false) }
                 }
-                _uiState.update { it.copy(exploreSongs = out, isExploreSongsLoading = false) }
-                homeCache = homeCache?.let { HomeCache(it.shelves, out, it.at) }
+                _uiState.update { it.copy(exploreSongs = out.toList(), isExploreSongsLoading = false) }
+                homeCache = homeCache?.let { HomeCache(it.shelves, out.toList(), it.at) }
+                }
             } catch (e: Exception) {
                 if (e !is kotlinx.coroutines.CancellationException) {
                     _uiState.update { it.copy(isExploreSongsLoading = false) }
