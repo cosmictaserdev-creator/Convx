@@ -53,7 +53,11 @@ import kotlin.math.sin
 
 private const val TOTAL_MS = 3400f
 private const val FADE_START = 2800f
-private const val MAX_STEP_MS = 34f
+private const val MAX_STEP_MS = 90f
+/** A frame this short or shorter means the first heavy frames of a cold start are over. */
+private const val SETTLED_FRAME_MS = 40f
+/** The clock never waits longer than this for the app to settle. */
+private const val MAX_SETTLE_MS = 700f
 private val TICKS_MS = floatArrayOf(620f, 1000f)
 private const val WORD = "LUCID"
 private val Cream = Color(0xFFF2EADF)
@@ -84,6 +88,16 @@ fun LucidIntro(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
         if (!reducedMotion) {
             var last = withFrameNanos { it }
+            // On a cold start the app composes behind the intro and its first frames are long. The clock waits
+            // for them (up to MAX_SETTLE_MS), then follows real time, so the intro runs at the speed it has
+            // when the app is already open instead of crawling through the stalls.
+            val began = last
+            while (true) {
+                val now = withFrameNanos { it }
+                val settled = (now - last) / 1e6f <= SETTLED_FRAME_MS
+                last = now
+                if (settled || (now - began) / 1e6f > MAX_SETTLE_MS) break
+            }
             while (clock.floatValue < TOTAL_MS) {
                 val now = withFrameNanos { it }
                 val before = clock.floatValue

@@ -89,6 +89,7 @@ import com.prxjs.lucid.ui.theme.LucidFontFamily
 import com.prxjs.lucid.utils.dataStore
 import com.prxjs.lucid.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -263,6 +264,13 @@ private fun AlbumBanner(pick: AlbumPick, width: Dp, onClick: () -> Unit) {
     }
 }
 
+/** What Home last showed. Coming back to Home draws this at once while the database is read again. */
+private object HomeData {
+    @Volatile var added: List<Song> = emptyList()
+    @Volatile var top: List<Song> = emptyList()
+    @Volatile var events: List<com.prxjs.lucid.db.entities.EventWithSong> = emptyList()
+}
+
 private class MixCache(val key: String, val mixes: List<LibMix>, val albums: List<AlbumPick>, val note: String)
 
 @Volatile private var mixCache: MixCache? = null
@@ -278,9 +286,9 @@ fun LucidHomeScreen(navController: NavController) {
     val menuState = LocalMenuState.current
     val haptic = LocalHapticFeedback.current
 
-    val added by remember { database.localSongsByCreateDateAsc() }.collectAsState(initial = emptyList())
-    val top by remember { database.mostPlayedSongs(0L, 24) }.collectAsState(initial = emptyList())
-    val events by remember { database.recentEvents(4000) }.collectAsState(initial = emptyList())
+    val added by remember { database.localSongsByCreateDateAsc().onEach { HomeData.added = it } }.collectAsState(initial = HomeData.added)
+    val top by remember { database.mostPlayedSongs(0L, 24).onEach { HomeData.top = it } }.collectAsState(initial = HomeData.top)
+    val events by remember { database.recentEvents(4000).onEach { HomeData.events = it } }.collectAsState(initial = HomeData.events)
 
     val genreTags by produceState<Map<String, String>>(emptyMap()) {
         value = kotlinx.coroutines.withContext(Dispatchers.IO) { LocalGenres.load(context) }

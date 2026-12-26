@@ -125,7 +125,13 @@ fun NavGraphBuilder.navigationBuilder(
         HomeRoute(navController = navController, snackbarHostState = snackbarHostState)
     }
 
-    composable(Screens.Search.route) {
+    composable(
+        Screens.Search.route,
+        enterTransition = { if (initialState.destination.route in TabRoutes) fadeIn(tween(TabFadeMillis)) else null },
+        exitTransition = { if (targetState.destination.route in TabRoutes) fadeOut(tween(TabFadeMillis)) else null },
+        popEnterTransition = { if (initialState.destination.route in TabRoutes) fadeIn(tween(TabFadeMillis)) else null },
+        popExitTransition = { if (targetState.destination.route in TabRoutes) fadeOut(tween(TabFadeMillis)) else null },
+    ) {
         val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
         val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -795,12 +801,13 @@ private fun NavGraphBuilder.sharedComposable(
                 slideInHorizontally(tween(PageEnterMillis, easing = FastOutSlowInEasing)) { it } +
                     fadeIn(tween(PageEnterMillis, easing = FastOutSlowInEasing))
             } else {
-                fadeIn(tween(Motion.PushMillis))
+                fadeIn(tween(TabFadeMillis))
             }
         },
         exitTransition = {
             val nextCollection = targetState.destination.route?.let { it.startsWith("album/") || it.contains("playlist/") } == true
-            if (nextCollection) fadeOut(tween(PageExitMillis), targetAlpha = if (com.prxjs.lucid.ui.utils.isLibraryArtworkMorph()) 0f else .999f)
+            if (targetState.destination.route in TabRoutes) fadeOut(tween(TabFadeMillis), targetAlpha = 0.7f)
+            else if (nextCollection) fadeOut(tween(PageExitMillis), targetAlpha = if (com.prxjs.lucid.ui.utils.isLibraryArtworkMorph()) 0f else .999f)
             else fadeOut(tween(PageExitMillis), targetAlpha = 0.7f)
         },
         popEnterTransition = {
@@ -839,6 +846,12 @@ private fun NavGraphBuilder.sharedComposable(
         }
     }
 }
+
+/** Switching between the main tabs is a quick fade, not a page push. */
+private const val TabFadeMillis = 150
+private val TabRoutes = setOf(
+    Screens.Home.route, Screens.Search.route, Screens.Library.route, Screens.Explore.route, Screens.Songs.route,
+)
 
 private const val PageEnterMillis = 300
 private const val PageExitMillis = 260

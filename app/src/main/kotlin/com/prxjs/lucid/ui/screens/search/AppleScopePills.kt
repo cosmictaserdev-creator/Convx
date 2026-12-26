@@ -33,9 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -116,17 +114,16 @@ fun <T> AppleScopePills(
         return best
     }
 
-    val trackBrush = Brush.verticalGradient(listOf(Color(0xFFE9E3FF).copy(alpha = 0.22f), Color(0xFFFFE9F2).copy(alpha = 0.10f)))
-    val trackGloss = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.22f), 0.5f to Color.White.copy(alpha = 0.03f), 1f to Color.Transparent)
-    val trackRim = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.07f)))
-    val lensBody = Brush.verticalGradient(listOf(Color(0xFFFBE9B7), Color(0xFFEBC77E)))
-    val lensGloss = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.55f), 0.5f to Color.White.copy(alpha = 0.05f), 1f to Color.Transparent)
-    val lensRim = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.9f), Color.White.copy(alpha = 0.1f)))
+    // Neutral glass: the lens and track take the label colour at low strength, so they follow the theme and
+    // carry no gold and no white wash.
+    val lensFill = colors.label.copy(alpha = 0.16f)
+    val trackFill = colors.label.copy(alpha = 0.07f)
+    val hairline = colors.label.copy(alpha = 0.10f)
 
     Box(modifier.fillMaxWidth().onSizeChanged { viewport = it.width }.horizontalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Box(
-            Modifier.clip(CircleShape).background(trackBrush).background(trackGloss)
-                .border(0.75.dp, trackRim, CircleShape).padding(3.dp),
+            Modifier.clip(CircleShape).background(trackFill)
+                .border(0.5.dp, hairline, CircleShape).padding(3.dp),
         ) {
             // The lens sits under the labels so they stay sharp.
             if (placed) {
@@ -143,9 +140,8 @@ fun <T> AppleScopePills(
                             scaleY = (1f + (bubble - 1f) * 0.8f) / (1f + (stretch - 1f) * 0.5f)
                             transformOrigin = TransformOrigin(if (x.velocity >= 0f) 0f else 1f, 0.5f)
                         }
-                        .shadow(10.dp, CircleShape, ambientColor = Color(0xFFFFD27A), spotColor = Color(0xFFFFD27A))
-                        .clip(CircleShape).background(lensBody).background(lensGloss)
-                        .border(0.75.dp, lensRim, CircleShape),
+                        .clip(CircleShape).background(lensFill)
+                        .border(0.5.dp, hairline, CircleShape),
                 )
             }
             Row {
@@ -161,7 +157,7 @@ fun <T> AppleScopePills(
                         Text(
                             text = label,
                             style = SfStyle(15.sp, 20.sp, if (under) FontWeight.SemiBold else FontWeight.Medium, (-0.23).sp),
-                            color = if (under) Color(0xFF3A2C12) else colors.label,
+                            color = if (under) colors.label else colors.label.copy(alpha = 0.7f),
                             maxLines = 1,
                         )
                     }

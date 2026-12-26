@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.onEach
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.prxjs.lucid.LocalPlayerAwareWindowInsets
@@ -59,6 +60,12 @@ import com.prxjs.lucid.viewmodels.SpotifyImportViewModel
 import org.koin.androidx.compose.koinViewModel
 
 private val Cream = Color(0xFFF2EADF)
+
+/** The albums and artists Explore last showed, drawn at once when you come back while the database is read again. */
+private object ExploreData {
+    @Volatile var albums: List<com.prxjs.lucid.db.entities.Album> = emptyList()
+    @Volatile var artists: List<com.prxjs.lucid.db.entities.Artist> = emptyList()
+}
 
 /** Lucid's Explore tab: Spotify's "Made for you" picks, with songs you can play from this device. */
 @Composable
@@ -79,10 +86,10 @@ fun LucidExploreScreen(
     }
 
     val database = com.prxjs.lucid.LocalDatabase.current.get()
-    val libAlbums by androidx.compose.runtime.remember { database.topAlbumsBySongCount(24) }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val libArtists by androidx.compose.runtime.remember { database.topArtistsBySongCount(24) }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val libAlbums by androidx.compose.runtime.remember { database.topAlbumsBySongCount(24).onEach { ExploreData.albums = it } }
+        .collectAsStateWithLifecycle(initialValue = ExploreData.albums)
+    val libArtists by androidx.compose.runtime.remember { database.topArtistsBySongCount(24).onEach { ExploreData.artists = it } }
+        .collectAsStateWithLifecycle(initialValue = ExploreData.artists)
     val shownAlbums = androidx.compose.runtime.remember(libAlbums) { libAlbums }
     val shownArtists = androidx.compose.runtime.remember(libArtists) { libArtists.filter { it.songCount > 0 } }
     val shelves = state.homeShelves
