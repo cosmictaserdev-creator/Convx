@@ -451,7 +451,11 @@ fun LucidHomeScreen(navController: NavController) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         itemsIndexed(picks) { i, p ->
                             if (p is LibMix) {
-                                MixBanner(p, seeds.getOrElse(mixes.indexOf(p)) { 0L }, bannerWidth, phase) { play(p.songs, 0, p.title) }
+                                MixBanner(p, seeds.getOrElse(mixes.indexOf(p)) { 0L }, bannerWidth, phase) {
+                                    // A mix opens to its songs first; Play and Shuffle are on that page.
+                                    MixHolder.current = p
+                                    navController.navigate("lucid_mix")
+                                }
                             } else if (p is AlbumPick) {
                                 AlbumBanner(p, bannerWidth) { navController.navigate("album/${p.id}") }
                             }

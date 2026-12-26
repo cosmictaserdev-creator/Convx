@@ -551,6 +551,8 @@ fun AppleAlbumsPage(navController: NavController, onBack: () -> Unit, viewModel:
     androidx.compose.runtime.LaunchedEffect(permission.granted) { if (permission.granted) viewModel.scanDevice() }
     var sortType by rememberEnumPreference(AlbumSortTypeKey, AlbumSortType.NAME)
     var descending by rememberPreference(AlbumSortDescendingKey, false)
+    // How the albums are laid out: "grid" (two small cards), "cards" (one large card per row) or "list".
+    var layout by rememberPreference(androidx.datastore.preferences.core.stringPreferencesKey("lucidAlbumLayout"), "grid")
 
     AppleSubpage(
         title = stringResource(R.string.filter_albums),
@@ -559,6 +561,10 @@ fun AppleAlbumsPage(navController: NavController, onBack: () -> Unit, viewModel:
             ToolbarCapsule {
                 Box(Modifier.padding(horizontal = 4.dp)) {
                     ToolbarButton(SortGlyph, menu = { dismiss ->
+                        CheckRow(stringResource(R.string.apple_view_list), layout == "list") { layout = "list"; dismiss() }
+                        CheckRow(stringResource(R.string.apple_view_grid), layout == "grid") { layout = "grid"; dismiss() }
+                        CheckRow("Cards", layout == "cards") { layout = "cards"; dismiss() }
+                        IosMenuDivider()
                         CheckRow(stringResource(R.string.apple_sort_title), sortType == AlbumSortType.NAME) { sortType = AlbumSortType.NAME; descending = false; dismiss() }
                         CheckRow(stringResource(R.string.recently_added), sortType == AlbumSortType.CREATE_DATE) { sortType = AlbumSortType.CREATE_DATE; descending = true; dismiss() }
                         CheckRow(stringResource(R.string.artist), sortType == AlbumSortType.ARTIST) { sortType = AlbumSortType.ARTIST; descending = false; dismiss() }
@@ -575,9 +581,45 @@ fun AppleAlbumsPage(navController: NavController, onBack: () -> Unit, viewModel:
             }
             return@AppleSubpage
         }
-        gridItems(albums) { item ->
-            LibraryItemMenu(item, onOpen = { navController.navigate(albumRoute(item.id, item.thumbnailUrl)) }) {
-                RecentTile(item)
+        when (layout) {
+            "list" -> items(albums, key = { it.id }, contentType = { "row" }) { item ->
+                LibraryItemMenu(item, onOpen = { navController.navigate(albumRoute(item.id, item.thumbnailUrl)) }) {
+                    ArtRow(
+                        art = item.thumbnailUrl,
+                        artworkId = item.id,
+                        artSize = 60.dp,
+                        rowHeight = 76.dp,
+                        title = item.title,
+                        subtitle = (item as? com.prxjs.lucid.db.entities.Album)?.artists?.joinToString { it.name },
+                    )
+                }
+            }
+            "cards" -> items(albums, key = { "card_" + it.id }, contentType = { "card" }) { item ->
+                LibraryItemMenu(item, onOpen = { navController.navigate(albumRoute(item.id, item.thumbnailUrl)) }) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Cover(item.thumbnailUrl, 14.dp, Modifier.sharedArtworkSource(item.id, item.thumbnailUrl))
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            item.title,
+                            style = SfStyle(17.sp, 22.sp, FontWeight.SemiBold),
+                            color = IosTheme.colors.label,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            (item as? com.prxjs.lucid.db.entities.Album)?.artists?.joinToString { it.name }.orEmpty(),
+                            style = SfStyle(15.sp, 20.sp),
+                            color = IosTheme.colors.secondaryLabel,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            else -> gridItems(albums) { item ->
+                LibraryItemMenu(item, onOpen = { navController.navigate(albumRoute(item.id, item.thumbnailUrl)) }) {
+                    RecentTile(item)
+                }
             }
         }
     }

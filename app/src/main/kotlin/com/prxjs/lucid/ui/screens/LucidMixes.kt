@@ -53,6 +53,7 @@ private const val TARGET_SONGS = 40
 private const val ARTIST_SHARE = 0.2
 private const val FAVORITES_MIN_PLAYED = 8
 private const val MAX_OVERLAP = 0.6
+private const val MAX_LEAD_MIXES = 2
 
 private fun names(s: Song) = s.artists.map { it.name }
 
@@ -76,6 +77,9 @@ fun buildLibraryMixes(
 
     fun heard(s: Song) = plays[s.song.id] ?: 0.0
 
+    /** How many of the mixes made so far feature each artist: later mixes lean away from them so the row varies. */
+    val usage = HashMap<String, Int>()
+
     /** Ranked by how much it is played, a little daily variety, and at most [ARTIST_SHARE] of the mix per artist. */
     fun pick(pool: List<Song>, salt: String, capArtists: Boolean = true): List<Song> {
         val rnd = Random(day xor salt.hashCode())
@@ -83,7 +87,9 @@ fun buildLibraryMixes(
         // sort inconsistent and crashed it.
         val ranked = pool.map { s ->
             val play = if (heard(s) > 0 && maxPlays > 0) 2.5 * ln(1 + heard(s)) / ln(1 + maxPlays) else 0.0
-            s to (play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 0.8 - (if (s.song.id in justPlayed) 1.2 else 0.0))
+            val seen = names(s).maxOfOrNull { usage[it.lowercase()] ?: 0 } ?: 0
+            s to (play + (if (s.song.liked) 1.0 else 0.0) + rnd.nextDouble() * 1.1 - (if (s.song.id in justPlayed) 1.2 else 0.0) -
+                0.9 * seen)
         }.sortedByDescending { it.second }.map { it.first }
         if (!capArtists) return ranked.take(TARGET_SONGS)
         val cap = maxOf(2, (TARGET_SONGS * ARTIST_SHARE).toInt())
@@ -116,7 +122,15 @@ fun buildLibraryMixes(
         if (m.kind != MixKind.Favorites && m.songs.count { it.song.id in justPlayed } * 100 >= m.songs.size * 60) return false
         val ids = m.songs.mapTo(HashSet()) { it.song.id }
         if (made.any { o -> o.songs.count { it.song.id in ids }.toDouble() / minOf(o.songs.size, m.songs.size) > MAX_OVERLAP }) return false
+        // One artist leads at most two mixes (artist mixes and Favorites are about someone on purpose).
+        if (m.kind != MixKind.Artist && m.kind != MixKind.Favorites) {
+            val lead = m.artists.firstOrNull()
+            if (lead != null && made.count { it.kind != MixKind.Artist && it.kind != MixKind.Favorites && it.artists.firstOrNull() == lead } >= MAX_LEAD_MIXES) return false
+        }
         made += m
+        m.songs.flatMap { names(it) }.groupingBy { it.lowercase() }.eachCount().forEach { (a, n) ->
+            if (n >= 3) usage[a] = (usage[a] ?: 0) + 1
+        }
         return true
     }
     fun <T> take(keys: Iterable<T>, count: Int, build: (T) -> LibMix?): List<LibMix> {

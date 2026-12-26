@@ -125,6 +125,11 @@ fun NavGraphBuilder.navigationBuilder(
         HomeRoute(navController = navController, snackbarHostState = snackbarHostState)
     }
 
+    // A Top Picks mix: its songs, with Play and Shuffle.
+    composable("lucid_mix") {
+        LucidMixScreen(navController)
+    }
+
     composable(
         Screens.Search.route,
         enterTransition = { if (initialState.destination.route in TabRoutes) fadeIn(tween(TabFadeMillis)) else null },
