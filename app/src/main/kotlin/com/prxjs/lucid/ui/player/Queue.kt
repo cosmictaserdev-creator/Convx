@@ -1194,12 +1194,23 @@ fun Queue(
                                 else -> null
                             }
                             if (groupLabel != null) {
-                                Text(
-                                    text = groupLabel,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = groupLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
+                                    )
+                                    if (groupLabel == "Next in queue" && !isListenTogetherGuest) {
+                                        TextButton(onClick = { playerConnection.service.clearManualQueue() }) {
+                                            Text("Clear")
+                                        }
+                                    }
+                                }
                             }
                             ReorderableItem(
                             state = reorderableState,

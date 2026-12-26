@@ -2427,6 +2427,13 @@ class MusicService :
         removeDuplicateQueueItems(items)
 
         val playing = player.mediaItemCount > 0 && player.playbackState != STATE_IDLE
+        if (playing && player.shuffleModeEnabled && dataStore.get(QueueBeforeContextKey, true)) {
+            // Shuffle only mixes the album or playlist; hand-queued songs still play first, in the order added.
+            player.addMediaItems(items.map { it.asUserQueued() })
+            keepManualNextShuffled()
+            player.prepare()
+            return
+        }
         if (playing && !player.shuffleModeEnabled && dataStore.get(QueueBeforeContextKey, true)) {
             // Like Spotify's queue: songs added here play right after the current one, in the order they were
             // added, and before the rest of the album or playlist rather than after all of it.
@@ -2443,6 +2450,52 @@ class MusicService :
             applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
         }
         player.prepare()
+    }
+
+    /** Spotify's "Clear": removes only the hand-queued songs. The album or playlist keeps playing. */
+    fun clearManualQueue() {
+        val current = player.currentMediaItemIndex
+        for (index in player.mediaItemCount - 1 downTo 0) {
+            if (index != current && ManualQueue.isManual(player.getMediaItemAt(index))) {
+                player.removeMediaItem(index)
+            }
+        }
+    }
+
+    /** Keeps the manual block next while shuffle is on, by editing the shuffle order only. */
+    private fun keepManualNextShuffled() {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return
+        val count = timeline.windowCount
+        val current = player.currentMediaItemIndex
+        if (current !in 0 until count) return
+        val manualSet = (0 until count)
+            .filter { it != current && ManualQueue.isManual(player.getMediaItemAt(it)) }
+            .toSet()
+        if (manualSet.isEmpty()) return
+
+        val after = mutableListOf<Int>()
+        var index = current
+        while (after.size <= count) {
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+            if (index == C.INDEX_UNSET) break
+            after.add(index)
+        }
+        val before = mutableListOf<Int>()
+        index = current
+        while (before.size <= count) {
+            index = timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+            if (index == C.INDEX_UNSET) break
+            before.add(index)
+        }
+        before.reverse()
+
+        // Keep the order the listener already has: songs still ahead first, then any left behind.
+        val manual = after.filter { it in manualSet } + before.filter { it in manualSet }
+        if (after.size >= manual.size && after.take(manual.size) == manual) return
+        val order = before.filter { it !in manualSet } + current + manual + after.filter { it !in manualSet }
+        if (order.size != count || order.toSet().size != count) return
+        player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.currentTimeMillis()))
     }
 
     private fun MediaItem.isUserQueued(): Boolean = ManualQueue.isManual(this)
@@ -2665,7 +2718,9 @@ class MusicService :
         // Spotify-style queue: a hand-queued song that starts playing is used up, and the songs still
         // waiting in the manual queue stay directly after whatever is playing now (also after "previous").
         if (mediaItem != null && ManualQueue.isManual(mediaItem)) ManualQueue.spend(mediaItem)
-        if (cachedQueueBeforeContext) ManualQueue.keepNextBlock(player)
+        if (cachedQueueBeforeContext) {
+            if (player.shuffleModeEnabled) keepManualNextShuffled() else ManualQueue.keepNextBlock(player)
+        }
         val quality = trackQuality
         val advanceQuality = mediaItem != null && mediaItem.mediaId != quality.mediaId
         trackQuality = quality.transition(mediaItem?.mediaId, advanceQuality)
