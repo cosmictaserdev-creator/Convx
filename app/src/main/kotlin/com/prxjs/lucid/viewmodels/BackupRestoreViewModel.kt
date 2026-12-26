@@ -29,6 +29,7 @@ import com.prxjs.lucid.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
 import com.prxjs.lucid.playback.MusicService.Companion.PERSISTENT_PLAYER_STATE_FILE
 import com.prxjs.lucid.utils.reportException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.io.File
@@ -55,36 +56,52 @@ class BackupRestoreViewModel(
     val database: MusicDatabase,
 ) : ViewModel() {
     fun backup(context: Context, uri: Uri) {
-        runCatching {
-            context.applicationContext.contentResolver.openOutputStream(uri)?.use {
-                it.buffered().zipOutputStream().use { outputStream ->
-                    (context.filesDir / "datastore" / SETTINGS_FILENAME).inputStream().buffered()
-                        .use { inputStream ->
-                            outputStream.putNextEntry(ZipEntry(SETTINGS_FILENAME))
-                            inputStream.copyTo(outputStream)
-                        }
-                    runBlocking(Dispatchers.IO) {
-                        database.checkpoint()
-                    }
-                    FileInputStream(database.openHelper.writableDatabase.path).use { inputStream ->
-                        outputStream.putNextEntry(ZipEntry(InternalDatabase.DB_NAME))
-                        inputStream.copyTo(outputStream)
-                    }
-                    // Background media is stored as files; DataStore saves only its path.
-                    context.filesDir.listFiles { file -> file.name.startsWith(HOME_BACKGROUND_FILE_PREFIX) }
-                        ?.forEach { bgFile ->
-                            bgFile.inputStream().use { inputStream ->
-                                outputStream.putNextEntry(ZipEntry("$HOME_BACKGROUND_ZIP_DIR/${bgFile.name}"))
+        val app = context.applicationContext
+        // The database is copied whole, which takes a while on a big library, so it runs off the main thread, in a
+        // scope that outlives this screen: leaving the page must not cut the file short.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
+            val result = runCatching {
+                val sink = app.contentResolver.openOutputStream(uri)
+                    ?: error("The chosen location could not be opened for writing")
+                sink.use {
+                    it.buffered().zipOutputStream().use { outputStream ->
+                        val settingsFile = app.filesDir / "datastore" / SETTINGS_FILENAME
+                        if (settingsFile.exists()) {
+                            settingsFile.inputStream().buffered().use { inputStream ->
+                                outputStream.putNextEntry(ZipEntry(SETTINGS_FILENAME))
                                 inputStream.copyTo(outputStream)
                             }
                         }
+                        // Fold the write-ahead log into the main file so the copy holds everything.
+                        runCatching { database.checkpoint() }.onFailure { first ->
+                            Timber.w(first, "checkpoint through the DAO failed, retrying directly")
+                            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { c -> c.moveToFirst() }
+                        }
+                        FileInputStream(database.openHelper.writableDatabase.path).use { inputStream ->
+                            outputStream.putNextEntry(ZipEntry(InternalDatabase.DB_NAME))
+                            inputStream.copyTo(outputStream)
+                        }
+                        // Background media is stored as files; DataStore saves only its path.
+                        app.filesDir.listFiles { file -> file.name.startsWith(HOME_BACKGROUND_FILE_PREFIX) }
+                            ?.forEach { bgFile ->
+                                bgFile.inputStream().use { inputStream ->
+                                    outputStream.putNextEntry(ZipEntry("$HOME_BACKGROUND_ZIP_DIR/${bgFile.name}"))
+                                    inputStream.copyTo(outputStream)
+                                }
+                            }
+                    }
                 }
             }
-        }.onSuccess {
-            Toast.makeText(context, R.string.backup_create_success, Toast.LENGTH_SHORT).show()
-        }.onFailure {
-            reportException(it)
-            Toast.makeText(context, R.string.backup_create_failed, Toast.LENGTH_SHORT).show()
+            result.onFailure { reportException(it) }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                result.onSuccess {
+                    Toast.makeText(app, R.string.backup_create_success, Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    // The reason is shown too, so a failure can be told apart from the next one.
+                    val reason = "${it.javaClass.simpleName}: ${it.message.orEmpty()}".take(160)
+                    Toast.makeText(app, app.getString(R.string.backup_create_failed) + "\n" + reason, Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
