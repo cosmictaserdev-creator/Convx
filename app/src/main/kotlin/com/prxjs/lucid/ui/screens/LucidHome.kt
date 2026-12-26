@@ -459,20 +459,22 @@ fun LucidHomeScreen(navController: NavController) {
                 }
                 "quick" -> if (top.isNotEmpty()) item(key = id) {
                     Header("Quick play")
-                    // Two rows. The most played songs come first and newer songs fill in when fewer are played.
-                    // An odd count ends with an "All songs" tile, so the grid is always full.
+                    // Three rows. The most played songs come first and newer songs fill in when fewer are played.
+                    // A count that does not fill the last column ends with an "All songs" tile.
                     val shown = remember(top, newest, quickCount) {
-                        (top + newest.filter { n -> top.none { it.id == n.id } }).take(quickCount.coerceIn(10, 14))
+                        (top + newest.filter { n -> top.none { it.id == n.id } }).take(quickCount.coerceIn(9, 15))
                     }
-                    val cells = shown.size + shown.size % 2
+                    val cells = (shown.size + 2) / 3 * 3
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(cells / 2) { ci ->
+                        items(cells / 3) { ci ->
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                for (ri in 0..1) {
-                                    val idx = ci * 2 + ri
+                                for (ri in 0..2) {
+                                    val idx = ci * 3 + ri
                                     if (idx < shown.size) {
                                         val s = shown[idx]
                                         QuickTile(s, onLong = { openMenu(s) }) { play(shown, idx, "Quick play") }
+                                    } else if (idx > shown.size) {
+                                        Spacer(Modifier.width(104.dp).height(120.dp))
                                     } else {
                                         Box(
                                             Modifier.width(104.dp).height(120.dp).clip(RoundedCornerShape(10.dp)).background(Tile)

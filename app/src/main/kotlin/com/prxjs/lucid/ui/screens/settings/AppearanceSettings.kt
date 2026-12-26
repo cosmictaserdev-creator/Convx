@@ -327,7 +327,7 @@ fun AppearanceSettings(
             onSelect = { onQuickPlayCountChange(it); showQuickPlayDialog = false },
             title = "Quick play tiles",
             current = quickPlayCount,
-            values = listOf(10, 11, 12, 13, 14),
+            values = listOf(9, 10, 11, 12, 13, 14, 15),
             valueText = { "$it tiles" },
         )
     }
@@ -362,7 +362,7 @@ fun AppearanceSettings(
                 IosSettingsItem(
                     icon = painterResource(R.drawable.palette),
                     title = { Text("Quick play tiles: $quickPlayCount") },
-                    description = { Text("How many songs Quick play shows on Home, 10 to 14. An odd number ends with an All songs tile.") },
+                    description = { Text("How many songs Quick play shows on Home, 9 to 15, in three rows. A count that leaves a gap ends with an All songs tile.") },
                     onClick = { showQuickPlayDialog = true }
                 ),
             )
