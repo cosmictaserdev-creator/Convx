@@ -165,6 +165,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.prxjs.lucid.playback.ManualQueue
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import android.widget.Toast
@@ -1182,9 +1183,8 @@ fun Queue(
                     ) { index, window ->
                         Column {
                             val qIdx = mutableQueueWindows.indexOfFirst { it.uid == currentPlayingUid }
-                            val isQ = window.mediaItem.mediaMetadata.extras?.getBoolean("lucid_user_queued") == true
-                            val prevQ = index > 0 &&
-                                mutableQueueWindows[index - 1].mediaItem.mediaMetadata.extras?.getBoolean("lucid_user_queued") == true
+                            val isQ = ManualQueue.isManual(window.mediaItem)
+                            val prevQ = index > 0 && ManualQueue.isManual(mutableQueueWindows[index - 1].mediaItem)
                             val groupLabel = when {
                                 qIdx < 0 -> null
                                 index == qIdx -> "Now playing"
@@ -1404,7 +1404,7 @@ fun Queue(
                         item(key = "automix_divider") {
 
                             Text(
-                                text = stringResource(R.string.similar_content),
+                                text = "Autoplay",
                                 color = chromeSecondary,
                                 modifier = Modifier
                                     .padding(start = 16.dp)

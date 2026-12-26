@@ -553,6 +553,7 @@ class PlayerConnection(
                 )
             } else {
                 currentPlayer.moveMediaItem(fromIndex, toIndex)
+                ManualQueue.reconcileAfterDrag(currentPlayer, toIndex)
             }
             publishQueueSnapshot(currentPlayer)
         } catch (e: Exception) {

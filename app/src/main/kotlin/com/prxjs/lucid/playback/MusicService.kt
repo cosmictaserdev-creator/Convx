@@ -757,6 +757,7 @@ class MusicService :
                 cachedAutoLoadMore = prefs[AutoLoadMoreKey] ?: true
                 cachedDisableLoadMoreWhenRepeatAll = prefs[DisableLoadMoreWhenRepeatAllKey] ?: false
                 cachedPersistentQueue = prefs[PersistentQueueKey] ?: true
+                cachedQueueBeforeContext = prefs[QueueBeforeContextKey] ?: true
             }
         }
         sleepTimer = SleepTimer(scope, player)
@@ -2444,12 +2445,9 @@ class MusicService :
         player.prepare()
     }
 
-    private fun MediaItem.isUserQueued(): Boolean = mediaMetadata.extras?.getBoolean(USER_QUEUED_EXTRA) == true
+    private fun MediaItem.isUserQueued(): Boolean = ManualQueue.isManual(this)
 
-    private fun MediaItem.asUserQueued(): MediaItem {
-        val extras = android.os.Bundle(mediaMetadata.extras ?: android.os.Bundle.EMPTY).apply { putBoolean(USER_QUEUED_EXTRA, true) }
-        return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
-    }
+    private fun MediaItem.asUserQueued(): MediaItem = ManualQueue.mark(this)
 
     private fun removeDuplicateQueueItems(items: List<MediaItem>) {
         if (!dataStore.get(PreventDuplicateTracksInQueueKey, false)) return
@@ -2653,6 +2651,7 @@ class MusicService :
     @Volatile private var cachedAutoLoadMore = true
     @Volatile private var cachedDisableLoadMoreWhenRepeatAll = false
     @Volatile private var cachedPersistentQueue = true
+    @Volatile private var cachedQueueBeforeContext = true
 
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
@@ -2663,6 +2662,10 @@ class MusicService :
             if (player.hasNextMediaItem()) player.seekToNextMediaItem() else player.pause()
             return
         }
+        // Spotify-style queue: a hand-queued song that starts playing is used up, and the songs still
+        // waiting in the manual queue stay directly after whatever is playing now (also after "previous").
+        if (mediaItem != null && ManualQueue.isManual(mediaItem)) ManualQueue.spend(mediaItem)
+        if (cachedQueueBeforeContext) ManualQueue.keepNextBlock(player)
         val quality = trackQuality
         val advanceQuality = mediaItem != null && mediaItem.mediaId != quality.mediaId
         trackQuality = quality.transition(mediaItem?.mediaId, advanceQuality)
@@ -4777,7 +4780,6 @@ class MusicService :
     private val scrobbleCoordinator = ScrobbleCoordinator()
 
     companion object {
-        private const val USER_QUEUED_EXTRA = "lucid_user_queued"
         /** Widget progress repaint cadence while playing with the screen on. */
         private const val WIDGET_PROGRESS_INTERVAL_MS = 1000L
         private const val WIDGET_LYRICS_INTERVAL_MS = 200L
