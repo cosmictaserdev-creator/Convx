@@ -3606,7 +3606,7 @@ class MusicService :
 
             return ResolvedStream(
                 uri = streamUrl.toUri(),
-                directFile = playbackData.isTidalStream || playbackData.isSpineStream,
+                directFile = playbackData.isTidalStream || playbackData.isSpineStream || playbackData.isSaavnStream,
                 hls = playbackData.isHlsStream,
             )
         }
