@@ -287,7 +287,7 @@ fun Queue(
         BackHandler(onBack = onExitSelectionMode)
     }
 
-    var locked by rememberPreference(QueueEditLockKey, defaultValue = true)
+    var locked by rememberPreference(QueueEditLockKey, defaultValue = false)
 
     val (useNewPlayerDesign, onUseNewPlayerDesignChange) = rememberPreference(
         UseNewPlayerDesignKey,
@@ -1040,7 +1040,10 @@ fun Queue(
                         }
                     }
 
-                    if (!isListenTogetherGuest) {
+                    val hasManualQueue = remember(queueWindows, currentWindowIndex) {
+                        queueWindows.drop(currentWindowIndex + 1).any { ManualQueue.isManual(it.mediaItem) }
+                    }
+                    if (!isListenTogetherGuest && hasManualQueue) {
                         Text(
                             text = stringResource(R.string.queue_clear),
                             fontSize = 17.sp,
@@ -1050,7 +1053,8 @@ fun Queue(
                             modifier = Modifier
                                 .additiveChrome(chromeAdditive)
                                 .clickable {
-                                    playbackQueueController.removeQueueItemsAfterCurrent()
+                                    // Like Spotify: Clear empties the hand-queued songs, the album or playlist goes on.
+                                    playerConnection.service.clearManualQueue()
                                 }
                                 .padding(start = 12.dp),
                         )
@@ -1183,35 +1187,13 @@ fun Queue(
                     ) { index, window ->
                         Column {
                             val qIdx = mutableQueueWindows.indexOfFirst { it.uid == currentPlayingUid }
-                            val isQ = ManualQueue.isManual(window.mediaItem)
-                            val prevQ = index > 0 && ManualQueue.isManual(mutableQueueWindows[index - 1].mediaItem)
-                            val groupLabel = when {
-                                qIdx < 0 -> null
-                                index == qIdx -> "Now playing"
-                                index > qIdx && isQ && (index - 1 == qIdx || !prevQ) -> "Next in queue"
-                                index > qIdx && !isQ && (index - 1 == qIdx || prevQ) ->
-                                    queueSourceTitle?.takeIf { it.isNotBlank() }?.let { "Next from $it" } ?: "Next up"
-                                else -> null
+                            // Spotify's queue lists what is playing and what is coming up, not what already played.
+                            // The played songs stay in the player, so Previous still reaches them.
+                            if (qIdx > 0 && index < qIdx) {
+                                Spacer(Modifier.height(0.dp))
+                                return@itemsIndexed
                             }
-                            if (groupLabel != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = groupLabel,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp),
-                                    )
-                                    if (groupLabel == "Next in queue" && !isListenTogetherGuest) {
-                                        TextButton(onClick = { playerConnection.service.clearManualQueue() }) {
-                                            Text("Clear")
-                                        }
-                                    }
-                                }
-                            }
+                            val isManualItem = qIdx >= 0 && index > qIdx && ManualQueue.isManual(window.mediaItem)
                             ReorderableItem(
                             state = reorderableState,
                             key = window.uid.toString(),
@@ -1226,9 +1208,15 @@ fun Queue(
                             var processedDismiss by remember { mutableStateOf(false) }
                             LaunchedEffect(dismissBoxState.currentValue) {
                                 val dv = dismissBoxState.currentValue
+                                if (!processedDismiss && !isListenTogetherGuest && dv == SwipeToDismissBoxValue.StartToEnd) {
+                                    // Like Spotify: a swipe to the right queues a copy of the song, then the row slides back.
+                                    processedDismiss = true
+                                    playerConnection.service.addToQueue(listOf(currentItem.mediaItem))
+                                    dismissBoxState.snapTo(SwipeToDismissBoxValue.Settled)
+                                    return@LaunchedEffect
+                                }
                                 if (!processedDismiss && !isListenTogetherGuest && (
-                                            dv == SwipeToDismissBoxValue.StartToEnd ||
-                                                    dv == SwipeToDismissBoxValue.EndToStart
+                                            dv == SwipeToDismissBoxValue.EndToStart
                                             )
                                 ) {
                                     processedDismiss = true
@@ -1289,6 +1277,14 @@ fun Queue(
                                                     onCheckedChange = onCheckedChange
                                                 )
                                             } else {
+                                                if (isManualItem) {
+                                                    SymbolIcon(
+                                                        symbol = sf("text.badge.plus"),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.padding(end = 4.dp),
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
                                                 if (!isListenTogetherGuest) {
                                                     IconButton(
                                                         onClick = {
@@ -1387,20 +1383,32 @@ fun Queue(
                             } else {
                                 SwipeToDismissBox(
                                     state = dismissBoxState,
-                                    enableDismissFromStartToEnd = false,
+                                    enableDismissFromStartToEnd = !isListenTogetherGuest,
                                     backgroundContent = {
-                                        androidx.compose.foundation.layout.Box(
-                                            Modifier
-                                                .fillMaxSize()
-                                                .background(androidx.compose.ui.graphics.Color(0xFFFF453A))
-                                                .padding(horizontal = 24.dp),
-                                            contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
-                                        ) {
-                                            Text(
-                                                text = "Remove",
-                                                color = androidx.compose.ui.graphics.Color.White,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                            )
+                                        if (dismissBoxState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
+                                            Box(
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .background(Color(0xFF1ED760))
+                                                    .padding(horizontal = 24.dp),
+                                                contentAlignment = Alignment.CenterStart,
+                                            ) {
+                                                SymbolIcon(symbol = sf("text.badge.plus"), contentDescription = null, tint = Color.Black)
+                                            }
+                                        } else {
+                                            Box(
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .background(Color(0xFFFF453A))
+                                                    .padding(horizontal = 24.dp),
+                                                contentAlignment = Alignment.CenterEnd,
+                                            ) {
+                                                Text(
+                                                    text = "Remove",
+                                                    color = Color.White,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
                                         }
                                     },
                                 ) {
