@@ -89,6 +89,17 @@ class BackupRestoreViewModel(
                                     inputStream.copyTo(outputStream)
                                 }
                             }
+                        // Stickers, custom player icons, the profile picture, playlist covers and imported fonts.
+                        BackupArchiveEntryPolicy.USER_FILE_DIRS.forEach { directory ->
+                            File(app.filesDir, directory).listFiles { file -> file.isFile }?.forEach { userFile ->
+                                userFile.inputStream().use { inputStream ->
+                                    outputStream.putNextEntry(
+                                        ZipEntry("${BackupArchiveEntryPolicy.USER_FILES_DIRECTORY}$directory/${userFile.name}"),
+                                    )
+                                    inputStream.copyTo(outputStream)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -138,9 +149,17 @@ class BackupRestoreViewModel(
                 val settingsFile = appContext.filesDir.resolve("datastore").resolve(SETTINGS_FILENAME)
                 stagedFiles[settingsFile.canonicalFile]?.let {
                     BackupArchiveStagedSettingsValidator.validate(it.stagedFile)
+                    // A backup from the debug app holds paths of the debug app, so point the avatar at this one.
+                    runCatching {
+                        BackupArchiveStagedSettingsValidator.relocateAvatar(it.stagedFile, appContext.filesDir.resolve("profile"))
+                    }.onFailure { e -> Timber.tag("RESTORE").w(e, "Could not relocate the profile picture") }
                 }
                 stagedFiles.values.firstOrNull { it.destinationFile.canonicalFile == databaseFile.canonicalFile }
-                    ?.let { validateStagedDatabase(appContext, it.stagedFile) }
+                    ?.let {
+                        validateStagedDatabase(appContext, it.stagedFile)
+                        runCatching { relocatePlaylistCovers(it.stagedFile, appContext.filesDir.resolve("playlist_covers")) }
+                            .onFailure { e -> Timber.tag("RESTORE").w(e, "Could not relocate playlist covers") }
+                    }
 
                 if (stagedFiles.values.any { it.destinationFile.canonicalFile == databaseFile.canonicalFile }) {
                     appContext.stopService(Intent(appContext, MusicService::class.java))
@@ -169,7 +188,8 @@ class BackupRestoreViewModel(
         }.onFailure {
             reportException(it)
             Timber.tag("RESTORE").e(it, "Restore failed")
-            Toast.makeText(context, R.string.restore_failed, Toast.LENGTH_SHORT).show()
+            val reason = "${it.javaClass.simpleName}: ${it.message.orEmpty()}".take(160)
+            Toast.makeText(context, context.getString(R.string.restore_failed) + "\n" + reason, Toast.LENGTH_LONG).show()
             if (databaseClosed || restoreCommitted) {
                 restartApplication(context.applicationContext)
                 exitProcess(0)
@@ -188,16 +208,21 @@ class BackupRestoreViewModel(
             SETTINGS_FILENAME -> context.filesDir.resolve("datastore").resolve(SETTINGS_FILENAME)
             InternalDatabase.DB_NAME -> databaseFile
             else -> {
-                if (!entryName.startsWith("$HOME_BACKGROUND_ZIP_DIR/")) {
-                    Timber.tag("RESTORE").i("Skipping unexpected entry: $entryName")
-                    return
+                val userFile = BackupArchiveEntryPolicy.userFile(entryName)
+                if (userFile != null) {
+                    context.filesDir.resolve(userFile.first).resolve(userFile.second)
+                } else {
+                    if (!entryName.startsWith("$HOME_BACKGROUND_ZIP_DIR/")) {
+                        Timber.tag("RESTORE").i("Skipping unexpected entry: $entryName")
+                        return
+                    }
+                    val fileName = BackupArchiveEntryPolicy.backgroundFileName(entryName)
+                    if (fileName == null) {
+                        Timber.tag("RESTORE").w("Skipping invalid home background entry: $entryName")
+                        return
+                    }
+                    context.filesDir.resolve(fileName)
                 }
-                val fileName = BackupArchiveEntryPolicy.backgroundFileName(entryName)
-                if (fileName == null) {
-                    Timber.tag("RESTORE").w("Skipping invalid home background entry: $entryName")
-                    return
-                }
-                context.filesDir.resolve(fileName)
             }
         }
 
@@ -249,6 +274,33 @@ class BackupRestoreViewModel(
             runBlocking(Dispatchers.IO) { stagedDatabase.checkpoint() }
         } finally {
             stagedDatabase.close()
+        }
+    }
+
+    /** Playlist covers are saved as absolute file addresses, so they are pointed at this install's folder. */
+    private fun relocatePlaylistCovers(stagedFile: File, coverDirectory: File) {
+        val database = AndroidSQLiteDatabase.openDatabase(
+            stagedFile.absolutePath,
+            null,
+            AndroidSQLiteDatabase.OPEN_READWRITE,
+        )
+        try {
+            val rows = mutableListOf<Pair<String, String>>()
+            database.rawQuery(
+                "SELECT id, thumbnailUrl FROM playlist WHERE thumbnailUrl LIKE '%/playlist_covers/%'",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) rows += cursor.getString(0) to cursor.getString(1)
+            }
+            rows.forEach { (id, old) ->
+                val moved = "file://" + File(coverDirectory, old.substringAfterLast('/')).absolutePath
+                if (moved != old) {
+                    database.execSQL("UPDATE playlist SET thumbnailUrl = ? WHERE id = ?", arrayOf(moved, id))
+                }
+            }
+            database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+        } finally {
+            database.close()
         }
     }
 
